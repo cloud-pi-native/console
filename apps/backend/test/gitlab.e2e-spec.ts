@@ -19,7 +19,6 @@ import { projectSelect } from '../src/modules/integrations/gitlab/gitlab-datasto
 import { GITLAB_CI_CONFIG_PATH, INFRA_APPS_REPO_NAME, MIRROR_REPO_NAME, TOPIC_PLUGIN_MANAGED, TOPIC_SYSTEM_MANAGED } from '../src/modules/integrations/gitlab/gitlab.constants'
 import { GitlabModule } from '../src/modules/integrations/gitlab/gitlab.module'
 import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 import { getAll } from '../src/utils/iterable.utils'
 import { GITLAB_PURGE_SYNC_TIMEOUT, GITLAB_SYNC_TIMEOUT } from './constants'
 
@@ -44,7 +43,7 @@ describeWithGitLab('GitlabService (e2e)', () => {
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [GitlabModule, ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
+      imports: [GitlabModule, ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
     }).compile()
 
     await moduleRef.init()

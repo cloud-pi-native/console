@@ -19,7 +19,6 @@ import { projectSelect } from '../src/modules/integrations/argocd/argocd-datasto
 import { ArgoCDModule } from '../src/modules/integrations/argocd/argocd.module'
 import { GITLAB_REST_CLIENT, GitlabClientService } from '../src/modules/integrations/gitlab/gitlab-client.service'
 import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 import { ARGOCD_RECONCILE_TIMEOUT, GITLAB_SYNC_TIMEOUT } from './constants'
 
 const canRunArgoCDE2E
@@ -57,7 +56,7 @@ describeWithArgoCD('ArgoCDService (e2e)', () => {
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [ArgoCDModule, ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
+      imports: [ArgoCDModule, ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
     }).compile()
 
     await moduleRef.init()

@@ -17,7 +17,6 @@ import { LoggerModule } from '../src/modules/infrastructure/logger/logger.module
 import { PermissionModule } from '../src/modules/infrastructure/permission/permission.module'
 import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
 import { generateProjectPath } from '../src/modules/integrations/vault/vault.utils'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 
 const canRunProjectSecretsE2E
   = Boolean(process.env.E2E)
@@ -47,7 +46,7 @@ describeWithProjectSecrets('ProjectSecretsService (e2e)', () => {
     vi.stubEnv('USE_VAULT', 'true')
 
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectSecretsModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectSecretsModule],
     }).compile()
 
     await moduleRef.init()
