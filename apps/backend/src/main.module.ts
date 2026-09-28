@@ -30,12 +30,11 @@ import { VersionModule } from './modules/core/version/version.module'
 import { ZoneModule } from './modules/core/zone/zone.module'
 import { InfrastructureModule } from './modules/infrastructure/infrastructure.module'
 import { KeycloakModule } from './modules/integrations/keycloak/keycloak.module'
-import { getDotenvPaths } from './utils/dotenv.utils'
 
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: getDotenvPaths(),
+      ignoreEnvFile: true,
       isGlobal: true,
       load: [baseConfigFactory],
     }),

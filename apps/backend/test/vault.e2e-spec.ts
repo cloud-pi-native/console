@@ -15,7 +15,6 @@ import { VaultClientService } from '../src/modules/integrations/vault/vault-clie
 import { projectSelect } from '../src/modules/integrations/vault/vault-datastore.service'
 import { makeProjectWithDetails } from '../src/modules/integrations/vault/vault-testing.utils'
 import { VaultModule } from '../src/modules/integrations/vault/vault.module'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 import { VAULT_PROVISION_TIMEOUT } from './constants'
 
 const canRunVaultE2E
@@ -35,7 +34,7 @@ describeWithVault('VaultService (e2e)', () => {
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [VaultModule, ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
+      imports: [VaultModule, ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
     }).compile()
 
     await moduleRef.init()

@@ -13,7 +13,6 @@ import { PrismaService } from '../src/modules/infrastructure/database/prisma.ser
 import { LoggerModule } from '../src/modules/infrastructure/logger/logger.module'
 import { PermissionModule } from '../src/modules/infrastructure/permission/permission.module'
 import { hashToken } from '../src/utils/crypto.utils'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 
 const canRunUserTokensE2E = Boolean(process.env.E2E)
 
@@ -31,7 +30,7 @@ describeWithUserTokens('UserTokensService (e2e)', () => {
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, LoggerModule, PermissionModule, UserTokensModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, LoggerModule, PermissionModule, UserTokensModule],
     }).compile()
 
     await moduleRef.init()
