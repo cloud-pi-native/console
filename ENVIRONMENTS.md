@@ -15,7 +15,6 @@ Navigateur → client:8080 → backend:3001
 - API : `/api/*`. Swagger maintenu : `/swagger-ui-server-nestjs` et son document `-json`. Cette URL publique conserve son nom historique pour éviter une rupture de liens ; elle est servie par `backend`.
 - Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak. Swagger legacy reste indisponible.
 - Après le renommage, déplacer les fichiers locaux ignorés `.env`, `.env.docker` et `.env.integ` de `apps/server-nestjs/` vers `apps/backend/` s’ils existent ; les templates sont déplacés, pas les configurations locales. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
-- Après mise à jour, adapter les fichiers actifs `apps/client/.env` et `.env.docker` : `SERVER_HOST=localhost` en natif, `SERVER_HOST=backend` dans Docker, `SERVER_PORT=3001` dans les deux cas. `init-env.sh` ne remplace pas les fichiers existants.
 - Les sources legacy, du proxy et des anciens plugins sont retirées de l’arbre courant ; elles restent consultables dans l’historique Git. Un retour arrière exige les versions et configurations compatibles, sans garantie d’annulation des données ou des effets externes.
 - Le chargement de plugins externes est retiré : il n’est plus utilisé depuis l’internalisation du module Observability. Aucun répertoire externe n’est nécessaire ; une éventuelle réintroduction sera une décision distincte, voir [#3005](https://github.com/cloud-pi-native/console/issues/3005).
 - Le retrait en production, le chart et le guide opérationnel restent suivis par [#2895](https://github.com/cloud-pi-native/console/issues/2895). Cette configuration ne constitue pas une preuve de qualification en production.
@@ -45,11 +44,11 @@ Le mécanisme de surcharge des différentes configurations fonctionne de cette m
 var d'env settée explicitement -> fichier .env.docker (si contexte docker) -> fichier .env.integ (si INTEGRATION=true) -> fichier .env
 ```
 
-## Prégénération des fichiers .env, .env.docker, et .env.integ
+## Configuration locale et CI
 
-Un script permet de copier facilement les fichiers `.env*-example` en leur équivalent `.env*`: [`./ci/scripts/init-env.sh`](./ci/scripts/init-env.sh).
+Le client et le backend utilisent `mise` pour la configuration publique et `fnox` pour les secrets : leurs commandes ne génèrent pas de fichier `.env`.
 
-> Il faut ensuite remplir ces fichiers, car ils ne sont là que simplement copiés avec les valeurs par défaut
+La décision et le registre de variables sont documentés dans [`docs/adr/0001-mise-fnox-environment-management.md`](docs/adr/0001-mise-fnox-environment-management.md) et [`docs/environment-variables.md`](docs/environment-variables.md).
 
 ## Configuration pour le développement entièrement en local
 
