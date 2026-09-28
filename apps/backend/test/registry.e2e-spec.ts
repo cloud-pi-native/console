@@ -17,7 +17,6 @@ import { RegistryModule } from '../src/modules/integrations/registry/registry.mo
 import { RegistryService } from '../src/modules/integrations/registry/registry.service'
 import { getHostFromUrl, getProjectVaultPath } from '../src/modules/integrations/registry/registry.utils'
 import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 import { getAll } from '../src/utils/iterable.utils'
 
 const canRunRegistryE2E
@@ -40,7 +39,7 @@ describeWithRegistry('RegistryService (e2e)', () => {
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory, harborConfigFactory] }), RegistryModule, EventsModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory, harborConfigFactory] }), RegistryModule, EventsModule],
     })
       .compile()
 
