@@ -108,17 +108,18 @@ Le développement s'effectue à l'aide de Docker *(le client et le serveur peuve
 Une fois le projet cloné, lancez les commandes suivantes dans votre terminal pour installer le projet et construire l'ensemble de l'application `console` :
 
 ```shell
-# Installer les dépendances du projet
-pnpm install
+# Installer les outils déclarés par le projet (Node, pnpm et fnox)
+mise install
 
-# Créer les fichiers d'environnement exemples
-./ci/scripts/init-env.sh
+# Installer les dépendances et initialiser les secrets locaux de démonstration
+mise exec -- pnpm install
+mise run setup
 
 # Générer le client Prisma côté serveur
-pnpm --filter @cpn-console/backend run db:generate
+mise exec -- pnpm --filter @cpn-console/backend run db:generate
 
 # Construire tous les paquets applicatifs
-pnpm build
+mise exec -- pnpm build
 ```
 
 #### Lancer l'application
