@@ -10,5 +10,5 @@ Read when locating code or understanding workspace boundaries.
 - `packages/test-utils`, `packages/eslintconfig`, `packages/tsconfig`: shared test and tooling configuration.
 - `playwright/`: dedicated E2E workspace.
 - `docker/`: Compose files for local, dev, integration, production and CI.
-- `ci/scripts/`: `init-env.sh`, `setup.sh`, `cleanup.sh`, `run-tests.sh`.
+- `ci/scripts/`: `setup.sh`, `cleanup.sh`, `run-tests.sh`.
 - `keycloak/`: DSFR theme and development realm data.
