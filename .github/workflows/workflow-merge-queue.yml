@@ -18,7 +18,6 @@ on:
     types: [checks_requested]
 
 env:
-  NODE_VERSION: 26.12.1
   REGISTRY: ghcr.io
   NAMESPACE: "${{ github.repository }}"
   BUILD_AMD64: true
@@ -31,6 +30,7 @@ jobs:
   path-filter:
     runs-on: ubuntu-latest
     outputs:
+      docker: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.docker }}
       apps: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.apps }}
       packages: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.packages }}
       e2e: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.e2e }}
@@ -54,6 +54,9 @@ jobs:
             ci:
               - '.github/workflows/**'
               - 'ci/**'
+              - 'scripts/**'
+              - 'mise*.toml'
+              - 'fnox*.toml'
               - 'pnpm-workspace.yaml'
               - 'pnpm-lock.yaml'
             e2e:
@@ -62,7 +65,6 @@ jobs:
   expose-vars:
     runs-on: ubuntu-latest
     outputs:
-      NODE_VERSION: ${{ env.NODE_VERSION }}
       REGISTRY: ${{ env.REGISTRY }}
       NAMESPACE: ${{ env.NAMESPACE }}
       BUILD_AMD64: ${{ env.BUILD_AMD64 }}
@@ -78,8 +80,6 @@ jobs:
     uses: ./.github/workflows/job-lint.yml
     needs:
       - expose-vars
-    with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
 
   unit-tests:
     uses: ./.github/workflows/job-tests-unit.yml
@@ -87,8 +87,6 @@ jobs:
     needs:
       - path-filter
       - expose-vars
-    with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
     secrets:
       SONAR_HOST_URL: "${{ secrets.SONAR_HOST_URL }}"
       SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"
@@ -96,7 +94,7 @@ jobs:
 
   build:
     uses: ./.github/workflows/job-build.yml
-    if: ${{ needs.path-filter.outputs.apps == 'true' || needs.path-filter.outputs.packages == 'true' || needs.path-filter.outputs.ci == 'true' || needs.path-filter.outputs.e2e == 'true' }}
+    if: ${{ needs.path-filter.outputs.docker == 'true' || needs.path-filter.outputs.apps == 'true' || needs.path-filter.outputs.packages == 'true' || needs.path-filter.outputs.ci == 'true' || needs.path-filter.outputs.e2e == 'true' }}
     needs:
       - path-filter
       - expose-vars
@@ -127,7 +125,6 @@ jobs:
       - expose-vars
       - build
     with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
       TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
 
   scan-vuln:

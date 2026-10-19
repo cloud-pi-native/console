@@ -2,8 +2,14 @@
 
 set -euo pipefail
 
-unexpected="$(git ls-files | grep -E '(^|/)\.env[^/]*$' | grep -v '^apps/server/\.env' || true)"
+unexpected="$(git ls-files | grep -E '(^|/)\.env[^/]*$' || true)"
 if [ -n "$unexpected" ]; then
-  printf 'Unexpected tracked environment files outside apps/server:\n%s\n' "$unexpected" >&2
+  printf 'Unexpected tracked environment files:\n%s\n' "$unexpected" >&2
+  exit 1
+fi
+
+if git grep -nE 'getDotenvPaths|dotenv\.utils|loadEnvFile|envFilePath' -- \
+  apps/backend/src apps/backend/test apps/backend/prisma.config.ts apps/client/vite.config.ts playwright/playwright.config.ts; then
+  printf 'Unexpected dotenv loader. Inject configuration into the process instead.\n' >&2
   exit 1
 fi

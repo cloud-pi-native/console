@@ -16,7 +16,7 @@ Les applications client et backend ne chargent pas de fichiers `.env*` ; les var
 
 ## Conséquences
 
-Les appels directs à `pnpm` et `docker compose` ne sont plus des points d’entrée documentés. Le client ne reçoit qu’une liste blanche de variables publiques. Un changement de fournisseur fnox reste localisé aux profils fnox et ne change pas les tâches applicatives.
+Les commandes documentées qui démarrent les applications passent par `mise`, directement ou via un raccourci `pnpm`. Le client ne reçoit qu’une liste blanche de variables publiques. Un changement de fournisseur fnox reste localisé aux profils fnox et ne change pas les tâches applicatives.
 
 ## Alternatives écartées
 

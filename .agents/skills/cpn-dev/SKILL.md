@@ -103,8 +103,8 @@ authentication, or E2E fixtures. The suite requires the CI stack and its seeded 
 against `docker:dev`.
 
 If a development stack is active, stop it with `pnpm docker:dev:clean` before starting CI because
-both Compose configurations share container names and ports. If required `.env` files are missing,
-run `bash ci/scripts/init-env.sh`; it copies templates without overwriting existing files.
+both Compose configurations share container names and ports. Install the pinned tools with
+`mise install`; the E2E runner loads the `ci` profile without local `.env` files.
 
 Use the single E2E runner, then clean up even when the tests fail:
 

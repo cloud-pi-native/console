@@ -18,7 +18,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'exec 3<>/dev/tcp/0.0.0.0/9000; echo -e "GET /health/ready HTTP/1.1\nhost: 0.0.0.0:9000\n" >&3; timeout --preserve-status 1 cat <&3 | grep -m 1 status | grep -m 1 UP; ERROR=$?; exec 3<&-; exec 3>&-; exit $ERROR',
+          'exec 3<>/dev/tcp/0.0.0.0/9000; echo -e "GET /health/ready HTTP/1.1\nhost: 0.0.0.0:9000\n" >&3; timeout --preserve-status 1 cat <&3 | grep -m 1 status | grep -m 1 UP; ERROR=$?; exec 3<&-; exec 3>&-; exit $$ERROR',
         ]
       interval: 5s
       timeout: 5s
@@ -96,7 +96,14 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}
       KEYCLOAK_REDIRECT_URI: ${NESTJS_KEYCLOAK_REDIRECT_URI:?NESTJS_KEYCLOAK_REDIRECT_URI is required}
       CONTACT_EMAIL: ${NESTJS_CONTACT_EMAIL:?NESTJS_CONTACT_EMAIL is required}
+      USE_ARGOCD: ${NESTJS_USE_ARGOCD:-false}
+      USE_GITLAB: ${NESTJS_USE_GITLAB:-false}
+      USE_HARBOR: ${NESTJS_USE_HARBOR:-false}
+      USE_NEXUS: ${NESTJS_USE_NEXUS:-false}
+      USE_OBSERVABILITY: ${NESTJS_USE_OBSERVABILITY:-false}
       USE_SERVICE_CHAIN: ${NESTJS_USE_SERVICE_CHAIN:-false}
+      USE_SONARQUBE: ${NESTJS_USE_SONARQUBE:-false}
+      USE_VAULT: ${NESTJS_USE_VAULT:-false}
       OPENCDS_URL: ${NESTJS_OPENCDS_URL:-}
       OPENCDS_INTERNAL_URL: ${NESTJS_OPENCDS_INTERNAL_URL:-}
       OPENCDS_API_TOKEN: ${OPENCDS_API_TOKEN:?OPENCDS_API_TOKEN is required}

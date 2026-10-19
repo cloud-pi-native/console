@@ -1,6 +1,6 @@
 # Fichiers de configuration d'environnements
 
-Cette documentation a pour but de détailler tout ce qui concerne la gestion des configuration d'environnements (appelé couramment "fichiers .env").
+Ce guide explique comment configurer les environnements de développement et de test de la Console.
 
 Comme vous aurez pu le constater, il y a beaucoup de choses à configurer pour un projet d'ampleur comme l'est la Console de CPiN, et il y a des cas d'usages très spécifiques qui seront décrits ici. Vous avez également la possibilité de composer votre propre manière de gérer vous variables d'environments en vous basant sur ce qui a été fait pour nous.
 
@@ -14,7 +14,7 @@ Navigateur → client:8080 → backend:3001
 
 - API : `/api/*`. Swagger maintenu : `/swagger-ui-server-nestjs` et son document `-json`. Cette URL publique conserve son nom historique pour éviter une rupture de liens ; elle est servie par `backend`.
 - Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak. Swagger legacy reste indisponible.
-- Après le renommage, déplacer les fichiers locaux ignorés `.env`, `.env.docker` et `.env.integ` de `apps/server-nestjs/` vers `apps/backend/` s’ils existent ; les templates sont déplacés, pas les configurations locales. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
+- Les applications ne lisent plus les anciens fichiers `.env*`. Reporter les valeurs utiles dans le profil `mise` ou le fournisseur `fnox`, selon leur nature. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
 - Les sources legacy, du proxy et des anciens plugins sont retirées de l’arbre courant ; elles restent consultables dans l’historique Git. Un retour arrière exige les versions et configurations compatibles, sans garantie d’annulation des données ou des effets externes.
 - Le chargement de plugins externes est retiré : il n’est plus utilisé depuis l’internalisation du module Observability. Aucun répertoire externe n’est nécessaire ; une éventuelle réintroduction sera une décision distincte, voir [#3005](https://github.com/cloud-pi-native/console/issues/3005).
 - Le retrait en production, le chart et le guide opérationnel restent suivis par [#2895](https://github.com/cloud-pi-native/console/issues/2895). Cette configuration ne constitue pas une preuve de qualification en production.
@@ -32,18 +32,6 @@ Avant de décrire dans le détail comment configurer les différents environment
 
 Maintenant que ces définitions sont établies, passons à la configuration pour chacun des cas d'usage
 
-## Considérations communes à tous les cas
-
-Le mode de fonctionnement de la configuration des environnements est assez classique : les applications `client` et `backend` ont besoin d'avoir certaines variables d'environnements définies.
-
-Le mécanisme de surcharge des différentes configurations fonctionne de cette manière :
-
-```
-->: «surcharge»
-
-var d'env settée explicitement -> fichier .env.docker (si contexte docker) -> fichier .env.integ (si INTEGRATION=true) -> fichier .env
-```
-
 ## Configuration locale et CI
 
 Le client et le backend utilisent `mise` pour la configuration publique et `fnox` pour les secrets : leurs commandes ne génèrent pas de fichier `.env`.
@@ -54,13 +42,13 @@ La décision et le registre de variables sont documentés dans [`docs/adr/0001-m
 | --- | --- |
 | Initialisation locale | `mise run setup` |
 | Infrastructure locale | `mise run dev` |
-| NestJS local | `mise run server-nestjs:dev` |
+| NestJS local | `mise run backend:dev` |
 | Client local | `mise run client:dev` |
 | Stack Docker locale | `mise run docker:dev` |
 | Intégration hybride | `mise run integ` |
 | CI | `mise -E ci run <tâche>` |
 
-`apps/server` reste la seule exception transitoire à ces commandes, jusqu'à sa suppression.
+Installer les outils avec `mise install`. Après initialisation de `pass` avec une clé GPG, `mise run setup` ajoute les secrets de démonstration manquants sans remplacer les entrées existantes.
 
 ## Configuration pour le développement entièrement en local
 
@@ -88,22 +76,17 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.local.yml`](docker/docker-compose.local.yml) (infrastructure uniquement : Keycloak, PostgreSQL, pgAdmin, OpenCDS mock et Jaeger)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/backend/.env`
-
-Les valeurs par défaut, disponibles dans les fichiers `.env-example`, sont suffisantes dans 99% des cas. Cela dit, c'est un cas d'usage assez restreint car la console se reposant sur quelques composants externes comme une base de données PostgreSQL ou un serveur IAM comme `keycloak`, il faut configurer manuellement les `.env` pour pointer sur les bonnes URLs, etc. Pas infaisable, mais pas très pratique au quotidien, hors des cas simple de build des applications.
+Configuration : `mise.toml` pour les valeurs publiques ; `fnox.toml` et `pass` pour les secrets. Les valeurs locales peuvent être surchargées dans `mise.local.toml` (ignoré par Git).
 
 **Commandes de lancement :**
 
 ```bash
 # Lance l'infrastructure (Keycloak, PostgreSQL, pgAdmin, OpenCDS mock, Jaeger)
-pnpm dev
+mise run dev
 
 # Puis dans d'autres terminaux, lancer le backend et le client :
-pnpm --filter backend run start:dev
-pnpm --filter client run dev
+mise run backend:dev
+mise run client:dev
 ```
 
 ### Initialiser les données locales
@@ -125,8 +108,8 @@ Dans `apps/backend`, l'instrumentation OpenTelemetry est initialisée au démarr
 
 Pour vérifier rapidement :
 
-1. Démarrer l'infra : `pnpm dev` (Jaeger inclus).
-2. Démarrer `backend` : `pnpm --filter backend run start:dev`.
+1. Démarrer l'infra : `mise run dev` (Jaeger inclus).
+2. Démarrer `backend` : `mise run backend:dev`.
 3. Exécuter une requête sur une route backend (depuis le client ou un `curl`).
 4. Ouvrir http://localhost:16686 et chercher le service `cloud-pi-native-console`.
 
@@ -134,12 +117,7 @@ Pour vérifier rapidement :
 
 Docker Compose utilisé : [`docker/docker-compose.dev.yml`](docker/docker-compose.dev.yml) (tout conteneurisé avec Docker Compose Watch)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/client/.env.docker`
-- `apps/backend/.env`
-- `apps/backend/.env.docker`
+Le profil `docker` adapte les noms d’hôte au réseau Compose. Le backend reçoit `DB_URL_DOCKER` sous le nom `DB_URL`.
 
 Cette configuration est déjà plus intéressante, car elle s'appuie sur les conteneurs définis dans [ce docker-compose](docker/docker-compose.dev.yml), qui lance notamment une base de données PostreSQL (ainsi qu'un `pgadmin`), et un serveur Keycloak préchargé avec un royaume qui contient un jeu de données. Le docker-compose contient des instructions `develop` qui permettent soit de synchroniser certains fichiers, soit de carrément reconstruire l'image et de relancer le service concerné. De cette manière vous pouvez développer en laissant les conteneurs tourner. C'est un peu moins performant qu'un travail totalement en local, mais ça a le mérite d'être plus proche du déploiement cible.
 
@@ -150,7 +128,7 @@ Le `client` attend que `backend` soit sain puis lui transmet directement les req
 ```bash
 # Lance l'ensemble des conteneurs (client, backend,
 # keycloak, postgres, pgadmin, opencds mock) avec Docker Compose Watch
-pnpm docker:dev
+mise run docker:dev
 ```
 
 ## Référence des variables d'environnement
@@ -369,26 +347,17 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.integ.yml`](docker/docker-compose.integ.yml) (sans Keycloak, branché sur l'environnement d'intégration distant)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/client/.env.docker`
-- `apps/client/.env.integ`
-- `apps/backend/.env`
-- `apps/backend/.env.docker`
-- `apps/backend/.env.integ`
-
-Cette configuration est une itération de la précédente. Dans ce cas d'usage le Keycloak n'est pas créé en tant que conteneur, car on est supposé se brancher sur l'environnement d'intégration défini dans les fichiers `.env.integ`. Le contenu de `apps/backend/.env.integ` configure aussi les volumes de Compose : renseigner notamment `KUBECONFIG_HOST_PATH` avant le lancement.
+Le profil `integ` utilise un Keycloak distant. Renseigner ses paramètres publics `CLIENT_KEYCLOAK_*` et `NESTJS_KEYCLOAK_*` dans `mise.integ.local.toml`, ignoré par Git. Renseigner également les adresses publiques des intégrations activées et `KUBECONFIG_HOST_PATH` si le backend est conteneurisé. Les références `pass` des secrets d’intégration se trouvent dans `fnox.integ.toml`. Configurer les identifiants propres à l’environnement ; ne pas réutiliser les secrets de démonstration pour un service distant.
 
 **Commandes de lancement :**
 
 ```bash
 # Option 1 : Tout conteneurisé, branché sur l'environnement d'intégration
-pnpm docker:integ
+mise run docker:integ
 
 # Option 2 : Seulement l'infra en Docker (postgres, pgadmin), NestJS et client en local
-pnpm integ
+mise run integ
 # Puis dans d'autres terminaux :
-pnpm --filter backend run integ
-pnpm --filter client run integ
+mise -E integ run backend:dev
+mise -E integ run client:dev
 ```
