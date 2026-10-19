@@ -31,7 +31,7 @@ The suite lives in `playwright/`, runs Chromium and Firefox in parallel,
 and requires the CI stack and its fixtures. `docker:dev` does not provide
 E2E fixtures.
 
-If required `.env` files are missing, run `bash ci/scripts/init-env.sh`.
+Install the pinned tools with `mise install`. The Compose runner selects the `ci` configuration and fixture secrets automatically.
 Stop any active development stack with `pnpm docker:dev:clean` before E2E.
 
 Use `pnpm docker:e2e-ci`, the only Docker E2E runner, to start the CI stack
@@ -41,5 +41,5 @@ suite, including failed runs.
 For one-spec manual debugging only:
 
 1. Start the CI stack: `pnpm docker:ci`.
-2. Run `pnpm --dir playwright exec playwright test e2e-tests/dashboard.spec.ts -g 'Should display a project statuses'`.
+2. Run `mise -E ci run playwright:test -- e2e-tests/dashboard.spec.ts`.
 3. Stop the stack: `pnpm docker:ci:clean`.

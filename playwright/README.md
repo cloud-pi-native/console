@@ -30,12 +30,7 @@ Toute montée de version doit être coordonnée avec l’image du runner, y comp
 La suite E2E Playwright nécessite les fixtures et les données de la stack CI (`pnpm docker:ci`).
 `docker:e2e-ci` est le seul lanceur de la suite complète ; `docker:dev` ne convient pas.
 
-Si les fichiers d'environnement requis n'existent pas encore, les créer sans écraser les fichiers
-présents :
-
-```shell
-$ bash ci/scripts/init-env.sh
-```
+Installer les outils avec `mise install`. Le lanceur Compose utilise le profil `ci` et ses secrets de test, sans fichiers `.env`.
 
 Si une stack de développement tourne déjà, l'arrêter avant de démarrer la stack CI :
 
@@ -56,7 +51,7 @@ puis arrêter les conteneurs. Ce parcours n'est pas le lanceur de la suite compl
 
 ```shell
 $ pnpm docker:ci
-$ pnpm --dir playwright exec playwright test e2e-tests/dashboard.spec.ts -g 'Should display a project statuses'
+$ mise -E ci run playwright:test -- e2e-tests/dashboard.spec.ts
 $ pnpm docker:ci:clean
 ```
 

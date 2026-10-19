@@ -10,6 +10,7 @@ prefix = "fnox/console/"
 [secrets]
 SESSION_SECRET = { provider = "pass", value = "local/SESSION_SECRET" }
 DB_URL = { provider = "pass", value = "local/DB_URL" }
+DB_URL_DOCKER = { provider = "pass", value = "local/DB_URL_DOCKER" }
 KEYCLOAK_CLIENT_SECRET = { provider = "pass", value = "local/KEYCLOAK_CLIENT_SECRET" }
 KEYCLOAK_ADMIN = { provider = "pass", value = "local/KEYCLOAK_ADMIN" }
 KEYCLOAK_ADMIN_PASSWORD = { provider = "pass", value = "local/KEYCLOAK_ADMIN_PASSWORD" }

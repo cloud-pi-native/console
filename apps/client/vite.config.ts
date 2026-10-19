@@ -34,6 +34,7 @@ const define = process.env.NODE_ENV === 'production'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  envDir: false,
   server: {
     host: '0.0.0.0',
     port: Number(clientPort) || 8080,
