@@ -73,6 +73,7 @@ const pathPreview = computed(() => valueSourcePathPreview(model.value, props.dep
           no-outline
           title="Monter"
           data-action="move-up"
+          aria-label="Monter"
           :disabled="!props.canMoveUp"
           @click="$emit('moveUp')"
         />
@@ -84,6 +85,7 @@ const pathPreview = computed(() => valueSourcePathPreview(model.value, props.dep
           no-outline
           title="Descendre"
           data-action="move-down"
+          aria-label="Descendre"
           :disabled="!props.canMoveDown"
           @click="$emit('moveDown')"
         />
@@ -93,6 +95,7 @@ const pathPreview = computed(() => valueSourcePathPreview(model.value, props.dep
           size="sm"
           secondary
           title="Supprimer"
+          aria-label="Supprimer"
           :disabled="!props.canDelete"
           @click="$emit('delete')"
         />
