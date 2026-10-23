@@ -1,484 +1,347 @@
-# Async Operations & Notification-Centered Client — Redesign Plan
+# Journal-Centered Notifications — Front-End Redesign Plan
 
-Status: **proposal** (2026-10-23)
-Scope: `apps/client`, `apps/server-nestjs`, `packages/shared`
-Supersedes: the client-only operation tracking described in
-`vue-best-practices.md` (VUE-11, VUE-16).
+Status: **proposal v3 — front-only** (2026-10-23)
+Scope: `apps/client` only. **No backend, Prisma, SSE or runner changes in this
+iteration.**
+Supersedes: v2 async operation plan (kept as Appendix A for the later backend
+step).
 
----
+Decision log:
 
-## 1. Decision summary
-
-Move long-running work out of the request/response cycle and out of component
-state:
-
-1. **Server owns the operation.** A mutating endpoint that may take longer than
-   a few seconds returns `202 Accepted` with an operation id instead of holding
-   the HTTP connection open.
-2. **Durable operation record.** A Prisma `Operation` aggregate stores state,
-   progress, steps, result and error. It survives reloads, tab closes and pod
-   restarts.
-3. **Push first, poll as fallback.** The client subscribes to a user-scoped SSE
-   stream (`/api/v1/events`), resumes with `Last-Event-ID`, and falls back to
-   incremental polling when the stream is unavailable.
-4. **Notifications are a first-class surface.** A global Activity Center shows
-   running and finished operations, keeps failures until they are read, and
-   exposes per-project badges. Toasts become a secondary channel.
-5. **The UI stops blocking.** Forms submit, close, and let the resource show a
-   pending state driven by server events. No modal stays open for a
-   multi-minute provisioning.
-
-This is a backend-heavy redesign. The client changes are only safe once the
-operation contract exists; phases below make that ordering explicit.
+1. **No cancellation.**
+2. **Reuse the journal for notifications.** One history, no notification table.
+3. **No external escalation** (email, webhook, push).
+4. **Front-end refactoring first.** Long-request handling is improved in the
+   client; server-owned operations are a later phase.
+5. Handlers will have to be idempotent when the backend phase starts.
 
 ---
 
-## 2. Current state (observed)
+## 1. What this iteration delivers
 
-| Fact | Evidence |
+A front-end notification and activity layer built on data that already exists:
+
+- the **journal** (`GET /api/v1/logs`) becomes the notification history;
+- the client keeps a **local registry of in-flight operations** so reloads do
+  not erase what the user just launched;
+- an **Activity Center** in the shell shows *En cours* and *Journal*;
+- unread state is persisted per browser, not per account;
+- long forms stop blocking the screen: submit, close, follow the journal.
+
+No API contract, database schema or backend service changes.
+
+### What the journal already gives us
+
+| Need | Existing source |
 | --- | --- |
-| Operations live only in the browser | `ProjectState.operationsInProgress: string[]` in `apps/client/src/utils/project-utils.ts`; initialized to `[]` on every project load |
-| Reloading loses every in-flight operation | No persistence layer; state is rebuilt by `createProjectState()` |
-| Only one operation is tracked per project | `beginOperation()` returns a no-op when `operationsInProgress.length > 1` (`apps/client/src/stores/project.ts`) |
-| "Needs replay" is a heuristic, not a job | `needReplay` is set from three operation names; it is not a server state |
-| Replay blocks the HTTP request | `ProjectHooksService.replay()` awaits `appEvents.emitProjectEvent()`, which awaits every plugin listener (`apps/server-nestjs/src/modules/core/project-hooks/project-hooks.service.ts`) |
-| Events are in-process only | `AppEventsService` uses `EventEmitter2`; nothing is exposed to the client |
-| No job model | Prisma has `Project`, `Log`, `Deployment`, `Environment`, `Repository`, roles and tokens — no `Operation`/`Job` table |
-| Health is polled every 5 minutes | `apps/client/src/stores/services-monitor.ts`, `HEALTH_POLL_INTERVAL_MS` |
-| Feedback is ephemeral | `useSnackbarStore` clears non-error messages after 6 s; no history |
-| Errors are not durable | A failed operation leaves no trace once the toast disappears |
+| What happened | `Log.action` (e.g. `Replay hooks for Project`, `Create Environment`) |
+| Success / failure | `Log.data.failed`, `Log.data.warning` |
+| Duration | `Log.data.totalExecutionTime` |
+| Summary | `Log.data.messageResume` |
+| Project scope | `Log.projectId` (full log) or the request's `projectId` (clean log) |
+| Actor | `Log.userId` |
+| Time | `Log.createdAt` |
+| Paging | `offset`, `limit` on `GET /api/v1/logs` |
 
-The result is a console that looks synchronous even when the platform is doing
-work for minutes, and that forgets what it was doing as soon as the user
-reloads or opens a second tab.
+Existing client code: `useLogStore` (`getAllLogs`, `listLogs`) and
+`LogsViewer`. The plan reuses both instead of creating a parallel store.
 
 ---
 
-## 3. Design principles
+## 2. Constraints we accept
 
-1. **Server truth, client projection.** The client renders operation state from
-   the server; it never invents progress.
-2. **At-least-once delivery, idempotent application.** Events may repeat; the
-   reducer is keyed by a monotonic sequence and tolerates duplicates.
-3. **Durable inbox, ephemeral transport.** SSE carries events; Postgres keeps
-   them. A lost connection costs latency, never correctness.
-4. **Progressive enhancement.** Polling alone must be a usable product; SSE
-   makes it fast.
-5. **No focus stealing.** Completion is announced politely; failures are
-   assertive but never move focus.
-6. **Multi-tab by default.** Two tabs converge on the same state through
-   `BroadcastChannel` and the same server snapshot.
-7. **Compatibility is a flag, not a branch.** Legacy synchronous endpoints stay
-   available behind a feature flag until the new path is proven.
+These are deliberate for a front-only iteration:
+
+1. **No true job state.** The server does not expose an operation id. The client
+   infers completion from journal entries.
+2. **Polling, not push.** No SSE. The inbox polls while visible; the badge polls
+   slowly in the background.
+3. **Per-project fan-out for members.** `/logs` requires a `projectId` for
+   non-admins and returns clean logs (no `projectId`). A member inbox merges one
+   request per project.
+4. **Local read state.** `lastSeenAt` / `lastSeenLogId` live in `localStorage`;
+   another browser starts unread.
+5. **Reload uncertainty.** If the HTTP request was aborted by a reload and no
+   journal entry appears, the operation is shown as *état inconnu* with a link
+   to the project journal, not as a success or a failure.
+6. **No progress percentage.** The client shows elapsed time and indeterminate
+   activity, never a fabricated percentage.
+7. **No cancellation.** A launched operation runs to completion.
+
+These limits are acceptable because the goal is UX coherence now, not durable
+orchestration.
 
 ---
 
-## 4. Target domain model
+## 3. Client architecture
 
-### 4.1 Prisma aggregate
+### 3.1 Stores and composables
 
-Draft (names to be aligned with the Prisma naming used in `apps/server-nestjs`):
+| Unit | Responsibility |
+| --- | --- |
+| `journalInboxStore` | normalized journal entries, unread count, read markers, polling orchestration |
+| `activeOperationsStore` | local in-flight operations, persisted in `localStorage`, reconciliation with journal |
+| `useJournalPolling()` | visibility-aware polling with backoff; stops when the tab is hidden |
+| `useOperationSubmit()` | wraps a long action: registers a local operation, starts the promise, closes the UI, handles errors |
 
-```prisma
-enum OperationStatus {
-  queued
-  running
-  succeeded
-  failed
-  cancelled
-}
+`projectStore` keeps its data; `operationsInProgress` and `needReplay` are
+progressively replaced by `activeOperationsStore` selectors.
 
-enum OperationKind {
-  project_create
-  project_update
-  project_archive
-  project_replay_hooks
-  environment_create
-  environment_update
-  environment_delete
-  repository_create
-  repository_update
-  repository_delete
-  repository_sync
-  deployment_create
-  deployment_update
-  deployment_delete
-  member_add
-  member_remove
-  member_patch
-  role_create
-  role_update
-  role_delete
-}
+### 3.2 Journal entry normalization
 
-model Operation {
-  id             String          @id @default(uuid()) @db.Uuid
-  kind           OperationKind
-  status         OperationStatus @default(queued)
-  projectId      String?         @db.Uuid
-  requestedById  String?         @db.Uuid
-  idempotencyKey String?
-  progress       Int             @default(0) // 0..100
-  currentStep    String?
-  steps          Json            @default("[]")
-  params         Json?
-  result         Json?
-  error          Json?
-  createdAt      DateTime        @default(now())
-  startedAt      DateTime?
-  finishedAt     DateTime?
-  heartbeatAt    DateTime?
-  leaseOwner     String?
-  project        Project?        @relation(fields: [projectId], references: [id])
-  requestedBy    User?           @relation(fields: [requestedById], references: [id])
-  events         OperationEvent[]
-
-  @@unique([requestedById, idempotencyKey])
-  @@index([projectId, status])
-  @@index([status, heartbeatAt])
-  @@index([createdAt])
-}
-
-model OperationEvent {
-  id          BigInt    @id @default(autoincrement())
-  operationId String    @db.Uuid
-  type        String    // operation.updated | operation.log | operation.finished
-  payload     Json
-  createdAt   DateTime  @default(now())
-  operation   Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
-
-  @@index([operationId, id])
-  @@index([createdAt])
-}
-
-model Notification {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @db.Uuid
-  operationId String?  @db.Uuid
-  level       String   // info | success | warning | error
-  title       String
-  body        String?
-  readAt      DateTime?
-  createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id])
-  operation   Operation? @relation(fields: [operationId], references: [id])
-
-  @@index([userId, readAt, createdAt])
-}
-```
-
-Notes:
-
-- `OperationEvent.id` is the SSE event id (`Last-Event-ID`), monotonic across the
-  table, not per operation. Consumers ignore ids `<= lastSeen`.
-- `steps` is an array of `{ key, label, status, startedAt, finishedAt }` so the
-  UI can render a stepper without a second endpoint.
-- `params` stores the sanitized request (no secrets); `result` stores resource
-  ids or URLs.
-- Retention: 90 days for finished operations; a nightly purge job. `Log`
-  remains the audit record and is not replaced.
-
-### 4.2 State machine
-
-```
-queued ──claim──> running ──ok──> succeeded
-   │                 │
-   │                 ├──error──> failed
-   │                 └──cancel─> cancelled
-   └──cancel────────> cancelled
-```
-
-- `queued → running` is a lease claim (`FOR UPDATE SKIP LOCKED`).
-- `heartbeatAt` is refreshed every 15 s; a stale lease (> 2 min) is reclaimed
-  and the operation moves back to `queued` with an attempt counter.
-- Terminal states are immutable. Retrying creates a new operation linked by
-  `retryOfId` (add if needed).
-
-### 4.3 API contract (`packages/shared`, ts-rest)
-
-| Method | Path | Result |
-| --- | --- | --- |
-| `POST` | `/api/v1/projects/:projectId/operations` | `202 { id, status, kind, links }` |
-| `GET` | `/api/v1/operations/:operationId` | snapshot (`OperationSchema`) |
-| `GET` | `/api/v1/operations?projectId=&status=&updatedSince=` | list, cursor paginated |
-| `GET` | `/api/v1/events` (SSE) | `text/event-stream` |
-| `POST` | `/api/v1/operations/:operationId/cancel` | `202` or `409` |
-| `GET` | `/api/v1/notifications?unread=` | inbox |
-| `POST` | `/api/v1/notifications/:id/read` | `204` |
-
-Submission example:
-
-```json
-POST /api/v1/projects/8f.../operations
-{
-  "kind": "project_replay_hooks",
-  "idempotencyKey": "b1f0c1d2-...",
-  "params": {}
+```ts
+interface JournalEntry {
+  id: string
+  action: string
+  projectId?: string
+  projectName?: string
+  userId?: string
+  createdAt: string
+  severity: 'success' | 'warning' | 'error' | 'info'
+  summary?: string
+  durationMs?: number
+  failed?: boolean
+  raw: Log
 }
 ```
 
 Rules:
 
-- `idempotencyKey` is generated by the client per user intent. Replaying the
-  same key returns the existing operation (`200`), never a duplicate.
-- Permission checks happen at submission, not only at execution.
-- The response includes `Location: /api/v1/operations/:id`.
-- Synchronous endpoints remain for fast operations (reads, small updates).
-  Only the kinds listed in §4.1 become asynchronous.
+- `data.failed` truthy → `error`; `data.warning?.length` → `warning`; else
+  `success` for mutating actions, `info` otherwise.
+- `summary` = `data.messageResume` when present, otherwise a French label mapped
+  from `action`.
+- `projectName` comes from `projectStore.projectsBySlug`, matched by
+  `projectId`; clean logs get the project from the request context.
+- Deduplicate by `id`; sort by `createdAt` descending.
+- Ignore entries older than the retention configured for the inbox (default
+  30 days).
 
-### 4.4 SSE envelope
+### 3.3 Sources and polling
 
+| Caller | Query | Cadence |
+| --- | --- | --- |
+| Administrator | `GET /logs?offset=0&limit=20&clean=false` | 15 s while visible, 60 s hidden |
+| Member | one `GET /logs?projectId=…&offset=0&limit=10&clean=true` per project (max 10 projects, most recent first) | 20 s while visible, 90 s hidden |
+| Project page | existing project log call | unchanged |
+
+Polling rules:
+
+- Only the first page is fetched for the inbox; older entries are loaded on
+  demand in the *Journal* tab.
+- A poll that returns only known ids does not re-render the list.
+- Backoff on error: 15 s → 30 s → 60 s, reset on success.
+- Pause when `document.visibilityState === 'hidden'`; reconcile immediately on
+  return.
+- No polling while the user is unauthenticated.
+
+### 3.4 Read state
+
+```ts
+interface JournalReadState {
+  userId: string
+  lastSeenAt: string   // ISO
+  lastSeenLogId?: string
+}
 ```
-id: 1042
-event: operation.updated
-data: {"operationId":"...","status":"running","progress":40,"currentStep":"gitlab","projectId":"..."}
+
+- Stored in `localStorage` under `cpn-journal-read:<userId>`.
+- Unread = entries with `createdAt > lastSeenAt` and `id !== lastSeenLogId`.
+- Opening the Activity Center marks visible entries read after 1 s (avoid
+  marking something the user never saw).
+- *Tout marquer comme lu* sets `lastSeenAt = now`.
+- Failure entries stay in the list until read; success entries can be dismissed.
+- Cross-device read state is explicitly out of scope.
+
+### 3.5 Local operation registry
+
+```ts
+interface LocalOperation {
+  id: string                 // crypto.randomUUID()
+  projectSlug: string
+  kind: 'replay' | 'archive' | 'environment' | 'repository' | 'deployment' | 'member' | 'role'
+  label: string
+  startedAt: string
+  status: 'running' | 'unknown' | 'succeeded' | 'failed'
+  matchedLogId?: string
+  timeoutAt: string          // startedAt + 15 min
+}
 ```
 
-Events: `operation.updated`, `operation.log`, `notification.created`,
-`heartbeat` (every 15 s, no id).
+- Persisted in `localStorage` under `cpn-active-operations:<userId>`.
+- Registered before the request starts; removed when matched or expired.
+- Reconciliation: a journal entry for the same project whose `action` maps to
+  the same kind and whose `createdAt >= startedAt` marks the operation
+  `succeeded` or `failed`.
+- If no entry appears by `timeoutAt`, status becomes `unknown`; the UI says
+  *« État inconnu — consulter le journal »* and links to the project journal.
+- Pruned after 24 h in a terminal state.
 
-Server requirements:
-
-- `Cache-Control: no-cache`, `X-Accel-Buffering: no`.
-- One stream per browser tab; server fan-out through an in-process hub plus
-  Redis pub/sub when replicas > 1.
-- Authorization on connect: only operations/notifications for projects the user
-  can see.
-- Replay from `Last-Event-ID` using `OperationEvent`.
+This is honest: the client cannot know more than the journal tells it.
 
 ---
 
-## 5. Client architecture
+## 4. UX surfaces
 
-### 5.1 Stores
+### 4.1 Activity Center
 
-| Store | Responsibility |
-| --- | --- |
-| `operationStore` | `byId`, `activeByProject`, `lastEventId`, snapshot reconciliation |
-| `notificationStore` | inbox, unread count, read state, cross-tab sync |
-| `connectionStore` | SSE state (`connecting`, `live`, `polling`, `offline`), last event time |
+Header bell with unread badge. Drawer with two tabs:
 
-`projectStore` stops owning `operationsInProgress` and `needReplay`; it keeps
-resource data and exposes selectors that join with `operationStore`.
+**En cours**
 
-### 5.2 Stream client
+- Local operations, newest first.
+- Row: label, project, elapsed time, indeterminate bar.
+- No cancel button.
+- Empty: *Aucune opération en cours*.
+- Unknown state: warning icon, journal link, *J'ai compris* dismissal.
 
-`useOperationStream()`:
+**Journal**
 
-1. Connect with `EventSource` to `/api/v1/events` (cookie/session auth).
-2. Append `Last-Event-ID` from `operationStore`.
-3. On `open`, reconcile the snapshot (`GET /operations?status=active` plus
-   unread notifications) to cover events missed while offline.
-4. On error, exponential backoff (1 s → 30 s, jitter), then switch to polling
-   every 5 s. Never spin.
-5. On `visibilitychange`, pause when hidden and reconcile on return.
-6. Cross-tab: `BroadcastChannel('cpn-operations')` shares applied event ids so
-   two tabs do not double-toast.
+- Normalized journal entries for accessible projects.
+- Row: severity marker, French action label, project, relative time, duration,
+  summary.
+- Unread rows marked; click marks read and opens the project journal entry.
+- Filters: project, severity. Persist in the drawer state (not the URL yet).
+- *Tout marquer comme lu*.
+- Empty: *Aucune activité récente*.
 
-### 5.3 UI surfaces
+Keyboard:
 
-**Global Activity Center** (header, bell + unread badge):
+- Bell opens with `Enter`, closes with `Escape`, focus returns to the bell.
+- Tabs use arrow keys (DSFR tabs).
+- `g` then `a` opens the center from anywhere (optional shortcut).
 
-- Tabs: *En cours* / *Historique*.
-- Row: kind label, project, progress bar, current step, elapsed time.
-- Terminal rows: success (dismissable), failure (persistent until read), with
-  *Voir les journaux* and *Réessayer*.
-- Empty state: "Aucune opération en cours".
-- Keyboard: opens with `g a`, closes with `Escape`, focus returns to the bell.
-
-**Per-resource state**:
-
-- Project header: one chip per active operation (`Provisionnement… 40 %`).
-- Environment/repository rows: `En attente`, `En cours`, `Échec` badges driven
-  by the operation kind and target id.
-- Buttons disable only for the operation they trigger, not the whole page.
-
-**Submission pattern**:
+### 4.2 Non-blocking submission
 
 ```
-click "Reprovisionner"
-  → POST operation (202)
+submit form
+  → register local operation (persisted)
   → close modal immediately
+  → start request (do not block the UI)
   → toast "Reprovisionnement lancé" (2 s)
-  → project chip shows progress from SSE
-  → on finish: success/failure notification; project data refreshed
+  → operation row appears in the Activity Center
+  → journal poll reconciles completion
+  → resource data reloads when the matching entry appears
 ```
 
-**Errors**: never auto-dismiss. A failed operation stays in the Activity Center
-and on the resource until the user reads it. The message is the server's
-actionable French message, with a link to logs.
+`useOperationSubmit` owns the promise and routes errors into the journal
+fallback: even if the request rejects before a journal row exists, the
+operation row becomes `failed` with the error message.
 
-### 5.4 Accessibility
+### 4.3 Per-resource state
 
-- Progress announcements use `role="status"` / `aria-live="polite"`, throttled
-  to at most one announcement every 5 s per operation.
-- Failures use `role="alert"` once, not on every retry tick.
-- The Activity Center is a dialog/drawer with focus trapping and restoration.
-- No focus movement on completion; no toast that steals focus.
-- Progress is expressed as text (`40 % — GitLab`) in addition to the bar.
-- `prefers-reduced-motion` disables the progress shimmer.
+- Project header: chips for `activeOperationsStore` entries for that project.
+- Environment/repository rows: `En cours` badge while a matching operation is
+  running; `État inconnu` if expired without a journal match.
+- Buttons disable only for the operation they trigger.
+- No page-wide blocking overlay for mutations.
 
-### 5.5 Shell / navigation (drastic part)
+### 4.4 Accessibility
 
-The shell becomes context-first, matching the cloud-console patterns already
-documented in `docs/client/navigation.md`:
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ Logo | Projet: [Alpha ▾] | Rechercher (⌘K) | Activité (3) | Compte │
-├───────────────┬──────────────────────────────────────────────┤
-│ Projets       │ Fil d'Ariane                                  │
-│  Alpha        │ Titre + statut + action principale            │
-│  Beta         │ ┌──────────────────────────┬─────────────────┐│
-│ Plateforme    │ │ Contenu                  │ Rail d'activité ││
-│ Administration│ │                          │ (opérations)    ││
-└───────────────┴──────────────────────────┴─────────────────┘
-```
-
-- Project switcher persists the last project; recent projects first.
-- Command palette (`⌘K`) searches pages, projects and operations.
-- The activity rail is collapsible and remembers its state per user.
-- Breadcrumbs everywhere except the home page.
+- Activity Center is a DSFR modal/drawer with focus trap and restoration.
+- Badge count is announced via `aria-label` on the bell (*Activité, 3 non lues*).
+- New entries while the drawer is open are announced politely once.
+- Failures use `role="alert"` once; no repeated announcements on poll.
+- Indeterminate progress uses `role="status"` with text (*En cours depuis 2 min*).
+- `prefers-reduced-motion` disables the indeterminate animation.
 
 ---
 
-## 6. Backend execution model
+## 5. Shell and navigation (still front-only)
 
-### 6.1 Submission
+This iteration can also land the navigation work planned earlier:
 
-```
-controller → permission check → transaction {
-  insert Operation(queued)
-  insert OperationEvent(operation.updated)
-  insert Notification? (on terminal only)
-} → 202
-```
+- project switcher in the header, persisted;
+- breadcrumbs on nested routes;
+- `⌘K` command palette searching pages, projects and journal entries;
+- activity rail on project pages, collapsible.
 
-No plugin call happens in the request. The request is bounded by a DB
-transaction, not by GitLab/ArgoCD latency.
-
-### 6.2 Runner
-
-- A NestJS `OperationRunner` polls `queued` rows with
-  `FOR UPDATE SKIP LOCKED`, claims a lease, sets `running`, emits an event.
-- Handlers are registered per `OperationKind` and call the existing services
-  (`ProjectHooksService`, environment/repository/deployment services).
-- Each handler reports steps through an `OperationContext`:
-  `ctx.step('gitlab')`, `ctx.progress(40)`, `ctx.log(...)`.
-- Terminal transition and notification insert happen in one transaction with
-  the final event.
-- Plugin results are mapped to a readable `error.cause` and `error.hint`.
-
-### 6.3 Multi-replica fan-out
-
-- Single replica: in-process `EventEmitter` hub is enough.
-- Multiple replicas: publish `OperationEvent` to Redis; each replica pushes to
-  its connected SSE clients. If Redis is unavailable, clients fall back to
-  polling; no data is lost because the DB is the source of truth.
-
-### 6.4 Compatibility
-
-- The old synchronous endpoints stay behind `operations.async.enabled` per kind.
-- During the transition, a synchronous call also creates an `Operation` row in
-  `succeeded`/`failed` state so the client has one model.
-- Rollback: disable the flag per kind; the client falls back to the old
-  promise-based path. No data migration is required.
+The existing `docs/client/navigation.md` (to be written with the implementation)
+remains the reference.
 
 ---
 
-## 7. Migration plan
+## 6. Phases
 
 | Phase | Content | Size | Exit criteria |
 | --- | --- | --- | --- |
-| 0 | Contracts + Prisma models + `GET /operations` + SSE behind flag, no UI | L | Schemas merged; migration applied; SSE emits heartbeat |
-| 1 | Runner for `project_replay_hooks` only; dual-write legacy call | M | Replay returns 202; operation reaches succeeded in staging |
-| 2 | Client stream + Activity Center; `operationStore`; keep legacy buttons | M | Reload during replay keeps progress; two tabs converge |
-| 3 | Convert environment/repository/deployment/member/role mutations | L | p95 mutation request < 300 ms; no modal waits |
-| 4 | Remove `operationsInProgress`/`needReplay`; resource badges from operations | M | No client-only operation state remains |
-| 5 | Notifications inbox, read state, browser notifications, retention/purge | M | Failure survives reload and tab close; unread count correct |
-| 6 | Multi-replica Redis fan-out, load test, dashboards, remove legacy flag | M | 2 replicas, 500 concurrent SSE clients, no lost terminal events |
+| 0 | `journalInboxStore`, normalization, read state, tests | S | Unit tests for severity, dedupe, unread, project fan-out |
+| 1 | Activity Center drawer + bell + *Journal* tab | M | Unread persists across reload; keyboard path works |
+| 2 | `activeOperationsStore` + `useOperationSubmit` + project chips | M | Reload during replay shows the local operation; journal match reconciles |
+| 3 | Non-blocking forms for replay, archive, environment/repository mutations | M | No mutation modal stays open |
+| 4 | Shell: project switcher, breadcrumbs, `⌘K` palette | M | Navigation and search work with keyboard |
+| 5 | Remove `operationsInProgress` / `needReplay` from `projectStore` | S | No client-only flags remain |
 
-Each phase is a separate PR, feature-flagged, with its own rollback. The client
-never depends on a phase that is not deployed.
-
----
-
-## 8. Failure modes and mitigations
-
-| Failure | Mitigation |
-| --- | --- |
-| SSE blocked by proxy buffering | `X-Accel-Buffering: no`, heartbeat every 15 s, polling fallback |
-| Session/token expires | reconnect with refreshed token; on 401, pause and prompt re-login without losing snapshot |
-| Event lost after terminal state | snapshot reconciliation on reconnect (`GET /operations/:id`) |
-| Duplicate events | monotonic event id + idempotent reducer |
-| Pod restart mid-operation | lease heartbeat; stale lease requeued; handler must be idempotent |
-| Two tabs | `BroadcastChannel` + shared event ids; server snapshot wins |
-| User closes tab | operation continues server-side; notification persists |
-| Long operation exceeds retention | retention only applies to terminal states; active rows never purged |
-| Cancel unsupported by a plugin | `409` with explanation; operation continues |
-| Redis down | DB polling fallback; no correctness loss |
+Each phase is a separate PR on top of the draft client PR, feature-flagged with
+`VITE_JOURNAL_INBOX` where the UI replaces an existing path.
 
 ---
 
-## 9. Observability and SLOs
+## 7. Acceptance criteria
 
-Metrics:
-
-- `operations_queued_total{kind}`, `operations_duration_seconds{kind}`,
-  `operations_failed_total{kind}`, `operations_active`.
-- `sse_connections`, `sse_reconnects_total`, `sse_delivery_lag_seconds`.
-- `notifications_unread{user}` is not a metric (cardinality); expose aggregate.
-
-SLOs:
-
-- 99 % of terminal events delivered to a connected client within 2 s.
-- 99 % of mutations return within 300 ms (202 path).
-- 0 lost terminal states after reconnect (snapshot reconciliation).
-- Failure notifications readable after 30 days.
-
----
-
-## 10. Acceptance criteria
-
-1. Reloading the page during a replay shows the operation still running, with
-   the same progress and step.
-2. Two tabs show the same operation state within 2 s and only one toast.
-3. A failed operation survives reload and remains unread until dismissed.
-4. No mutating request stays open for more than 1 s in the nominal path.
-5. Killing the backend mid-operation requeues it; the client shows
-   `reconnexion…` and then the resumed state.
-6. SSE disabled (network) → polling keeps progress within 5 s.
-7. Keyboard-only user can open the Activity Center, read a failure and retry.
-8. Screen reader announces start, completion and failure exactly once.
-9. `pnpm a11y:audit` stays at 0 violations; new surfaces have component tests.
-10. Legacy flag off restores the previous behaviour without a data migration.
+1. The Activity Center lists journal entries for every project the user can
+   access, with project names and French action labels.
+2. Unread count survives reload and is scoped to the browser profile.
+3. Reading an entry updates the badge without a page reload.
+4. Failure entries stay until read; success entries can be dismissed.
+5. Reloading during a replay shows the local operation as *en cours*, then
+   reconciles to success/failure when the journal entry appears.
+6. If no journal entry appears after 15 minutes, the operation becomes
+   *état inconnu* with a working journal link.
+7. No mutating modal stays open after submit.
+8. No cancel button exists.
+9. Keyboard-only user can open the center, switch tabs, read an entry and close.
+10. Screen reader announces the unread count and new failures once.
+11. `pnpm a11y:audit` stays at 0 violations; new units have tests.
+12. No backend, schema or API change is part of this iteration.
 
 ---
 
-## 11. Risks and open questions
+## 8. Risks and mitigations
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Backend effort dominates | High | Phase 0–1 first; client keeps legacy path until phase 3 |
-| Plugin handlers are not idempotent | Duplicate side effects on retry | Require idempotency per handler; audit each plugin before enabling |
-| SSE through the ingress | Connection drops, buffering | Heartbeat + polling fallback; load test through nginx |
-| Notification fatigue | Users ignore the center | Only terminal failures persist; progress stays in the rail |
-| Permission leakage via SSE | Security | Resolve project scope per event; never broadcast globally |
-| Operation table growth | DB bloat | 90-day retention, partition by month if needed |
-
-Open questions:
-
-1. Should cancellation be supported per kind, or only "stop scheduling"?
-2. Is a per-user inbox required, or is a per-project activity feed enough?
-3. Do we need email/webhook notifications for operations longer than N minutes?
-4. Which plugins can be made idempotent without changing their external APIs?
+| Member fan-out: one request per project | Load, latency | Cap at 10 most recent projects; sequential with 100 ms spacing; cache |
+| Journal polling is stale | Completion delayed | 15–20 s cadence while visible; immediate reconcile on visibility change |
+| False completion match | Wrong success state | Match by project + action + time window; require `createdAt >= startedAt` |
+| Reload aborts the HTTP request | Unknown server state | Local operation persisted; journal reconciliation; explicit *état inconnu* |
+| Local read state is per browser | Inconsistent devices | Documented; backend read markers later |
+| Journal permissions | Member sees too much / too little | Only query projects the user belongs to; admins use global logs |
+| `localStorage` unavailable | Lost unread/operations | Degrade to in-memory; no crash |
 
 ---
 
-## 12. Out of scope
+## 9. What we explicitly do not build now
 
-- Replacing the plugin/hook system.
-- Changing the permission model.
-- A full design-system replacement; DSFR remains the base.
-- Real-time collaborative editing.
-- Mobile push notifications.
+- No `Operation` table, no runner, no SSE, no Redis.
+- No cancellation.
+- No notification table; no duplicate history.
+- No email/webhook/push.
+- No cross-device read state.
+- No progress percentage.
+
+---
+
+## Appendix A — Later backend step (from v2, unchanged)
+
+When the front-only limits become unacceptable, the backend phase adds:
+
+- durable `Operation` + `OperationEvent` tables and a lease-based runner;
+- `202 Accepted` submissions with idempotency keys;
+- SSE `/api/v1/events` with `Last-Event-ID` and polling fallback;
+- per-kind idempotency tests, gating async enablement;
+- terminal journal row written in the same transaction;
+- Redis fan-out for multiple replicas.
+
+The front-end stores from this plan (`journalInboxStore`,
+`activeOperationsStore`) are designed to be replaced by server snapshots
+without changing the Activity Center UI.
+
+### Trigger for starting the backend phase
+
+Start it when one of these is true:
+
+1. users lose trust because reloads show *état inconnu* too often;
+2. a single request exceeds the ingress timeout;
+3. the journal polling fan-out becomes a measurable load problem;
+4. multi-user/multi-device history becomes a product requirement.
