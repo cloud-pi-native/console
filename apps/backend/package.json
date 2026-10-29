@@ -59,6 +59,7 @@
     "@opentelemetry/sdk-node": "catalog:otel",
     "@prisma/client": "catalog:runtime",
     "cache-manager": "catalog:runtime",
+    "effect": "catalog:runtime",
     "fastify": "catalog:runtime",
     "json-2-csv": "catalog:runtime",
     "nestjs-pino": "catalog:runtime",
