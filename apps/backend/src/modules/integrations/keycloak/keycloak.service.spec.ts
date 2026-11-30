@@ -657,6 +657,38 @@ describe('keycloakService', () => {
       expect(keycloak.removeUserFromGroup).toHaveBeenCalledWith('user-1', 'role-group-id')
     })
 
+    it('reconciles the project once for a whole member batch and still revokes the withdrawn role', async () => {
+      keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'project-group-id', name: 'test-project', path: '/test-project' }))
+      keycloak.getSubGroups.mockImplementation(async function* () { /* empty */ })
+      keycloak.getGroupMembers.mockImplementation(async (groupId) => {
+        if (groupId === 'role-group-id') return [makeUserRepresentation({ id: 'user-1' }), makeUserRepresentation({ id: 'user-2' })]
+        return []
+      })
+      const tx = mockDeep<Prisma.TransactionClient>()
+      tx.projectMembers.findMany.mockResolvedValue([])
+      prisma.$transaction.mockImplementation(async callback => callback(tx))
+      // user-1 keeps the role, user-2 loses it in the same batch
+      datastore.getProject.mockResolvedValue(makeProjectWithDetails({
+        id: 'project-id',
+        slug: 'test-project',
+        ownerId: 'owner-id',
+        everyonePerms: 0n,
+        roles: [makeProjectRole({ id: 'role-1', permissions: 0n, oidcGroup: '/test-project/console/dev', type: 'managed' })],
+        members: [
+          makeProjectMember({ user: makeProjectUser({ id: 'user-1' }), roleIds: ['role-1'] }),
+          makeProjectMember({ user: makeProjectUser({ id: 'user-2' }), roleIds: [] }),
+        ],
+      }))
+
+      await projectMembers.patch('project-id', [{ userId: 'user-1', roles: ['role-1'] }, { userId: 'user-2', roles: [] }])
+
+      // The batch is one transaction: every listener reconciles the whole project, so N members must not cost N passes.
+      expect(datastore.getProject).toHaveBeenCalledTimes(1)
+      expect(keycloak.removeUserFromGroup).toHaveBeenCalledTimes(1)
+      expect(keycloak.removeUserFromGroup).toHaveBeenCalledWith('user-2', 'role-group-id')
+    })
+
     it('removes the OIDC group member when a member is removed through ProjectMembersService', async () => {
       keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
       keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'project-group-id', name: 'test-project', path: '/test-project' }))

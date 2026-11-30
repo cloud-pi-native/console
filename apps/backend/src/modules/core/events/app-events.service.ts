@@ -36,6 +36,12 @@ export interface ProjectMemberEventPayload {
   userId: string
 }
 
+/** A member batch is validated as one transaction, so its listeners reconcile the project once. */
+export interface ProjectMembersEventPayload {
+  projectId: string
+  userIds: string[]
+}
+
 export type RepositorySyncEventPayload = {
   projectId: string
   repositoryId: string
@@ -123,6 +129,14 @@ export class AppEventsService {
   async emitProjectMemberEvent(
     event: ProjectMemberEventName,
     payload: ProjectMemberEventPayload,
+    context: EventContext,
+  ): Promise<PluginResults> {
+    return this.emitAndLog(event, payload, payload.projectId, context)
+  }
+
+  async emitProjectMembersEvent(
+    event: 'projectMember.upsert',
+    payload: ProjectMembersEventPayload,
     context: EventContext,
   ): Promise<PluginResults> {
     return this.emitAndLog(event, payload, payload.projectId, context)

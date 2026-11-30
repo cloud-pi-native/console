@@ -72,7 +72,7 @@ describe('gitlabService', () => {
         name: user.name,
       }))
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: 'u1' })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: ['u1'] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.addGroupMember).toHaveBeenCalledWith(group, 999, AccessLevel.GUEST)
@@ -82,7 +82,7 @@ describe('gitlabService', () => {
     it('should fail with KO when the project no longer exists on projectMember.upsert', async () => {
       datastore.getProject.mockResolvedValue(null)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: 'missing', userId: 'u1' })
+      const result = await service.handleProjectMemberUpsert({ projectId: 'missing', userIds: ['u1'] })
 
       expect(result.gitlab.status).toBe('KO')
     })
