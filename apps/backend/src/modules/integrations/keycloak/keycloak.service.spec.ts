@@ -776,7 +776,11 @@ describe('keycloakService', () => {
     })
 
     it('removes the OIDC group member when a role is withdrawn through ProjectMembersService', async () => {
-      keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
+      // By path, not one resolved group: main's virtual /console/owner group is ensured through
+      // the same call, and a single resolved value would reconcile it as the role group.
+      keycloak.ensureRoleGroup.mockImplementation(async (_group, oidcGroup) => oidcGroup === '/owner'
+        ? makeGroupRepresentation({ id: 'owner-group-id', name: 'owner', path: '/test-project/console/owner' })
+        : makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
       keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'project-group-id', name: 'test-project', path: '/test-project' }))
       keycloak.getSubGroups.mockImplementation(async function* () { /* empty */ })
       keycloak.getGroupMembers.mockImplementation(async (groupId) => {
@@ -802,7 +806,11 @@ describe('keycloakService', () => {
     })
 
     it('reconciles the project once for a whole member batch and still revokes the withdrawn role', async () => {
-      keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
+      // By path, not one resolved group: main's virtual /console/owner group is ensured through
+      // the same call, and a single resolved value would reconcile it as the role group.
+      keycloak.ensureRoleGroup.mockImplementation(async (_group, oidcGroup) => oidcGroup === '/owner'
+        ? makeGroupRepresentation({ id: 'owner-group-id', name: 'owner', path: '/test-project/console/owner' })
+        : makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
       keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'project-group-id', name: 'test-project', path: '/test-project' }))
       keycloak.getSubGroups.mockImplementation(async function* () { /* empty */ })
       keycloak.getGroupMembers.mockImplementation(async (groupId) => {
@@ -834,7 +842,11 @@ describe('keycloakService', () => {
     })
 
     it('removes the OIDC group member when a member is removed through ProjectMembersService', async () => {
-      keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
+      // By path, not one resolved group: main's virtual /console/owner group is ensured through
+      // the same call, and a single resolved value would reconcile it as the role group.
+      keycloak.ensureRoleGroup.mockImplementation(async (_group, oidcGroup) => oidcGroup === '/owner'
+        ? makeGroupRepresentation({ id: 'owner-group-id', name: 'owner', path: '/test-project/console/owner' })
+        : makeGroupRepresentation({ id: 'role-group-id', name: 'dev', path: '/test-project/console/dev' }))
       keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'project-group-id', name: 'test-project', path: '/test-project' }))
       keycloak.getSubGroups.mockImplementation(async function* () { /* empty */ })
       keycloak.getGroupMembers.mockResolvedValue([makeUserRepresentation({ id: 'user-1' })])
