@@ -70,4 +70,20 @@ for task in backend:dev backend:test-inner test:unit playwright:test; do
     test "$?" -eq 42
   fi
 done
+# The hybrid infrastructure task should never resolve application secrets.
+cat > "$tmp_dir/bin/fnox" <<'EOF'
+#!/usr/bin/env bash
+printf 'The hybrid infrastructure task must not invoke fnox.\n' >&2
+exit 1
+EOF
+cat > "$tmp_dir/bin/docker" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$DOCKER_CALL"
+EOF
+chmod +x "$tmp_dir/bin/docker"
+mkdir -p "$tmp_dir/pass"
+DOCKER_CALL="$tmp_dir/docker-call" PASSWORD_STORE_DIR="$tmp_dir/pass" PATH="$tmp_dir/bin:$PATH" \
+  mise run integ
+grep -Fqx 'compose -f docker/docker-compose.local.yml up -d --remove-orphans postgres pgadmin' "$tmp_dir/docker-call"
+
 printf 'Application task environment regression tests passed.\n'
