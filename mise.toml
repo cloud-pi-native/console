@@ -94,7 +94,7 @@ run = "mise -E integ run integ-inner"
 
 [tasks."integ-inner"]
 hide = true
-run = "fnox -P integ exec -- docker compose -f docker/docker-compose.local.yml up -d --remove-orphans postgres pgadmin"
+run = "docker compose -f docker/docker-compose.local.yml up -d --remove-orphans postgres pgadmin"
 
 [tasks."docker:integ"]
 run = "mise -E integ run docker:integ-inner"
