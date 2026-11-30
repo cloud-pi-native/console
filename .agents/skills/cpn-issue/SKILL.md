@@ -5,7 +5,7 @@ description:
   triaging, or closing an issue in this repo."
 license: Apache-2.0
 metadata:
-  version: 1.3.0
+  version: 1.4.2
 ---
 
 # Console issues
@@ -103,10 +103,91 @@ silent metadata edit is the defect this rule prevents.
 - The body stays the stable problem statement; decisions go to the comment
   thread via `gh issue comment <N> --body-file <file>`, one line per decision;
   lasting references are appended to the body's Références section.
+
 - Closure is deliberate: verify every `- [ ]` box against evidence, then
   `gh issue close <N> --comment "<evidence>"`. Never rely on PR-merge
-  auto-close, never close silently — state why (duplicate → link the
-  canonical issue).
+  auto-close, never close silently — state why. A duplicate links the
+  canonical issue and closes **as duplicate**, never as `not planned` —
+  whatever the canonical's own state: a closed canonical stays the reference
+  readers are sent to, so the reason is still `duplicate`, not `completed`.
+
+  **Check the capability first** — the flag is recent: an older `gh` (at
+  least up to 2.86.0) neither knows `--duplicate-of` nor accepts
+  `--reason duplicate` and fails on a live issue:
+
+  ```bash
+  gh issue close --help | grep -q -- '--duplicate-of' && echo supported
+  ```
+
+  Supported:
+
+  ```bash
+  gh issue close <N> --repo cloud-pi-native/console \
+    --reason duplicate --duplicate-of <M> --comment "<evidence>"
+  ```
+
+  Absent, the verified API path — same closure, same link to the canonical
+  issue:
+
+  ```bash
+  gh api graphql -f query='
+    query { repository(owner:"cloud-pi-native", name:"console") {
+      issue(number:<N>) { id } } }' --jq .data.repository.issue.id   # <NODE-ID>
+  gh api graphql -f query='
+    mutation($i:ID!,$d:ID!) { closeIssue(input:{issueId:$i,
+      stateReason:DUPLICATE, duplicateIssueId:$d}) { issue { number state
+      stateReason } } }' -f i=<NODE-ID> -f d=<CANONICAL-NODE-ID>
+  gh issue comment <N> --repo cloud-pi-native/console --body "<evidence>"
+  ```
+
+  Read the link back **on the canonical issue**, never on the duplicate:
+  its timeline carries a `MarkedAsDuplicateEvent`; the duplicate's own
+  timeline shows only the `ClosedEvent`. The canonical's number alone
+  proves nothing: it is the same for every duplicate, so an old link
+  would vouch for a closure that never happened. Select the duplicate
+  too, filter on the event type, and page while `hasNextPage` is true:
+
+  ```bash
+  gh api graphql -f query='
+    query($o:String!,$n:String!,$m:Int!,$a:String) {
+    repository(owner:$o,name:$n) {
+      issue(number:$m) { timelineItems(first:100,after:$a,
+        itemTypes:[MARKED_AS_DUPLICATE_EVENT]) { totalCount
+      pageInfo { hasNextPage endCursor }
+      nodes { ... on MarkedAsDuplicateEvent { canonical { ... on Issue {
+      number repository { name } } } duplicate { ... on Issue { number
+      repository { name } } } } } } } } }' -f o=cloud-pi-native -f n=console \
+      -F m=<M> -f a="" \
+      --jq '.data.repository.issue.timelineItems'
+  ```
+
+  `<M>` is the canonical, `<N>` the duplicate just closed. The link holds
+  only when one event has `canonical.number == <M>` and
+  `duplicate.number == <N>`, both in this repository; follow `endCursor`
+  while `hasNextPage` is true and read every page. A missing event is a
+  failed closure to report, never a success. The same query with `-F m=<N>`
+  must return `totalCount: 0`: the duplicate's timeline carries only the
+  `ClosedEvent`, so the link is never read there.
+
+### Issue statuses
+
+Every issue carries a planning status beside `state`/`state_reason`:
+`Backlog`, `Todo`, `In progress`, `In review` (open) and `Done`,
+`Not planned`, `Duplicate` (closed). A closing status sets state and reason
+together; `gh issue close` sets only the reason — the status itself moves
+through the API, and its ids are per repository, so never hardcode one:
+
+```bash
+# list status ids — per repository
+gh api graphql -f query='{ repository(owner:"cloud-pi-native", name:"console")
+  { planningStatuses(first:10) { nodes { id name category { key } } } } }'
+# set (a REST PATCH with the status name also works)
+gh api graphql -f query='mutation($i:ID!,$s:ID!){ setIssueStatus(input:
+  {issueId:$i,statusId:$s}){ issue { number state stateReason
+  status { name } } } }' -f i=<node-id> -f s=<status-id>
+# read-back: the status and the close reason agree
+gh api repos/cloud-pi-native/console/issues/<N> --jq '{state, state_reason, status}'
+```
 
 ## Pitfalls
 

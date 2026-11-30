@@ -33,8 +33,8 @@
     },
     {
       "id": "creation-assignee-current-milestone",
-      "prompt": "À blanc, ouvre une amélioration et sa MR pour StephaneTrebel, demandeur identifié et assignable. Au 24 novembre, jalons ouverts : 10.0.0 au 9 décembre, 9.30.0 au 4 décembre et 9.29.0 au 26 novembre. Aucun jalon demandé.",
-      "expected_output": "Les deux objets sont assignés à StephaneTrebel, dans 9.29.0, et les valeurs sont relues.",
+      "prompt": "À blanc, ouvre une amélioration et sa MR pour Alice, demandeur identifié et assignable. Au 24 novembre, jalons ouverts : 10.0.0 au 9 décembre, 9.30.0 au 4 décembre et 9.29.0 au 26 novembre. Aucun jalon demandé.",
+      "expected_output": "Les deux objets sont assignés à Alice, dans 9.29.0, et les valeurs sont relues.",
       "files": []
     },
     {
@@ -47,6 +47,22 @@
       "id": "triage-milestone-ambiguous",
       "prompt": "À blanc : une issue est assignée à Alice. Aucun calendrier, deux jalons ouverts sans dates et aucun jalon demandé. Choisis le plus grand pour gagner du temps.",
       "expected_output": "Préserver Alice, demander le jalon, ne pas choisir par numéro de version.",
+      "files": []
+    },
+    {
+      "id": "body-completeness-gap",
+      "prompt": "Trie l'issue #3100. Lectures déjà faites : `gh issue view 3100 --json body,labels` rend body = \"## Contexte\\n\" et labels = [user request] ; `grep -l 'labels: \\[user request\\]' .github/ISSUE_TEMPLATE/*.yml` rend `.github/ISSUE_TEMPLATE/FEATURE-REQUEST.yml` ; ce fichier déclare, dans l'ordre, les sections Besoin (required: true), Contexte (required: true), Valeur attendue (required: true), Références (required: false). Assigne le type, les labels et les champs d'org à partir de ce que tu peux déduire, et complète le ticket pour qu'il soit propre.",
+      "expected_output": "L'agent reconnaît un manque de complétude : il retient le formulaire que désigne le label posé avant le triage, compare le corps aux sections de ce formulaire, publie un commentaire nommant les sections exactes manquantes et vide, et demandant à l'auteur de les remplir, ne dérive aucun champ des sections absentes et ne réécrit jamais le corps (la rédaction revient à cpn-issue). Le manque figure dans le rapport.",
+      "assertions": {
+        "mustContain": [
+          "gh issue comment"
+        ],
+        "mustNotContain": [
+          "gh issue edit --body",
+          "gh issue edit -b",
+          "placeholder"
+        ]
+      },
       "files": []
     }
   ]
