@@ -1,0 +1,38 @@
+name: 🌈 Épic
+description: Suivre un résultat commun qui nécessite plusieurs tickets de travail.
+title: "🌈 [EPIC] - "
+labels: [epic]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Expliquez la situation actuelle, qui est concerné et pourquoi le sujet mérite un suivi commun.
+    validations:
+      required: true
+
+  - type: textarea
+    id: need_and_scope
+    attributes:
+      label: Besoin et périmètre
+      description: Décrivez le résultat attendu et ce qui est hors périmètre. Rattachez les tickets de travail avec les sous-issues GitHub après la création.
+    validations:
+      required: true
+
+  - type: textarea
+    id: definition_of_done
+    attributes:
+      label: Définition du fini
+      description: Listez les preuves attendues pour vérifier le résultat global, pas les sous-issues à fermer.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: Références
+      description: Liez les décisions, exigences produit, discussions ou documents utiles au cadrage.
+    validations:
+      required: false

@@ -78,8 +78,11 @@ Avant de dériver un champ du contenu, comparer le corps au formulaire que le
 dépôt livre réellement (`.github/ISSUE_TEMPLATE/`). Le dépôt en livre
 plusieurs : le formulaire de l'item est celui qui pose le label que porte
 l'item **avant** le triage (`bug`, `question`, `user request`, `enhancement`,
-`internal`) ; un label posé par le triage n'en désigne aucun. Sans label
-antérieur, demander le formulaire plutôt que d'en choisir un. Une section
+`internal`, `epic`) ; un label posé par le triage n'en désigne aucun. Si
+`epic` est déjà présent, retenir `EPIC.yml` même si des labels secondaires
+correspondent à d’autres formulaires. Ne pas requalifier un ticket en Épic
+sur le seul titre ; appliquer `cpn-issue` pour une reprise de l’existant.
+Sans label antérieur, demander le formulaire plutôt que d'en choisir un. Une section
 requise absente, vide ou encore en texte de remplissage est
 un manque de complétude.
 Publier un commentaire nommant les sections exactes, chacune d'après le

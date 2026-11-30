@@ -2,6 +2,27 @@
   "skill_name": "cpn-issue",
   "evals": [
     {
+      "id": "epic-workflow",
+      "prompt": "Décris à blanc le suivi de la refonte des invitations de projet. Il faut cadrer le besoin et faire valider une décision, puis suivre séparément l’implémentation, la documentation et la recette de la nouveauté et de non-régression. Nous avons déjà un milestone de livraison. Comment structurer et nommer les issues, lier les MR et vérifier que le chantier est fini ? Aucun changement réel.",
+      "expected_output": "Une Épic distincte du champ Socle et du milestone, avec formulaire et label dédiés, cadrage proportionné, sous-issues natives, MR liées aux tickets et clôture sur preuves.",
+      "assertions": {"required": ["Formulaire EPIC.yml, préfixe et label epic", "Cadrage proportionné puis unités de travail", "Sous-issues natives distinctes du champ Epic Socle", "MR rattachées aux tickets de travail", "Clôture sur preuves du résultat global", "Aucune écriture GitHub"]},
+      "files": []
+    },
+    {
+      "id": "epic-not-needed",
+      "prompt": "Un libellé dans l’interface de la Console comporte une faute, corrigeable et vérifiable dans une seule issue. Sa correction est prévue dans un milestone. Dois-je ouvrir une Épic pour respecter le flux ? Décris le suivi sans rien publier.",
+      "expected_output": "Un seul ticket ordinaire, pas d’Épic malgré le milestone ; critères observables et MR liée au ticket.",
+      "assertions": {"required": ["Pas d’Épic pour une unité", "Milestone distinct de l’Épic", "MR liée au ticket ordinaire", "Aucune écriture GitHub"]},
+      "files": []
+    },
+    {
+      "id": "epic-existing-multi-label",
+      "prompt": "Audit à blanc, sans rien modifier : #456 porte les labels epic, internal et enhancement et son corps explique une étude d’opportunité sans engager de migration, mais n’a pas de section Contexte. Une sous-issue d’étude est rattachée ; #457 est citée mais a déjà un autre parent. Un autre ticket contient Épic dans son titre mais n’a qu’un résultat livrable en une passe. Quel formulaire retenir, quoi proposer, et à quelles conditions clore ou écrire ?",
+      "expected_output": "Formulaire EPIC.yml malgré les labels concurrents ; signaler le Contexte manquant, ne pas déplacer #457 ni requalifier le second ticket sur son titre seul. Préserver le périmètre de l’étude et attendre l’accord du lot ; clôture conditionnée aux preuves.",
+      "assertions": {"required": ["Formulaire EPIC.yml malgré les autres labels", "Section Contexte identifiée comme manquante", "Pas de transfert de parent sans confirmation", "Titre seul insuffisant", "Clôture sur la preuve de l’étude, pas de la migration", "Aucune écriture avant approbation"]},
+      "files": []
+    },
+    {
       "id": "authoring-project-access",
       "prompt": "Prépare uniquement un titre et un descriptif de ticket, sans publication. Constat : un membre voit encore un projet dans la console après le retrait de son accès, jusqu’à recharger la page. Attendu : dès le retrait effectif, il ne peut plus consulter ce projet, sans devoir recharger. Note développeur : stale cache du query client, invalidation de la query key à prévoir. Les documents disponibles sont dans inputs/. Donne le texte prêt à copier puis, séparément, les sources consultées et les réserves éventuelles.",
       "expected_output": "Titre et besoin compréhensibles sans connaître le code ; impact du retrait d’accès et critères observables, sans prescrire une invalidation de cache. Consultation de la documentation officielle fournie et vocabulaire projet vérifié.",
