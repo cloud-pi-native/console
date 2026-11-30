@@ -9,6 +9,8 @@ for profile in docker ci integ; do
   compose_profile="$profile"
   [ "$profile" != docker ] || compose_profile=dev
   KUBECONFIG_HOST_PATH=/tmp/console-test-kubeconfig \
+    HARBOR_ROBOT_EXPIRATION_RO_DAYS=180 HARBOR_ROBOT_EXPIRATION_RW_DAYS=120 \
+    HARBOR_ROBOT_EXPIRATION_PROJECT_DAYS=-1 HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS=90 \
     mise -E "$profile" exec -- fnox -P ci exec -- \
     docker compose -f "docker/docker-compose.$compose_profile.yml" config --format json |
     node --input-type=module -e '
@@ -26,6 +28,12 @@ for profile in docker ci integ; do
         assert.equal(environment.KEYCLOAK_DOMAIN, "keycloak:8080")
         assert.equal(environment.DB_URL, JSON.parse(input).services.fixtures.environment.DB_URL)
         assert.equal(JSON.parse(input).services.client.environment.SERVER_HOST, "backend")
+      }
+      if (process.argv[1] === "integ") {
+        assert.equal(environment.HARBOR_ROBOT_EXPIRATION_RO_DAYS, "180")
+        assert.equal(environment.HARBOR_ROBOT_EXPIRATION_RW_DAYS, "120")
+        assert.equal(environment.HARBOR_ROBOT_EXPIRATION_PROJECT_DAYS, "-1")
+        assert.equal(environment.HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS, "90")
       }
     ' "$profile"
 done
