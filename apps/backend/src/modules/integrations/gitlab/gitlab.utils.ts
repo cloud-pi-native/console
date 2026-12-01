@@ -26,13 +26,63 @@ export function digestContent(content: string): string {
 }
 
 export function generateUsername(email: string): string {
-  const localPart = email.split('@')[0]
-  return localPart.replaceAll(/[^\w-]/g, '')
+  const [localPart, domain = ''] = email.split('@')
+  const sanitizedLocalPart = localPart.replaceAll(/[^\w-]/g, '')
+  const sanitizedDomain = domain.replaceAll(/[^\w.-]/g, '-')
+  return [sanitizedLocalPart, sanitizedDomain].filter(Boolean).join('-')
 }
 
 export function generateUsernameCandidates(email: string): string[] {
   const username = generateUsername(email)
-  return [username, `${username}_1`, `${username}_2`, `${username}_3`]
+  const legacyLocalPart = email.split('@')[0].replaceAll(/[^\w-]/g, '')
+  return [
+    username,
+    legacyLocalPart,
+    `${legacyLocalPart}_1`,
+    `${legacyLocalPart}_2`,
+    `${legacyLocalPart}_3`,
+    `${username}_1`,
+    `${username}_2`,
+    `${username}_3`,
+  ]
+}
+
+// Whether a race collision names the username field specifically: only that
+// case can be resolved by retrying the next username candidate.
+export function isGitbeakerUsernameTaken(error: unknown): error is GitbeakerRequestError {
+  if (!isGitbeakerRace(error)) return false
+  const description = error.cause?.description
+  if (typeof description === 'string') return /username has already been taken/i.test(description)
+  if (description && typeof description === 'object') return 'username' in description
+  return false
+}
+
+// Runs an idempotent user creation across username candidates: on a username
+// collision the lookup by email runs first (a racing instance may have created
+// the same email), otherwise the next candidate is tried. Unlike `ensure`, a
+// taken username does not converge on its holder: it is a different human, so
+// the account is created under the next candidate instead. A non-username
+// race reloads by email once and rethrows when that finds nothing; a
+// non-collision error rethrows immediately.
+export async function ensureUsernames<T, R>(
+  user: { email: string, username?: string },
+  create: (username: string) => Promise<T>,
+  reloadByEmail: () => Promise<R | undefined>,
+): Promise<T> {
+  const candidates = [...new Set([user.username, ...generateUsernameCandidates(user.email)].filter((candidate): candidate is string => Boolean(candidate)))]
+  let lastError: unknown
+  for (const username of candidates) {
+    try {
+      return await create(username)
+    } catch (error) {
+      if (!isGitbeakerRace(error)) throw error
+      lastError = error
+      const existing = await reloadByEmail()
+      if (existing) return existing as T
+      if (!isGitbeakerUsernameTaken(error)) throw error
+    }
+  }
+  throw lastError
 }
 
 export function generateName(firstName: string | null, lastName: string | null): string {
