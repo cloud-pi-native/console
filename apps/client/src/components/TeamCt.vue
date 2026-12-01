@@ -77,7 +77,6 @@ const isTransferingProject = ref(false)
 const nextOwnerId = ref<string | undefined>(undefined)
 
 const transferSelectOptions = props.project.members
-  .filter(member => member.userId !== props.project.ownerId)
   .map(member => ({
     text: `${member.lastName} ${member.firstName} (${member.email})`,
     value: member.userId,
@@ -139,15 +138,10 @@ async function transferOwnerShip() {
           >{{ member.userId }}</code>
         </td>
         <td>{{ member.email }}</td>
-        <td>{{ project.ownerId === member.userId ? 'Propriétaire' : getRolesNames(member.roleIds) }}</td>
+        <td>{{ getRolesNames(member.roleIds) }}</td>
         <td>
           <div
-            v-if="props.project.ownerId === member.userId"
-          >
-            -
-          </div>
-          <div
-            v-else-if="member.userId === userStore.userProfile?.id"
+            v-if="member.userId === userStore.userProfile?.id"
             class="fr-fi-close-line !flex justify-center cursor-pointer fr-text-default--warning"
             title="Quitter le projet"
             @click="() => removeUserFromProject(member.userId)"
