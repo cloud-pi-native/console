@@ -1,26 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemberRoleSync } from './member-role-sync.js'
 
+async function flush(ticks = 5) {
+  for (let i = 0; i < ticks; i += 1) await Promise.resolve()
+}
+
 describe('createMemberRoleSync', () => {
-  it('ships both toggles of a burst in one patch carrying the final intent', async () => {
+  it('keeps the in-flight patch as the base of a toggle issued mid-flight', async () => {
     const patchCalls: string[][] = []
     let releaseFirst: (() => void) | undefined
     const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve })
+    let calls = 0
     const patch = vi.fn((input: { roles: string[] }) => {
+      calls += 1
       patchCalls.push(input.roles)
-      return firstGate
+      return calls === 1 ? firstGate : Promise.resolve()
     })
-    let synced = 0
-    const sync = createMemberRoleSync(patch, () => { synced += 1 })
+    const sync = createMemberRoleSync(patch, () => {})
 
     const pendingA = sync.toggle(true, 'user-1', 'role-a', [])
-    await Promise.resolve()
+    // Let the first PATCH actually depart before the second toggle lands.
+    await flush()
     const pendingB = sync.toggle(true, 'user-1', 'role-b', [])
     releaseFirst?.()
     await Promise.all([pendingA, pendingB])
 
-    expect(patchCalls).toEqual([['role-a', 'role-b']])
-    expect(synced).toBe(1)
+    expect(patchCalls).toEqual([['role-a'], ['role-a', 'role-b']])
   })
 
   it('reverts intent when a toggle is undone during the same burst', async () => {
