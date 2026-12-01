@@ -1,7 +1,7 @@
 import type UserRepresentation from '@keycloak/keycloak-admin-client/lib/defs/userRepresentation'
 import type { AdminRoleEventPayload, ProjectEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
-import type { AdminRoleWithDetails, ProjectWithDetails, UserWithAdminRoles } from './keycloak-datastore.service'
+import type { AdminRoleWithDetails, ProjectWithDetails, RekeyUserResult, UserWithAdminRoles } from './keycloak-datastore.service'
 import type { GroupRepresentationWith, GroupRepresentationWithIdNamePath } from './keycloak.utils'
 import { getBaseRoleType, isExternalRoleType, reconcile } from '@cpn-console/shared'
 import { Inject, Injectable, Logger } from '@nestjs/common'
@@ -18,6 +18,11 @@ import { isAdminRole, isNonEmptyGroupPath, isOwnedProjectGroup, splitGroupPath, 
 @Injectable()
 export class KeycloakService {
   private readonly logger = new Logger(KeycloakService.name)
+
+  // Rekeys are idempotent per stale id: the in-flight promise is cached so concurrent
+  // group adds in the same reconciliation share one DB rekey; only successful rekeys
+  // stay cached, misses are retried on the next pass.
+  private readonly rekeyCache = new Map<string, Promise<RekeyUserResult | undefined>>()
 
   constructor(
     @Inject(KeycloakClientService) private readonly keycloak: KeycloakClientService,
@@ -284,13 +289,67 @@ export class KeycloakService {
     this.logger.log(`Orphan Keycloak group cleanup completed (purged=${purgedCount})`)
   }
 
-  private async maybeAddUserToGroup(userId: string, groupId: string, groupName: string) {
+  /**
+   * Re-keys a console user whose stored id no longer exists in Keycloak:
+   * re-resolves by email, moves FK children, swaps User.id. Humans only
+   * (bots are not Keycloak-keyed); undefined when nothing changed.
+   */
+  private reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
+    let pending = this.rekeyCache.get(userId)
+    if (!pending) {
+      pending = this.doReconcileUserId(userId).then((result) => {
+        if (result) this.rekeyCache.set(userId, Promise.resolve(result))
+        else this.rekeyCache.delete(userId)
+        return result
+      })
+      this.rekeyCache.set(userId, pending)
+    }
+    return pending
+  }
+
+  private async doReconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
+    const stored = await this.datastore.getUserWithChildren(userId)
+    if (!stored || stored.type !== 'human') return undefined
+    const keycloakUser = await this.keycloak.getUserByEmail(stored.email)
+    if (!keycloakUser?.id || keycloakUser.id === stored.id) return undefined
+    const rekeyed = await this.datastore.rekeyUser({
+      oldId: stored.id,
+      newId: keycloakUser.id,
+      email: stored.email,
+      firstName: stored.firstName,
+      lastName: stored.lastName,
+      adminRoleIds: stored.adminRoleIds,
+    })
+    this.logger.warn(`Reconciled a Keycloak user id change (email=${stored.email}, oldId=${stored.id}, newId=${keycloakUser.id})`)
+    return rekeyed
+  }
+
+  // In-memory counterpart of the DB rekey: subsequent desired-member sets in the
+  // same reconciliation must use the new id, not the stale stored one.
+  private applyRekeyToProject(project: ProjectWithDetails, oldId: string, newId: string) {
+    if (project.ownerId === oldId) (project as { ownerId: string }).ownerId = newId
+    for (const member of project.members) {
+      if (member.user.id === oldId) (member.user as { id: string }).id = newId
+    }
+  }
+
+  private async maybeAddUserToGroup(userId: string, groupId: string, groupName: string, project?: ProjectWithDetails) {
     try {
       await this.keycloak.addUserToGroup(userId, groupId)
       this.logger.log(`Added user to Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
     } catch (e) {
       const status = getErrorResponseStatus(e)
       if (status === 404) {
+        const rekeyed = await this.reconcileUserId(userId)
+        if (rekeyed) {
+          // Keep the new id as the desired identity for every membership of the
+          // same reconciliation, not just this group: later desired sets read the
+          // in-memory project, so rekey it in place.
+          if (project) this.applyRekeyToProject(project, userId, rekeyed.id)
+          await this.keycloak.addUserToGroup(rekeyed.id, groupId)
+          this.logger.log(`Added re-keyed user to Keycloak group: userId=${rekeyed.id} groupId=${groupId} groupName=${groupName}`)
+          return
+        }
         this.logger.warn(`User not found in Keycloak, skipping addition: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else if (status === 409) {
         this.logger.verbose(`User already a member of Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
@@ -306,6 +365,8 @@ export class KeycloakService {
       this.logger.log(`Removed user from Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
     } catch (e) {
       if (getErrorResponseStatus(e) === 404) {
+        // Removal ids come from Keycloak's live member list, not stored ids: a 404
+        // here means not-a-member, never a re-attributed id — skip, do not re-key.
         this.logger.warn(`User not found in Keycloak, skipping removal: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else {
         throw e
@@ -336,7 +397,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name)
+        await this.maybeAddUserToGroup(userId, group.id, group.name, project)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -390,7 +451,7 @@ export class KeycloakService {
       keep: new Set(holders),
       keyOf: member => member.id,
       add: async (userId) => {
-        await this.maybeAddUserToGroup(userId, ownerGroup.id, ownerGroup.name)
+        await this.maybeAddUserToGroup(userId, ownerGroup.id, ownerGroup.name, project)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -520,7 +581,7 @@ export class KeycloakService {
     await Promise.all(project.members.map(async (member) => {
       if (!members.some(m => m.id === member.user.id) && member.roleIds.includes(role.id)) {
         addedCount++
-        await this.maybeAddUserToGroup(member.user.id, group.id, group.name)
+        await this.maybeAddUserToGroup(member.user.id, group.id, group.name, project)
       }
     }))
 
@@ -528,7 +589,7 @@ export class KeycloakService {
     // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
     if (isAdminRole(project, role)) {
       addedCount++
-      await this.maybeAddUserToGroup(project.ownerId, group.id, group.name)
+      await this.maybeAddUserToGroup(project.ownerId, group.id, group.name, project)
     }
 
     span?.setAttribute('keycloak.group.members.added', addedCount)
@@ -565,7 +626,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name)
+        await this.maybeAddUserToGroup(userId, group.id, group.name, project)
       },
       remove: async (member) => {
         if (!member.id) {
