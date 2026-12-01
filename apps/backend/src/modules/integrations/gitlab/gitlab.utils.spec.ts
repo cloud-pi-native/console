@@ -104,16 +104,10 @@ describe('generateUsername', () => {
 })
 
 describe('generateUsernameCandidates', () => {
-  it('should cover the legacy local part and its suffixes alongside the domain scheme', () => {
+  it('should cover the legacy local part alongside the domain scheme', () => {
     expect(generateUsernameCandidates('marie@exemple.fr')).toEqual([
       'marie-exemple.fr',
       'marie',
-      'marie_1',
-      'marie_2',
-      'marie_3',
-      'marie-exemple.fr_1',
-      'marie-exemple.fr_2',
-      'marie-exemple.fr_3',
     ])
   })
 })
@@ -124,7 +118,7 @@ describe('ensureUsernames', () => {
     const create = vi.fn(async () => created)
     const reloadByEmail = vi.fn(async () => undefined)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr', username: 'marie-exemple.fr' }, create, reloadByEmail)).resolves.toBe(created)
+    await expect(ensureUsernames({ email: 'marie@exemple.fr', username: 'marie-exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).resolves.toBe(created)
 
     expect(create).toHaveBeenCalledOnce()
     expect(create).toHaveBeenCalledWith('marie-exemple.fr')
@@ -138,24 +132,43 @@ describe('ensureUsernames', () => {
       .mockResolvedValue({ id: 3 })
     const reloadByEmail = vi.fn(async () => existing)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr', username: 'marie-exemple.fr' }, create, reloadByEmail)).resolves.toBe(existing)
+    await expect(ensureUsernames({ email: 'marie@exemple.fr', username: 'marie-exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).resolves.toBe(existing)
 
     expect(create).toHaveBeenCalledOnce()
     expect(reloadByEmail).toHaveBeenCalledOnce()
   })
 
-  it('should retry the next candidate when the username is taken by another email', async () => {
+  it('should suffix the prefix on conflict before advancing to the next prefix', async () => {
     const created = { id: 4 }
     const create = vi.fn()
-      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] } as unknown as string, status: 400 }))
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
       .mockResolvedValue(created)
     const reloadByEmail = vi.fn(async () => undefined)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail)).resolves.toBe(created)
+    await expect(ensureUsernames({ email: 'marie@exemple.fr', username: 'marie' }, create, reloadByEmail, { maxSuffixes: 3 })).resolves.toBe(created)
 
-    expect(reloadByEmail).toHaveBeenCalledOnce()
-    expect(create).toHaveBeenCalledTimes(2)
-    expect(create).toHaveBeenLastCalledWith('marie')
+    expect(create).toHaveBeenCalledTimes(3)
+    expect(create).toHaveBeenNthCalledWith(1, 'marie')
+    expect(create).toHaveBeenNthCalledWith(2, 'marie_1')
+    expect(create).toHaveBeenNthCalledWith(3, 'marie_2')
+  })
+
+  it('should advance to the next prefix after exhausting the current prefix suffixes', async () => {
+    const created = { id: 5 }
+    const create = vi.fn()
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+      .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+      .mockResolvedValueOnce(created)
+    const reloadByEmail = vi.fn(async () => undefined)
+
+    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).resolves.toBe(created)
+
+    expect(create).toHaveBeenCalledTimes(5)
+    expect(create).toHaveBeenNthCalledWith(4, 'marie-exemple.fr_3')
+    expect(create).toHaveBeenNthCalledWith(5, 'marie')
   })
 
   it('should rethrow a non-username race after the email reload without advancing candidates', async () => {
@@ -164,7 +177,7 @@ describe('ensureUsernames', () => {
     })
     const reloadByEmail = vi.fn(async () => undefined)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail)).rejects.toThrow()
+    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).rejects.toThrow()
 
     expect(create).toHaveBeenCalledOnce()
     expect(reloadByEmail).toHaveBeenCalledOnce()
@@ -176,19 +189,30 @@ describe('ensureUsernames', () => {
     })
     const reloadByEmail = vi.fn(async () => undefined)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail)).rejects.toThrow()
+    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).rejects.toThrow()
 
     expect(create).toHaveBeenCalledOnce()
     expect(reloadByEmail).not.toHaveBeenCalled()
   })
 
-  it('should throw the last collision error when every candidate is taken', async () => {
+  it('should honor the configured suffix bound', async () => {
     const create = vi.fn(async () => {
-      throw makeGitbeakerRequestError({ description: { username: ['has already been taken'] } as unknown as string, status: 400 })
+      throw makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 })
     })
     const reloadByEmail = vi.fn(async () => undefined)
 
-    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail)).rejects.toThrow()
+    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail, { maxSuffixes: 1 })).rejects.toThrow()
+
+    expect(create).toHaveBeenCalledTimes(4)
+  })
+
+  it('should throw the last collision error when every candidate is taken', async () => {
+    const create = vi.fn(async () => {
+      throw makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 })
+    })
+    const reloadByEmail = vi.fn(async () => undefined)
+
+    await expect(ensureUsernames({ email: 'marie@exemple.fr' }, create, reloadByEmail, { maxSuffixes: 3 })).rejects.toThrow()
 
     expect(create).toHaveBeenCalledTimes(8)
   })

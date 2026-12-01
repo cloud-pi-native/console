@@ -49,6 +49,7 @@ describe('gitlab-client', () => {
       internalUrl: 'https://gitlab.internal',
       projectRootDir: 'forge',
       mirrorTokenExpirationDays: 30,
+      usernameCollisionSuffixes: 3,
     })
 
     const module: TestingModule = await Test.createTestingModule({
@@ -1069,10 +1070,9 @@ describe('gitlab-client', () => {
         username: 'marie',
         name: 'Marie Fr',
       }
-      const gitlabUsersAllMock = gitlabApi.Users.all as MockedFunction<typeof gitlabApi.Users.all>
-      gitlabUsersAllMock.mockResolvedValue([])
+      vi.mocked(gitlabApi.Users.all).mockResolvedValue([])
       gitlabApi.Users.create
-        .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] } as unknown as string, status: 400 }))
+        .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
         .mockResolvedValue(makeExpandedUserSchema({ id: 1001, email: consoleUser.email }))
 
       const result = await service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id })
@@ -1080,7 +1080,7 @@ describe('gitlab-client', () => {
       expect(gitlabApi.Users.create).toHaveBeenCalledTimes(2)
       expect(gitlabApi.Users.create).toHaveBeenLastCalledWith(expect.objectContaining({
         email: 'marie@exemple.fr',
-        username: 'marie-exemple.fr',
+        username: 'marie_1',
       }))
       expect(result).toEqual(expect.objectContaining({ id: 1001 }))
       expect(gitlabApi.UserCustomAttributes.set).toHaveBeenCalledWith(1001, USER_ID_CUSTOM_ATTRIBUTE_KEY, consoleUser.id)
@@ -1093,16 +1093,9 @@ describe('gitlab-client', () => {
         username: 'user',
         name: 'User Name',
       }
-      const gitlabUsersAllMock = gitlabApi.Users.all as MockedFunction<typeof gitlabApi.Users.all>
-      gitlabUsersAllMock.mockResolvedValue([])
+      vi.mocked(gitlabApi.Users.all).mockResolvedValue([])
       gitlabApi.Users.create.mockRejectedValueOnce(
-        new GitbeakerRequestError('Error', {
-          cause: {
-            description: { 'project_namespace.name': ['has already been taken'] } as unknown as string,
-            request: new Request('https://gitlab.internal.example/api'),
-            response: new Response(null, { status: 400 }),
-          },
-        }),
+        makeGitbeakerRequestError({ description: { 'project_namespace.name': ['has already been taken'] }, status: 400 }),
       )
 
       await expect(service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id }))
