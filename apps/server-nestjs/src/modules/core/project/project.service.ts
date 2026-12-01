@@ -363,8 +363,6 @@ export class ProjectService {
       userId: project.ownerId,
       roles: [...new Set([...oldOwner?.roleIds ?? [], adminRole?.id].filter(roleId => roleId !== undefined))],
     })
-
-    await upsertProjectMember(tx, project.id, { userId: ownerIdCandidate, roles: [] })
     await updateProject(tx, project.id, { owner: { connect: { id: ownerIdCandidate } } })
 
     this.logger.log(`project.update ownerChange completed (projectId=${projectId}, requestorUserId=${requestorUserId}, previousOwnerId=${project.ownerId}, nextOwnerId=${ownerIdCandidate})`)

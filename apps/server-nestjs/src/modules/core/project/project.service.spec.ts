@@ -99,11 +99,7 @@ describe('projectService', () => {
         expect.objectContaining({ where: { slug: { startsWith: body.name } } }),
       )
       expect(tx.project.create).toHaveBeenCalledWith(expect.objectContaining({
-        data: expect.objectContaining({
-          members: {
-            create: [{ userId, roleIds: [] }],
-          },
-        }),
+        data: expect.not.objectContaining({ members: expect.anything() }),
       }))
       expect(tx.project.create).toHaveBeenCalled()
       expect(appEvents.emitProjectEvent).toHaveBeenCalledWith('project.upsert', pwd.id, {
@@ -478,11 +474,11 @@ describe('projectService', () => {
       )
 
       expect(tx.projectMembers.delete).not.toHaveBeenCalled()
-      expect(tx.projectMembers.upsert).toHaveBeenCalledWith({
-        where: { projectId_userId: { userId: newOwnerId, projectId: ctx.id } },
-        create: { projectId: ctx.id, userId: newOwnerId, roleIds: [] },
-        update: { roleIds: [] },
-      })
+      expect(tx.projectMembers.upsert).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { projectId_userId: { userId: newOwnerId, projectId: ctx.id } },
+        }),
+      )
       expect(tx.project.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: {
