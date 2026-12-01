@@ -208,6 +208,25 @@ describe('gitlabService', () => {
       expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
     })
 
+    it('should not purge an existing member whose username follows the legacy local-part scheme', async () => {
+      const project = makeProjectWithDetails({
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+        members: [{ user: { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Fr', adminRoleIds: [] }, roleIds: [] }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'marie' })])
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
+    })
+
     it('should delete orphan repositories if purge enabled', async () => {
       const project = makeProjectWithDetails({
         plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],

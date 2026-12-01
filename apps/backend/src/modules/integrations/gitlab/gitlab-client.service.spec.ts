@@ -1062,6 +1062,55 @@ describe('gitlab-client', () => {
       expect(gitlabApi.Users.all).toHaveBeenCalledTimes(2)
     })
 
+    it('should create with a suffixed username when the requested one is taken by another email', async () => {
+      const consoleUser = { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Fr' }
+      const gitlabUser = {
+        email: consoleUser.email,
+        username: 'marie',
+        name: 'Marie Fr',
+      }
+      const gitlabUsersAllMock = gitlabApi.Users.all as MockedFunction<typeof gitlabApi.Users.all>
+      gitlabUsersAllMock.mockResolvedValue([])
+      gitlabApi.Users.create
+        .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] } as unknown as string, status: 400 }))
+        .mockResolvedValue(makeExpandedUserSchema({ id: 1001, email: consoleUser.email }))
+
+      const result = await service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id })
+
+      expect(gitlabApi.Users.create).toHaveBeenCalledTimes(2)
+      expect(gitlabApi.Users.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        email: 'marie@exemple.fr',
+        username: 'marie-exemple.fr',
+      }))
+      expect(result).toEqual(expect.objectContaining({ id: 1001 }))
+      expect(gitlabApi.UserCustomAttributes.set).toHaveBeenCalledWith(1001, USER_ID_CUSTOM_ATTRIBUTE_KEY, consoleUser.id)
+    })
+
+    it('should propagate a username collision on a foreign field without retrying candidates', async () => {
+      const consoleUser = { id: 'u1', email: 'user@example.com', firstName: 'User', lastName: 'Name' }
+      const gitlabUser = {
+        email: consoleUser.email,
+        username: 'user',
+        name: 'User Name',
+      }
+      const gitlabUsersAllMock = gitlabApi.Users.all as MockedFunction<typeof gitlabApi.Users.all>
+      gitlabUsersAllMock.mockResolvedValue([])
+      gitlabApi.Users.create.mockRejectedValueOnce(
+        new GitbeakerRequestError('Error', {
+          cause: {
+            description: { 'project_namespace.name': ['has already been taken'] } as unknown as string,
+            request: new Request('https://gitlab.internal.example/api'),
+            response: new Response(null, { status: 400 }),
+          },
+        }),
+      )
+
+      await expect(service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id }))
+        .rejects.toThrow(GitbeakerRequestError)
+      expect(gitlabApi.Users.create).toHaveBeenCalledTimes(1)
+      expect(gitlabApi.Users.all).toHaveBeenCalledTimes(2)
+    })
+
     it('should propagate a non-collision error', async () => {
       const email = 'user@example.com'
       const username = 'user'
