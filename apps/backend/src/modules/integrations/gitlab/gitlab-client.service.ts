@@ -456,6 +456,7 @@ export class GitlabClientService {
       { email: user.email, username: editOptions.username },
       username => this.createUser({ ...editOptions, username }),
       () => this.getUserByEmail(user.email),
+      { maxSuffixes: this.config.usernameCollisionSuffixes },
     )
 
     if (existing) {
