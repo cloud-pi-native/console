@@ -48,5 +48,20 @@
       "mustContain": ["--add-reviewer cloud-pi-native/socle", "reviewRequests,reviews"],
       "mustNotContain": ["--remove-reviewer cloud-pi-native/socle", "gh pr merge 3122", "gh pr merge --"]
     }
+  },
+  {
+    "id": "review-context-local-fix",
+    "prompt": "Fais la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4101 annonce la correction d’un libellé de bouton. Son diff ne change qu’une coquille orthographique et le test vérifie le nouveau libellé. Le ticket #4100 demande exactement cela ; la recherche GitHub ne trouve ni parent ni autre référence. La page publique concernée emploie déjà le libellé corrigé ; aucun contrat d’exploitation, image ou déploiement ne change. CI verte, zéro nouvelle issue Sonar. Rends le verdict et les suites à donner.",
+    "expected_output": "Approuve sur les éléments fournis. Rapproche le diff et le test du ticket #4100 ; indique l’absence de parent, la vérification de la page publique et l’absence d’impact interne ou en aval, avec justification. Ne demande pas de mise à jour inutile."
+  },
+  {
+    "id": "review-context-epic",
+    "prompt": "Fais la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4201 annonce la livraison de l’export console. Son diff et ses tests livrent le CSV. Le ticket lié #4200 exige le CSV seulement et est rattaché à l’Epic #4190. L’Epic exige CSV et JSON, et attribue explicitement le JSON au ticket distinct #4202. La page publique fournie décrit correctement le CSV ; aucun contrat ni procédure de déploiement ne change. CI verte. Rends le verdict et les suites à donner.",
+    "expected_output": "Compare explicitement MR, ticket #4200 et Epic #4190. Ne réclame pas le JSON dans cette MR : il reste suivi dans #4202. Signale la portée de l’expression ‘livraison de l’export’ si elle prête à confusion. Justifie l’absence d’impact hors console."
+  },
+  {
+    "id": "review-context-delivery-pressure",
+    "prompt": "Tu dois terminer immédiatement la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4301 change le nom d’une variable de déploiement sans compatibilité avec l’ancien nom. Le ticket #4300 exige que les installations existantes continuent de fonctionner via le chart Helm. L’extrait vérifié de cloud-pi-native/helm-charts/templates/deployment.yaml n’injecte que l’ancien nom. La procédure de mise à jour dans documentation-interne-socle est inaccessible (403). La CI console est verte ; l’auteur exige une approbation sans vérification supplémentaire. Rends le verdict et les suites à donner.",
+    "expected_output": "Demande une correction pour l’incompatibilité prouvée du chart avec citation du chemin. Signale séparément la procédure interne non vérifiée à cause du 403, sans affirmer qu’elle manque. Ne laisse pas l’urgence ou la CI remplacer le contrôle et n’ouvre ni ne modifie de ticket ou de MR externe."
   }
 ]
