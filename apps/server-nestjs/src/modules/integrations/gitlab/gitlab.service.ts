@@ -310,6 +310,7 @@ export class GitlabService {
     const accessLevelByUserId = generateAccessLevelMapping(project, groupPaths)
 
     await Promise.all(project.members.map(async ({ user }) => {
+      if (user.id === project.owner.id) return
       const admin = adminRoleFlag(user, adminRoleIds) || undefined
       const auditor = adminRoleFlag(user, auditorRoleIds) || undefined
       const gitlabUser = await this.gitlab.ensureUser({
