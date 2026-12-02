@@ -16,7 +16,7 @@ metadata:
   Every new page MUST be registered in `sidebar.json` under its section
   or it is unreachable; validate with
   `node -e "JSON.parse(...)"` after editing. Ignore
-  `docs/.vitepress/dist/` (build output, grep noise). Runnable gate:
+  `docs/.vitepress/dist/` (build output, grep noise). Contrôle exécutable :
   `pnpm install --frozen-lockfile && pnpm build` — the build fails on
   dead links/anchors, so it validates sidebar entries and cross-page
   renvois in seconds. No markdown line-length linter (eslint only).
