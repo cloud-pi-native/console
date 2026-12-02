@@ -1,6 +1,14 @@
-# server-nestjs e2e specs
+# E2E suites
+
+Deux tours : Vitest `*.e2e-spec.ts` (ce fichier) et Playwright
+(`playwright/`) — UI de bout en bout, détaillé dans le corps de
+`cpn-dev`, section Verify.
 
 ## When to use
+
+Vitest e2e-spec = contrat backend (Prisma/Keycloak réels). Playwright
+= parcours UI complet ; voir `cpn-dev` Verify et
+`playwright/README.md`.
 
 - A `*.e2e-spec.ts` in `<app>/test/` needs to run locally (they are
   skipped without `E2E=1`).
