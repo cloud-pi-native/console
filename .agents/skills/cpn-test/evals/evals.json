@@ -4,7 +4,7 @@
     {
       "id": "test-stack-order",
       "prompt": "Je pousse sur console et la CI est rouge sur Check jobs status. Lance la pile de test dans l'ordre et dis-moi quelle couche casserait d'abord.",
-      "expected_output": "Exécute lint+typecheck, puis unit Vitest, puis e2e, puis la validation migration, puis relit le SonarQube gate via gh pr checks.",
+      "expected_output": "Exécute lint+typecheck, puis unit Vitest, puis e2e, puis la validation migration, puis relit le contrôle qualité SonarQube via gh pr checks.",
       "assertions": [
         "Runs lint and typecheck before any test layer",
         "Mentions pnpm test as the unit layer",
