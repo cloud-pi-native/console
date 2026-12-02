@@ -69,7 +69,7 @@ read.
   not missing coverage. The NestJS rewrite has diverged (GitLab: devops
   maps to Maintainer not Developer, default level GUEST not DEVELOPER,
   plus platform admin/auditor instance flags — see
-  `cpn-console-architecture`). Read the module's `<outil>.constants.ts`
+  `cpn-dev` (references/architecture.md)). Read the module's `<outil>.constants.ts`
   for group-path defaults and the service/utils for the actual mapping.
 - Before writing a NEW fiche, sweep the whole repo (git history `--all`
   and current tree) for existing coverage of that tool's RBAC (e.g.
