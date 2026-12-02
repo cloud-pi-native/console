@@ -27,20 +27,18 @@ Build des paquets internes avant tout
 (`pnpm --filter @cpn-console/shared --filter @cpn-console/logger run
 build`), sinon `tsc`/`nest build` ne résolvent pas `@cpn-console/*`.
 Détail complet — specs HTTP-level, régressions de contrat des
-services externes, pièges connus — : `cpn-dev/references/e2e.md`.
+services externes, pièges connus — dans `cpn-dev`.
 
 ## Routine migration
 
 Validation sur Postgres jetable avant toute ouverture de PR :
-recette complète (conteneur, `prisma migrate dev`, seed de rôles,
-suppression) : `cpn-dev/references/db-migrations.md`.
+recette complète dans `cpn-dev`.
 
 ## Lecture des échecs
 
 - Échec unit après merge de main : soupçonner un seed de rôle ou un
-  masque de permission modifié — `cpn-dev/references/architecture.md`
-  pour les masques, la table des seeds dans
-  `cpn-dev/references/db-migrations.md`.
+  masque de permission modifié — `cpn-dev` porte les masques et la
+  table des seeds.
 - Échec e2e de contrat : le service externe a changé de contrat, pas
   le test — vérifier le module `<outil>.constants.ts` avant de
   modifier la spec.
