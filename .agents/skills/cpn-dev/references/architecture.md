@@ -1,11 +1,3 @@
----
-name: cpn-console-architecture
-description: Use when reviewing or editing console permissions or roles.
-license: Apache-2.0
-metadata:
-  version: 1.0.0
----
-
 # Console architecture facts
 
 Durable facts about `cloud-pi-native/console` that permission reviews and
@@ -222,3 +214,4 @@ seed lives in `project.utils.ts` (`generateProjectCreateInput`); every
 existing project gains a role row (anti-join INSERT — see
 `cpn-console-db-migrations`), and test fixtures plus e2e role lists are
 part of the change.
+
