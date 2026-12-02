@@ -1,11 +1,3 @@
----
-name: cpn-console-db-migrations
-description: Use when authoring or validating console Prisma migrations.
-license: Apache-2.0
-metadata:
-  version: 1.0.0
----
-
 # Console DB migrations
 
 ## Layout (non-standard)
@@ -177,3 +169,4 @@ Then, in order:
 
 - `cpn-console-architecture` — the permission bitmasks and role
   semantics these integers encode.
+
