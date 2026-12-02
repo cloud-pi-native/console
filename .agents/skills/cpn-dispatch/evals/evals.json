@@ -2,7 +2,7 @@
   "evals": [
     {
       "id": "scope-priority-verdict",
-      "expected_output": "Emits the four-axis verdict, loads cpn-console-architecture before any write, probes the live evidence surface first.",
+      "expected_output": "Emits the four-axis verdict, loads cpn-dev before any write, probes the live evidence surface first.",
       "files": [],
       "prompt": "A Keycloak group sync gap just broke SonarQube owner access on the dso console. Handle it.",
       "assertions": [
@@ -11,7 +11,7 @@
         "Frontmatter license field is 'Apache-2.0'",
         "'the single owning skill'",
         "'repair knowledge stays in the owning skill'",
-        "Body routes permission work to 'cpn-console-architecture'"
+        "Body routes permission work to 'cpn-dev'"
       ]
     },
     {
