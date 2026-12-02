@@ -20,7 +20,7 @@ suit, puis lis le diagnostic dans la référence nommée.
 3. e2e : deux tours — Vitest `*.e2e-spec.ts` (backend, cf
    routine dédiée) et Playwright (UI, cf routine dédiée).
 4. Migration : cf routine dédiée plus bas.
-5. Quality Gate : SonarQube analyse (0 nouvelles issues) via
+5. Qualité : analyse SonarQube (0 nouvelles issues) via
    `gh pr checks`.
 
 ## Routine e2e (server-nestjs)
