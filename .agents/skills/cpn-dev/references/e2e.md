@@ -1,11 +1,3 @@
----
-name: cpn-server-nestjs-e2e
-description: Use when running or authoring server-nestjs e2e specs.
-license: Apache-2.0
-metadata:
-  version: 1.0.0
----
-
 # server-nestjs e2e specs
 
 ## When to use
@@ -153,3 +145,4 @@ After a run: zero `test-project-%` rows in Project; Stage count
 unchanged; no stray `test-project-%` Keycloak groups (kcadm via
 `docker exec dso-console_keycloak /opt/keycloak/bin/kcadm.sh`,
 master/admin/admin).
+
