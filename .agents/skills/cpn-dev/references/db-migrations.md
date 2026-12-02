@@ -167,6 +167,6 @@ Then, in order:
 
 ## See also
 
-- `cpn-console-architecture` — the permission bitmasks and role
+- `cpn-dev` (references/architecture.md) — the permission bitmasks and role
   semantics these integers encode.
 
