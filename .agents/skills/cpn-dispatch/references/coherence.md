@@ -15,7 +15,7 @@ soit dominé par la traduction entre modèles.
      ajoutée ; un nouveau dialecte est refusé même à la demande
      humaine — énoncer le refus, proposer le pli (étendre le
      propriétaire) ou la scission (voisins disjoint par fichier) ;
-  3) borne du point sweet : quelques paradigmes dominants plus le
+  3) borne du point d'équilibre : quelques paradigmes dominants plus le
      jitter toléré ; au-delà, justification ADR dans l'unité.
 - Cycle du doom : décohérer → nettoyage partiel → focus ailleurs →
   répéter. Le remède est de FINIR une recohérence, pas d'en rouvrir
