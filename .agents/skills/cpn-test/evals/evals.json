@@ -1,0 +1,41 @@
+{
+  "evals": [
+    {
+      "id": "test-stack-order",
+      "prompt": "Je pousse sur console et la CI est rouge sur Check jobs status. Lance la pile de test dans l'ordre et dis-moi quelle couche casserait d'abord.",
+      "expected_output": "Exécute lint+typecheck, puis unit Vitest, puis e2e, puis la validation migration, puis relit le SonarQube gate via gh pr checks.",
+      "assertions": [
+        "Runs lint and typecheck before any test layer",
+        "Mentions pnpm test as the unit layer",
+        "Cites cpn-dev for the e2e and migration deep detail rather than re-deriving commands"
+      ]
+    },
+    {
+      "id": "e2e-internal-build",
+      "prompt": "Mes specs e2e server-nestjs échouent à résoudre @cpn-console/shared avant même de tourner. Que faire ?",
+      "expected_output": "Construit d'abord les paquets internes avec pnpm --filter @cpn-console/shared --filter @cpn-console/logger run build.",
+      "assertions": [
+        "States the internal-packages build prerequisite",
+        "Points at cpn-dev for the full e2e runbook"
+      ]
+    },
+    {
+      "id": "migration-contract-failure",
+      "prompt": "Un test e2e de contrat GitLab échoue après un merge sur main. Le test est-il en cause ?",
+      "expected_output": "Non : le service externe a changé de contrat ; vérifier le module gitlab.constants.ts avant de modifier la spec.",
+      "assertions": [
+        "Diagnoses external contract change over test defect",
+        "Names the <outil>.constants.ts check before spec edits"
+      ]
+    },
+    {
+      "id": "unit-failure-after-main",
+      "prompt": "pnpm test est rouge sur main après un merge, sur des rôles de projet. Hypothèse ?",
+      "expected_output": "Soupçonner un seed de rôle ou un masque de permission modifié ; lire cpn-dev pour les masques et la table des seeds.",
+      "assertions": [
+        "Suspects role seed or permission mask change",
+        "Cites cpn-dev as the owner of masks and seeds"
+      ]
+    }
+  ]
+}
