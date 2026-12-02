@@ -87,7 +87,7 @@ Highest matching row wins when several apply.
 | S1 | permissions, roles, owner binding | `cpn-console-architecture` | load it first; owner and member are mutually exclusive |
 | S2 | console module or feature code | `sks-edit` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
 | S3 | DB schema, Prisma migration | `cpn-console-db-migrations` | reversible; never edit a shipped migration |
-| S4 | e2e or specs | `cpn-server-nestjs-e2e` | drive provisioning through the event bus |
+| S4 | run the test stack or read a red CI run | `cpn-test` | one routine per layer, wrapper points at the owner |
 | S5 | socle: Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | decrypt-edit rules, MAC integrity |
 | S6 | helm-charts | fork PR to `yorha-operator/helm-charts` | CI stays `action_required` until maintainer approves |
 | S7 | docs and ADRs | `cpn-docs` | French; ADR = Nygard shape |
