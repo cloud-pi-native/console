@@ -148,10 +148,13 @@ open: every gate passed becomes a landable commit, not a note.
 
 ## See also
 
-- `sks-context` — the family map and doctrine this tree routes into.
-- `sks-investigate` — when the verdict is diagnose, with no fix yet.
+- `cpn-dev` — the family map and doctrine this tree routes into.
+- `cpn-triage` — when the verdict is diagnose, with no fix yet.
 - `dso-console-probing` — the live-env probe step 1 leans on.
 - `cpn-console-architecture` — the durable facts every S1 dispatch loads.
+- `cpn-test` — the test-stack wrapper; deep detail per layer in
+  `cpn-server-nestjs-e2e`, `cpn-console-db-migrations`,
+  `cpn-console-architecture`.
 
 Charge `references/coherence.md` avant de refuser un module pour cause
 de décohérence : la porte complète, la surface de traduction et la borne
