@@ -36,6 +36,25 @@
         "Suspects role seed or permission mask change",
         "Cites cpn-dev as the owner of masks and seeds"
       ]
+    },
+    {
+      "id": "playwright-vs-vitest-towers",
+      "prompt": "Je dois valider un changement d'UI dashboard et une régression de contrat GitLab. Quelles suites lancer et comment ?",
+      "expected_output": "Vitest e2e-spec pour le contrat backend (E2E=1, Prisma/Keycloak réels), Playwright pour l'UI avec la stack CI (docker:e2e-ci, jamais docker:dev).",
+      "assertions": [
+        "Distinguishes the Vitest e2e-spec tower from the Playwright UI tower",
+        "Requires the CI stack for Playwright, never docker:dev",
+        "Cites docker:e2e-ci as the single full-suite runner with cleanup after result"
+      ]
+    },
+    {
+      "id": "manual-merge-queue-run",
+      "prompt": "La PR 3200 est prête mais le merge group n'a jamais lancé les checks. Comment les obtenir ?",
+      "expected_output": "gh workflow run workflow-merge-queue.yml -f PR_NUMBER=3200 puis gh run watch.",
+      "assertions": [
+        "Runs the Merge Queue workflow manually with -f PR_NUMBER",
+        "Watches results via gh run watch"
+      ]
     }
   ]
 }
