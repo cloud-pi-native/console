@@ -1,9 +1,25 @@
 ---
 name: cpn-dispatch
-description: Use when a cloud-pi-native request needs routing.
+description: "Use when a cloud-pi-native request needs routing."
+version: 0.1.0
+author: Automata
 license: Apache-2.0
 metadata:
-  version: 1.0.0
+  hermes:
+    tags:
+      - cloud-pi-native
+      - routing
+      - decision-tree
+    related_skills:
+      - sks-context
+      - sks-dev
+      - sks-triage
+      - cpn-console-architecture
+      - dso-console-probing
+platforms:
+  - linux
+  - macos
+  - windows
 ---
 
 # Request Dispatch
@@ -59,7 +75,7 @@ One call, before classification: where would proof live?
 | Socle infra (realm, certs, secrets) | nishir context, read-only |
 
 Done when the surface is named and probed. Evidence not reachable is
-`BLOCKED: <req> — <evidence> — <recovery>` per `cpn-dev`, never a
+`BLOCKED: <req> — <evidence> — <recovery>` per `sks-context`, never a
 dispatch on narrative.
 
 ### 2. Scope — S
@@ -68,14 +84,14 @@ Highest matching row wins when several apply.
 
 | | Scope | Owning skill | Gate before any edit |
 | --- | --- | --- | --- |
-| S1 | permissions, roles, owner binding | `cpn-code-authoring` | load it first; owner and member are mutually exclusive |
-| S2 | console module or feature code | `cpn-code-authoring` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
-| S3 | DB schema, Prisma migration | `cpn-code-authoring` | reversible; never edit a shipped migration |
-| S4 | e2e or specs | `cpn-code-authoring` | drive provisioning through the event bus |
+| S1 | permissions, roles, owner binding | `cpn-console-architecture` | load it first; owner and member are mutually exclusive |
+| S2 | console module or feature code | `sks-edit` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
+| S3 | DB schema, Prisma migration | `cpn-console-db-migrations` | reversible; never edit a shipped migration |
+| S4 | e2e or specs | `cpn-server-nestjs-e2e` | drive provisioning through the event bus |
 | S5 | socle: Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | decrypt-edit rules, MAC integrity |
 | S6 | helm-charts | fork PR to `yorha-operator/helm-charts` | CI stays `action_required` until maintainer approves |
-| S7 | docs and ADRs | `cpn-wiki` | French; ADR = Nygard shape |
-| S8 | metadata, boards, notifications | `cpn-triage` family | additive-only writes |
+| S7 | docs and ADRs | `cpn-docs` | French; ADR = Nygard shape |
+| S8 | metadata, boards, notifications | `sks-triage` family | additive-only writes |
 
 ### 3. Priority — P, and the time budget — T
 
@@ -94,7 +110,7 @@ P sets T; no lane buys more time than it lists.
 | --- | --- | --- |
 | Z1 | one file or endpoint | single jj workspace, `surgical-patch` |
 | Z2 | one module or feature | one unit with test and e2e gates |
-| Z3 | same change across N modules: constants files, the seven external-service modules | `cpn-delegate` fan-out |
+| Z3 | same change across N modules: constants files, the seven external-service modules | `sks-async` fan-out |
 | Z4 | cross-repo: console + helm-charts + socle | sequence the slowest gate first — the chart fork PR — then the console PR citing it |
 
 Z3 and Z4 are declared at dispatch, not discovered mid-unit: a sweep
@@ -102,7 +118,7 @@ found while editing one module re-runs this step and re-emits.
 
 ### 5. Emit the verdict
 
-One line: `S1/P1/T2/Z1 -> cpn-code-authoring`. Then
+One line: `S1/P1/T2/Z1 -> cpn-console-architecture + sks-edit`. Then
 run the owning skill. Land gated increments while analysis is still
 open: every gate passed becomes a landable commit, not a note.
 
@@ -128,15 +144,11 @@ open: every gate passed becomes a landable commit, not a note.
 - The owning skill was loaded via `skill_view` before any write.
 - Probe evidence is captured as command and output, not narrative.
 - `gh api user --jq .login` and push-right probes still pass per
-  `cpn-dev`.
+  `sks-context`.
 
 ## See also
 
-- `cpn-dev` — the family map and doctrine this tree routes into.
-- `cpn-triage` — when the verdict is diagnose, with no fix yet.
+- `sks-context` — the family map and doctrine this tree routes into.
+- `sks-investigate` — when the verdict is diagnose, with no fix yet.
 - `dso-console-probing` — the live-env probe step 1 leans on.
-- `cpn-code-authoring` — the durable domain facts every S1 dispatch loads.
-
-Charge `references/coherence.md` avant de refuser un module pour cause
-de décohérence : la porte complète, la surface de traduction et la borne
-du point sweet, avec les motifs.
+- `cpn-console-architecture` — the durable facts every S1 dispatch loads.
