@@ -14,7 +14,7 @@ metadata:
       - cpn-dev
       - cpn-code-authoring
       - cpn-triage
-      - cpn-dev (references/architecture.md)
+      - cpn-dev
       - dso-console-probing
 platforms:
   - linux
@@ -84,9 +84,9 @@ Highest matching row wins when several apply.
 
 | | Scope | Owning skill | Gate before any edit |
 | --- | --- | --- | --- |
-| S1 | permissions, roles, owner binding | `cpn-dev` + `references/architecture.md` | load it first; owner and member are mutually exclusive |
+| S1 | permissions, roles, owner binding | `cpn-dev` | load it first; owner and member are mutually exclusive |
 | S2 | console module or feature code | `cpn-code-authoring` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
-| S3 | DB schema, Prisma migration | `cpn-dev` + `references/db-migrations.md` | reversible; never edit a shipped migration |
+| S3 | DB schema, Prisma migration | `cpn-dev` | reversible; never edit a shipped migration |
 | S4 | run the test stack or read a red CI run | `cpn-test` | one routine per layer, wrapper points at the owner |
 | S5 | socle: Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | decrypt-edit rules, MAC integrity |
 | S6 | helm-charts | fork PR to `yorha-operator/helm-charts` | CI stays `action_required` until maintainer approves |
@@ -151,9 +151,9 @@ open: every gate passed becomes a landable commit, not a note.
 - `cpn-dev` — the family map and doctrine this tree routes into.
 - `cpn-triage` — when the verdict is diagnose, with no fix yet.
 - `dso-console-probing` — the live-env probe step 1 leans on.
-- `cpn-dev/references/architecture.md` — the durable facts every S1 dispatch loads.
-- `cpn-test` — the test-stack wrapper; deep detail per layer in
-  `cpn-dev/references/{e2e,db-migrations,architecture}.md`.
+- `cpn-dev` — the durable facts (architecture, migrations, e2e) every S1 dispatch loads.
+- `cpn-test` — the test-stack wrapper; its failure-reading routine
+  cites `cpn-dev` for the deep detail.
 
 Charge `references/coherence.md` avant de refuser un module pour cause
 de décohérence : la porte complète, la surface de traduction et la borne
