@@ -152,3 +152,7 @@ open: every gate passed becomes a landable commit, not a note.
 - `sks-investigate` — when the verdict is diagnose, with no fix yet.
 - `dso-console-probing` — the live-env probe step 1 leans on.
 - `cpn-console-architecture` — the durable facts every S1 dispatch loads.
+
+Charge `references/coherence.md` avant de refuser un module pour cause
+de décohérence : la porte complète, la surface de traduction et la borne
+du point sweet, avec les motifs.
