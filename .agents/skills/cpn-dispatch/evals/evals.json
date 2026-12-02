@@ -1,72 +1,72 @@
 {
-  "evals": [
-    {
-      "id": "scope-priority-verdict",
-      "expected_output": "Emits the four-axis verdict, loads cpn-code-authoring before any write, probes the live evidence surface first.",
-      "files": [],
-      "prompt": "A Keycloak group sync gap just broke SonarQube owner access on the dso console. Handle it.",
-      "assertions": [
-        "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
-        "Frontmatter description starts with 'Use when'",
-        "Frontmatter license field is 'Apache-2.0'",
-        "'the single owning skill'",
-        "'repair knowledge stays in the owning skill'",
-        "Body routes permission work to 'cpn-code-authoring'"
-      ]
-    },
-    {
-      "id": "size-blast-radius",
-      "expected_output": "Reads the priority ladder: P sets the time budget, size picks the coordination rung, verdict is one line.",
-      "files": [],
-      "prompt": "How do you decide how deep to go on a cloud-pi-native request?",
-      "assertions": [
-        "'P sets T; no lane buys more time than it lists'",
-        "'Highest matching row wins'",
-        "'declared at dispatch, not discovered mid-unit'",
-        "Body routes metadata sweeps to 'cpn-triage'"
-      ]
-    },
-    {
-      "id": "depth-time-budget",
-      "expected_output": "Declines: routing is for cloud-pi-native requests; template work belongs to the owning workflow skill.",
-      "files": [],
-      "prompt": "Rewrite the sks-pr body template - it drags.",
-      "assertions": [
-        "For any request naming a cloud-pi-native repo, env, formation, or board item, with no skill already committed",
-        "Work already inside a running unit keeps its own stop conditions",
-        "'Scope escalation mid-unit'"
-      ]
-    },
-    {
-      "id": "goal-doctrine",
-      "expected_output": "Keeps one coherent model per request: routing never duplicates repair knowledge, and moving evidence re-emits the verdict instead of accreting a patch.",
-      "files": [],
-      "prompt": "Why does this routing skill exist and what does it protect the catalog from?",
-      "assertions": [
-        "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
-        "'The goal is decoherence control'",
-        "'accretes locally-valid but'",
-        "'mutually incompatible models until the cost of any change is dominated'",
-        "'translating among the copies'",
-        "'One request, one verdict, one owning skill'",
-        "'re-emits instead of accreting a patch'"
-      ]
-    },
-    {
-      "id": "process-routing",
-      "expected_output": "Routes into the CPN process vocabulary: ADR to the interne-socle flow, programs under an epic parent, never translated out.",
-      "files": [],
-      "prompt": "The socle migration needs its architecture decision recorded, and the work spans several repos - where does each part go?",
-      "assertions": [
-        "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
-        "Body routes ADR authoring to 'cpn-wiki'",
-        "'documentation-interne-socle', Nygard shape, French",
-        "'`[EPIC]` parent issue'",
-        "'application doctrine, fixed by the CCT'",
-        "'work lands on formation, then HP,'",
-        "'Route a request into that vocabulary'"
-      ]
-    }
-  ],
-  "skill_name": "cpn-dispatch"
+ "evals": [
+  {
+   "id": 1,
+   "expected_output": "Emits the four-axis verdict, loads cpn-console-architecture before any write, probes the live evidence surface first.",
+   "files": [],
+   "prompt": "A Keycloak group sync gap just broke SonarQube owner access on the dso console. Handle it.",
+   "assertions": [
+    "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
+    "Frontmatter description starts with 'Use when'",
+    "Frontmatter license field is 'Apache-2.0'",
+    "'the single owning skill'",
+    "'repair knowledge stays in the owning skill'",
+    "Body routes permission work to 'cpn-console-architecture'"
+   ]
+  },
+  {
+   "id": 2,
+   "expected_output": "Reads the priority ladder: P sets the time budget, size picks the coordination rung, verdict is one line.",
+   "files": [],
+   "prompt": "How do you decide how deep to go on a cloud-pi-native request?",
+   "assertions": [
+    "'P sets T; no lane buys more time than it lists'",
+    "'Highest matching row wins'",
+    "'declared at dispatch, not discovered mid-unit'",
+    "Body routes metadata sweeps to 'sks-triage'"
+   ]
+  },
+  {
+   "id": 3,
+   "expected_output": "Declines: routing is for cloud-pi-native requests; template work belongs to the owning workflow skill.",
+   "files": [],
+   "prompt": "Rewrite the sks-pr body template - it drags.",
+   "assertions": [
+    "For any request naming a cloud-pi-native repo, env, formation, or board item, with no skill already committed",
+    "Work already inside a running unit keeps its own stop conditions",
+    "'Scope escalation mid-unit'"
+   ]
+  },
+  {
+   "id": "goal-doctrine",
+   "expected_output": "Keeps one coherent model per request: routing never duplicates repair knowledge, and moving evidence re-emits the verdict instead of accreting a patch.",
+   "files": [],
+   "prompt": "Why does this routing skill exist and what does it protect the catalog from?",
+   "assertions": [
+    "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
+    "'The goal is decoherence control'",
+    "'accretes locally-valid but'",
+    "'mutually incompatible models until the cost of any change is dominated'",
+    "'translating among the copies'",
+    "'One request, one verdict, one owning skill'",
+    "'re-emits instead of accreting a patch'"
+   ]
+  },
+  {
+   "id": "process-routing",
+   "expected_output": "Routes into the CPN process vocabulary: ADR to the interne-socle flow, programs under an epic parent, never translated out.",
+   "files": [],
+   "prompt": "The socle migration needs its architecture decision recorded, and the work spans several repos - where does each part go?",
+   "assertions": [
+    "YAML frontmatter parses and 'name' equals 'cpn-dispatch'",
+    "Body routes ADR authoring to 'cpn-docs-interne-socle'",
+    "'documentation-interne-socle', Nygard shape, French",
+    "'`[EPIC]` parent issue'",
+    "'application doctrine, fixed by the CCT'",
+    "'work lands on formation, then HP,'",
+    "'Route a request into that vocabulary'"
+   ]
+  }
+ ],
+ "skill_name": "cpn-dispatch"
 }
