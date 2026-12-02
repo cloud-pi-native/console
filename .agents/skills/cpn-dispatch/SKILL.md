@@ -11,9 +11,9 @@ metadata:
       - routing
       - decision-tree
     related_skills:
-      - sks-context
-      - sks-dev
-      - sks-triage
+      - cpn-dev
+      - cpn-code-authoring
+      - cpn-triage
       - cpn-console-architecture
       - dso-console-probing
 platforms:
@@ -75,7 +75,7 @@ One call, before classification: where would proof live?
 | Socle infra (realm, certs, secrets) | nishir context, read-only |
 
 Done when the surface is named and probed. Evidence not reachable is
-`BLOCKED: <req> — <evidence> — <recovery>` per `sks-context`, never a
+`BLOCKED: <req> — <evidence> — <recovery>` per `cpn-dev`, never a
 dispatch on narrative.
 
 ### 2. Scope — S
@@ -85,13 +85,13 @@ Highest matching row wins when several apply.
 | | Scope | Owning skill | Gate before any edit |
 | --- | --- | --- | --- |
 | S1 | permissions, roles, owner binding | `cpn-console-architecture` | load it first; owner and member are mutually exclusive |
-| S2 | console module or feature code | `sks-edit` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
+| S2 | console module or feature code | `cpn-code-authoring` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
 | S3 | DB schema, Prisma migration | `cpn-console-db-migrations` | reversible; never edit a shipped migration |
 | S4 | run the test stack or read a red CI run | `cpn-test` | one routine per layer, wrapper points at the owner |
 | S5 | socle: Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | decrypt-edit rules, MAC integrity |
 | S6 | helm-charts | fork PR to `yorha-operator/helm-charts` | CI stays `action_required` until maintainer approves |
 | S7 | docs and ADRs | `cpn-docs` | French; ADR = Nygard shape |
-| S8 | metadata, boards, notifications | `sks-triage` family | additive-only writes |
+| S8 | metadata, boards, notifications | `cpn-triage` family | additive-only writes |
 
 ### 3. Priority — P, and the time budget — T
 
@@ -110,7 +110,7 @@ P sets T; no lane buys more time than it lists.
 | --- | --- | --- |
 | Z1 | one file or endpoint | single jj workspace, `surgical-patch` |
 | Z2 | one module or feature | one unit with test and e2e gates |
-| Z3 | same change across N modules: constants files, the seven external-service modules | `sks-async` fan-out |
+| Z3 | same change across N modules: constants files, the seven external-service modules | `cpn-delegate` fan-out |
 | Z4 | cross-repo: console + helm-charts + socle | sequence the slowest gate first — the chart fork PR — then the console PR citing it |
 
 Z3 and Z4 are declared at dispatch, not discovered mid-unit: a sweep
@@ -118,7 +118,7 @@ found while editing one module re-runs this step and re-emits.
 
 ### 5. Emit the verdict
 
-One line: `S1/P1/T2/Z1 -> cpn-console-architecture + sks-edit`. Then
+One line: `S1/P1/T2/Z1 -> cpn-console-architecture + cpn-code-authoring`. Then
 run the owning skill. Land gated increments while analysis is still
 open: every gate passed becomes a landable commit, not a note.
 
@@ -144,7 +144,7 @@ open: every gate passed becomes a landable commit, not a note.
 - The owning skill was loaded via `skill_view` before any write.
 - Probe evidence is captured as command and output, not narrative.
 - `gh api user --jq .login` and push-right probes still pass per
-  `sks-context`.
+  `cpn-dev`.
 
 ## See also
 
