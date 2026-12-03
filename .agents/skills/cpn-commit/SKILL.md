@@ -8,56 +8,60 @@ metadata:
   version: 1.2.0
 ---
 
-# Console commits
+# Commits console
 
-The `commit-msg` Husky hook runs commitlint (`commitlint.config.cjs`, extends
-`@commitlint/config-conventional` with `'body-leading-blank': [2, 'always']`).
-Release Please derives version bumps from the type.
+Le hook Husky `commit-msg` exécute commitlint (`commitlint.config.cjs`, qui
+étend `@commitlint/config-conventional` avec
+`'body-leading-blank': [2, 'always']`). Release Please dérive les bumps de
+version du type.
 
-## Prerequisites
+## Prérequis
 
-- Feature branch off `origin/main`, `git branch --show-current` to confirm —
-  never commit on `main`.
-- Husky hooks active via `pnpm install`; commitlint rejects a malformed
-  message at `commit-msg`.
+- Branche de feature issue de `origin/main`, à confirmer par
+  `git branch --show-current` — jamais de commit sur `main`.
+- Hooks Husky actifs via `pnpm install` ; commitlint rejette un message
+  malformé au `commit-msg`.
 
-An unmet requirement is a reported blocker, never a silent scope change.
-Never bypass hooks with `--no-verify`.
+Un prérequis manquant est un blocage signalé, jamais un changement de
+périmètre silencieux.
 
-## Commit shape
+## Forme du commit
 
-| Rule     | Value                                                                                     |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Types    | `feat`, `fix`, `chore`, `docs`, `refactor`, `revert`, `build`, `feature`                  |
-| Scope    | optional, `type(scope):`                                                                  |
-| Breaking | `type!:` / `type(scope)!:`                                                                |
-| Subject  | imperative, lowercase start, no trailing period                                           |
-| Body     | optional, separated from the subject by exactly one blank line                            |
-| Footer   | `Refs #N`; never `Closes #N` — issues close deliberately after verification               |
+| Règle    | Valeur                                                                                  |
+| -------- | --------------------------------------------------------------------------------------- |
+| Types    | `feat`, `fix`, `chore`, `docs`, `refactor`, `revert`, `build`, `feature`                |
+| Scope    | optionnel, `type(scope):`                                                               |
+| Breaking | `type!:` / `type(scope)!:`                                                              |
+| Sujet    | impératif, initiale en minuscule, pas de point final                                    |
+| Corps    | optionnel, séparé du sujet par exactement une ligne vide                                |
+| Footer   | `Refs #N` ; jamais `Closes #N` — les issues se ferment délibérément après vérification  |
 
-Reference safety: a bare `#N` resolves to a console issue/PR. Cross-repo
-references use a full URL or `owner/repo#N`.
+Sécurité des références : un `#N` nu se résout vers une issue/PR console.
+Les références croisées entre dépôts utilisent une URL complète ou
+`owner/repo#N`.
 
-Keep the subject ≤ 72 chars — GitHub truncates `messageHeadline` at 72
-bytes with `…`, breaking downstream title-parity checks.
+Garder le sujet ≤ 72 caractères — GitHub tronque `messageHeadline` à 72
+octets avec `…`, ce qui casse les contrôles de parité de titres en aval.
 
-## Merge-time messages
+## Messages à la fusion
 
-Console lands through the merge queue as a REBASE merge (`cpn-merge`) —
-your commits land as-is; there is no merge-time message to craft. Subject
-quality is a commit-time concern (commitlint enforces it). `-m` on
-`gh pr merge` is the `--merge` strategy boolean, never a message flag.
+Console atterrit via la merge queue en REBASE (`cpn-merge`) — les commits
+arrivent tels quels ; aucun message à composer au moment de la fusion. La
+qualité du sujet est une affaire de commit (commitlint l'impose). `-m` sur
+`gh pr merge` est le booléen de la stratégie `--merge`, jamais un flag de
+message.
 
-## Procedure
+## Procédure
 
-Single-line message:
+Message d'une seule ligne :
 
 ```bash
 git commit -m "fix: prevent null group lookup in keycloak sync"
 ```
 
-With a body, use a heredoc; repeated `-m` flags are fragile under shell
-quoting. The blank line after the subject satisfies `body-leading-blank`:
+Avec un corps, utiliser un heredoc ; les flags `-m` répétés sont fragiles
+sous le quoting shell. La ligne vide après le sujet satisfait
+`body-leading-blank` :
 
 ```bash
 git commit -m "$(cat <<'EOF'
@@ -70,10 +74,14 @@ EOF
 )"
 ```
 
-Fold work into the last commit with `git commit --amend` — never amend a
-commit that is already pushed and under review.
+Replier le travail dans le dernier commit avec `git commit --amend`.
 
-## Verify
+## Pitfalls
 
-`git log -1 --format=%B` — shape matches the table; footer `Refs #N` present
-when an issue stands behind the commit.
+- Contourner les hooks avec `--no-verify`.
+- Amend sur un commit déjà poussé et sous revue.
+
+## Vérification
+
+`git log -1 --format=%B` — la forme correspond au tableau ; le footer
+`Refs #N` présent quand une issue se tient derrière le commit.

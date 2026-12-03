@@ -8,53 +8,60 @@ metadata:
   version: 1.0.0
 ---
 
-# Console wiki
+# Wiki console
 
-The wiki is the repo's knowledge base. It lives in its own git remote —
-`git@github.com:cloud-pi-native/console.wiki.git` — outside the main
-checkout, with no branch protection and no PR review.
+Le wiki est la base de connaissances du dépôt. Il vit dans son propre
+remote git — `git@github.com:cloud-pi-native/console.wiki.git` — hors du
+checkout principal, sans protection de branche ni revue de PR.
 
-## Prerequisites
+## Prérequis
 
 ```bash
 git clone git@github.com:cloud-pi-native/console.wiki.git ~/Source/Repos/github.com/cloud-pi-native/console.wiki
 ```
 
-Wiki enabled on the repo and the clone writable. An unmet requirement is a
-reported blocker, never a silent scope change.
+Wiki activé sur le dépôt et clone inscriptible. Un prérequis manquant est
+un blocage signalé, jamais un contournement silencieux.
 
-## Rules
+## Règles
 
-- **`Home.md` is the index.** Every add, move, rename, or delete of a page
-  updates `Home.md` in the same commit.
-- **One page, one owner.** Each page opens with an HTML comment naming the
-  owner and purpose: `<!-- owner: <team|login> | purpose: ... -->`.
-- **Direct push, no PR.** Wiki pushes bypass the main repo's protection;
-  org-sensitive or secret-adjacent content never goes to the wiki — it stays
-  in the repo under review.
-- **Relative links only** between wiki pages.
-- French for prose, English for identifiers and commands, matching the repo.
+- **`Home.md` est l'index.** Chaque ajout, déplacement, renommage ou
+  suppression de page met à jour `Home.md` dans le même commit.
+- **Une page, un propriétaire.** Chaque page s'ouvre sur un commentaire HTML
+  nommant le propriétaire et le propos :
+  `<!-- owner: <team|login> | purpose: ... -->`.
+- **Push direct, pas de PR.** Les push wiki contournent la protection du
+  dépôt principal ; le contenu sensible pour l'org ou adjacent à des secrets
+  ne va jamais sur le wiki — il reste dans le dépôt sous revue.
+- **Liens relatifs uniquement** entre pages du wiki.
+- Français pour la prose, anglais pour les identifiants et commandes,
+  conforme au dépôt.
 
-## Procedure
+## Procédure
 
-1. Clone or pull the wiki remote — never assume the local copy is current.
-2. Edit or add the page; update `Home.md` in the same change.
-3. Commit with the same conventional shape as the main repo, `docs: ...`.
-4. Push to `master` directly.
-5. Read back: `git ls-remote` head moved, page renders in the web view.
+1. Cloner ou tirer le remote wiki — ne jamais supposer la copie locale à
+   jour.
+2. Éditer ou ajouter la page ; mettre à jour `Home.md` dans le même
+   changement.
+3. Committer avec la même forme conventionnelle que le dépôt principal,
+   `docs: ...`.
+4. Pousser sur `master` directement.
+5. Relire : la tête `git ls-remote` a bougé, la page se rend dans la vue
+   web.
 
 ## Pitfalls
 
-- Editing in the web UI then pushing a stale local clone — pull before
-  every edit cycle; the UI and git writes share one history.
-- An orphan page absent from `Home.md` is invisible to readers — the index
-  update is not optional.
-- The wiki remote is `master`, not `main`.
+- Éditer dans l'UI web puis pousser un clone local périmé — tirer avant
+  chaque cycle d'édition ; l'UI et git partagent le même historique.
+- Une page orpheline absente de `Home.md` est invisible pour les lecteurs —
+  la mise à jour de l'index n'est pas optionnelle.
+- Le remote wiki est `master`, pas `main`.
 
-## Verify
+## Vérification
 
-`git ls-remote` head equals local HEAD after push; `Home.md` lists the page.
+La tête `git ls-remote` égale le HEAD local après push ; `Home.md` liste la
+page.
 
-## See also
+## Voir aussi
 
-`cpn-commit` (message shape) · `cpn-dev` (lifecycle).
+`cpn-commit` (forme du message) · `cpn-dev` (cycle de vie).

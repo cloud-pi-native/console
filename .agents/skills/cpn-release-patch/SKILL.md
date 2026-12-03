@@ -8,42 +8,44 @@ metadata:
   version: 1.1.0
 ---
 
-# Console hotfix backport
+# Backport hotfix console
 
-Cut `hotfix/<x.y.z>` from the previous patch tag so release-please opens the
-patch release PR. The backport set is the **target milestone's own merged
-PRs**, never a `BASE_TAG..main` diff — `main` carries the next minor's dev
-commits whose patch-ids are absent from the tag (measured on 9.24.5: 16
-in-milestone commits vs 35 from the diff).
+Couper `hotfix/<x.y.z>` depuis le tag de patch précédent pour que
+release-please ouvre la PR de patch release. Le lot de backport est les
+**propres PR fusionnées du milestone cible**, jamais un diff
+`BASE_TAG..main` — `main` porte les commits de dev de la prochaine mineure
+dont les patch-ids sont absents du tag (mesuré sur 9.24.5 : 16 commits
+dans le milestone contre 35 depuis le diff).
 
-## Prerequisites
+## Prérequis
 
-- Write access:
+- Accès en écriture :
   `gh api repos/cloud-pi-native/console --jq .viewerPermission`.
-- Tag exists: `git rev-parse -q --verify <tag>`; fetch tags and branches from
-  the console remote before reading them
+- Le tag existe : `git rev-parse -q --verify <tag>` ; récupérer tags et
+  branches depuis le remote console avant de les lire
   (`git fetch origin --tags --prune`).
-- The next patch milestone exists and is open:
+- Le prochain milestone de patch existe et est ouvert :
   `gh api 'repos/cloud-pi-native/console/milestones?state=open'`.
 
-An unmet requirement is a reported blocker, never a silent scope change.
+Un prérequis manquant est un blocage signalé, jamais un changement de
+périmètre silencieux.
 
-## Procedure
+## Procédure
 
-1. **Backport set.** Fetch the milestone's merged PR numbers through the
-   issues API, then each real SHA through the pulls endpoint — the issues
-   API returns `pull_request.merge_commit_sha: null`:
+1. **Lot de backport.** Récupérer les numéros de PR fusionnées du milestone
+   via l'API issues, puis chaque SHA réel via l'endpoint pulls — l'API
+   issues rend `pull_request.merge_commit_sha: null` :
 
 ```bash
 gh api "repos/cloud-pi-native/console/issues?milestone=<num>&state=closed" \
   --jq '.[] | select(.pull_request != null) | .number'
 gh api repos/cloud-pi-native/console/pulls/<n> --jq .merge_commit_sha
-# drop nulls / duplicates, keep the result in /tmp/backport-ids.txt
-# (one SHA per line)
+# retirer les nulls / doublons, garder le résultat dans /tmp/backport-ids.txt
+# (un SHA par ligne)
 ```
 
-2. **Rebuild the chain on the tag.** Detach HEAD at the tag itself, then
-   replay the set with cherry-pick — no empty scaffold commit:
+2. **Reconstruire la chaîne sur le tag.** Détacher HEAD au tag lui-même,
+   puis rejouer le lot en cherry-pick — aucun commit d'échafaudage vide :
 
 ```bash
 git checkout --detach <tag>
@@ -51,54 +53,59 @@ git cherry-pick --empty=keep $(tr '\n' ' ' < /tmp/backport-ids.txt)
 TIP=$(git rev-parse HEAD)
 ```
 
-   On a conflict, resolve it, `git add <file>`, `git cherry-pick --continue`;
-   to drop a broken commit, `git cherry-pick --skip`.
+   Sur un conflit, le résoudre, `git add <file>`,
+   `git cherry-pick --continue` ; pour abandonner un commit cassé,
+   `git cherry-pick --skip`.
 
-3. **Verify before pushing.** Exact commit count (milestone size, no
-   scaffold), zero conflict markers in `<tag>..$TIP`, and
-   `git diff --name-only $TIP origin/main` limited to release-please
-   files (`package.json`, `CHANGELOG.md`, `.release-please-manifest.json`,
-   `.github/release-please-manifest.json`) — any other file means a missed or
-   mis-ordered commit. Subjects must match the milestone PR titles, with zero
-   next-minor leaks.
+3. **Vérifier avant de pousser.** Nombre de commits exact (taille du
+   milestone, pas d'échafaudage), zéro marqueur de conflit dans
+   `<tag>..$TIP`, et `git diff --name-only $TIP origin/main` limité aux
+   fichiers release-please (`package.json`, `CHANGELOG.md`,
+   `.release-please-manifest.json`,
+   `.github/release-please-manifest.json`) — tout autre fichier signifie un
+   commit manqué ou mal ordonné. Les sujets doivent correspondre aux titres
+   de PR du milestone, sans fuite de next-minor.
 
-4. **Push the branch release-please watches.** `hotfix/*` is the one prefix
-   allowed on `main` without a feature branch (`cpn-pr`):
+4. **Pousser la branche que release-please surveille.** `hotfix/*` est le
+   seul préfixe autorisé sur `main` sans branche de feature (`cpn-pr`) :
 
 ```bash
 git push origin HEAD:refs/heads/hotfix/<x.y.z>
 ```
 
-Never cut the tag by hand — release-please opens `chore: Release v<x.y.z>`
-from the branch (`always-bump-patch` on `hotfix/*`). Landing that release PR
-follows `cpn-pr` and `cpn-merge`.
+Ne jamais couper le tag à la main — release-please ouvre
+`chore: Release v<x.y.z>` depuis la branche (`always-bump-patch` sur
+`hotfix/*`). L'atterrissage de cette PR de release suit `cpn-pr` et
+`cpn-merge`.
 
 ## Pitfalls
 
-- `git checkout -b <branch> <tag>` leaves the branch anchored at the tag
-  instead of the replayed chain — detach at the tag, cherry-pick, then push
-  `HEAD:refs/heads/<branch>`; never commit onto the tag checkout itself.
-- A stale remote `hotfix/*` branch rejects the push (non-fast-forward). Fetch
-  the branch, then re-push with a lease:
+- `git checkout -b <branch> <tag>` laisse la branche ancrée au tag au lieu
+  de la chaîne rejouée — détacher au tag, cherry-pick, puis pousser
+  `HEAD:refs/heads/<branch>` ; jamais committer sur le checkout du tag
+  lui-même.
+- Une branche distante `hotfix/*` périmée rejette le push
+  (non-fast-forward). Récupérer la branche, puis re-pousser avec un lease :
   `git fetch origin 'refs/heads/hotfix/*:refs/remotes/origin/hotfix/*'`
-  then
+  puis
   `git push
   --force-with-lease=refs/heads/hotfix/<x.y.z>
     :refs/remotes/origin/hotfix/<x.y.z>
   cloud-pi-native HEAD:refs/heads/hotfix/<x.y.z>`.
-- This repo's clones can carry a second `origin`; always name the remote
-  `cloud-pi-native` explicitly for fetch and push.
-- Cherry-pick conflicts are expected when a milestone PR touched files that
-  also changed between tags — resolve in favor of the milestone PR's intent,
-  then re-run the step 3 gates before pushing.
+- Les clones de ce dépôt peuvent porter un second `origin` ; toujours nommer
+  le remote `cloud-pi-native` explicitement pour fetch et push.
+- Les conflits de cherry-pick sont attendus quand une PR du milestone a
+  touché des fichiers aussi changés entre tags — résoudre en faveur de
+  l'intention de la PR du milestone, puis relancer les garde-fous de
+  l'étape 3 avant de pousser.
 
-## Verify
+## Vérification
 
-`git ls-remote origin refs/heads/hotfix/<x.y.z>` equals `$TIP`, and
-the release-please PR targets `hotfix/<x.y.z>`.
+`git ls-remote origin refs/heads/hotfix/<x.y.z>` égale `$TIP`, et la PR
+release-please vise `hotfix/<x.y.z>`.
 
-## See also
+## Voir aussi
 
-`cpn-pr` (branch
-conventions) · `cpn-merge` (landing the release PR) ·
-`cpn-dev` (lifecycle).
+`cpn-pr` (conventions
+de branche) · `cpn-merge` (atterrissage de la PR de release) ·
+`cpn-dev` (cycle de vie).

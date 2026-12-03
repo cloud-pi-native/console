@@ -8,15 +8,15 @@ metadata:
   version: 1.0.0
 ---
 
-# Console work isolation
+# Isolation du travail console
 
-One unit of work = one worktree off `origin/main`. A checkout holding
-unrelated work in progress is never the editing surface.
+Une unité de travail = une worktree issue de `origin/main`. Un checkout
+portant du travail sans rapport en cours n'est jamais la surface d'édition.
 
-## Procedure
+## Procédure
 
-1. Open the worktree off the remote tip — a sibling of the repo root, never
-   inside it:
+1. Ouvrir la worktree depuis la pointe du dépôt distant — une sœur de la
+   racine du dépôt, jamais à l'intérieur :
 
 ```bash
 cd ~/Source/Repos/github.com/cloud-pi-native/console
@@ -24,20 +24,22 @@ git worktree add ../console.<topic> -b <branch> origin/main
 cd ../console.<topic>
 ```
 
-- `<branch>` = `<type>/<slug>`, prefix matching the commit type
+- `<branch>` = `<type>/<slug>`, préfixe accordé au type de commit
   (`feat/vault-rotation`, `docs/repo-skills`).
-- Pin `origin/main`, never local `main` (stale).
-- `pnpm install` in the worktree: Husky hooks and deps are per-worktree.
+- Épingler `origin/main`, jamais le `main` local (périmé).
+- `pnpm install` dans la worktree : hooks Husky et dépendances sont
+  par-worktree.
 
-2. Implement, commit per `cpn-commit` — one logical change.
+2. Implémenter, committer selon `cpn-commit` — un changement logique.
 
-3. Push, then hand off to `cpn-pr` (draft, French body, issue linked):
+3. Pousser, puis remettre à `cpn-pr` (brouillon, corps en français, issue
+   liée) :
 
 ```bash
 git push -u origin <branch>
 ```
 
-## After landing
+## Après l'atterrissage
 
 ```bash
 cd ~/Source/Repos/github.com/cloud-pi-native/console
@@ -48,21 +50,21 @@ git fetch --prune
 
 ## Pitfalls
 
-- `rm -rf` on a worktree holding uncommitted work — WIP loss;
-  `git worktree remove` refuses unless clean.
-- Basing on local `main` — rebase onto `origin/main` before pushing
+- `rm -rf` sur une worktree portant du travail non commité — perte de WIP ;
+  `git worktree remove` refuse sauf état propre.
+- Base sur le `main` local — rebaser sur `origin/main` avant de pousser
   (`cpn-pr`).
-- Two units in one worktree — out-of-scope fixes become follow-up issues
-  (`cpn-dev`).
+- Deux unités dans une même worktree — les correctifs hors périmètre
+  deviennent des issues de suivi (`cpn-dev`).
 
-## Verify
+## Vérification
 
 ```bash
 git worktree list
-git status --porcelain # clean before switching units
+git status --porcelain # propre avant de changer d'unité
 ```
 
-## See also
+## Voir aussi
 
-`cpn-dev` (lifecycle, quality gates) · `cpn-commit` · `cpn-pr` ·
-`cpn-merge` (landing, cleanup).
+`cpn-dev` (cycle de vie, garde-fous qualité) · `cpn-commit` · `cpn-pr` ·
+`cpn-merge` (atterrissage, nettoyage).
