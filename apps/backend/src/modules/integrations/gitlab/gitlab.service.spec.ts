@@ -820,6 +820,39 @@ describe('gitlabService', () => {
       expect(gitlab.revokeProjectToken).toHaveBeenCalledWith(group, 11)
       expect(gitlab.createMirrorAccessToken).toHaveBeenCalledWith('project-1')
     })
+
+    it('aborts the rotation without creating a replacement when the revoke fails', async () => {
+      const project = makeProjectWithDetails({
+        slug: 'project-1',
+        repositories: [{
+          id: 'r1',
+          internalRepoName: 'repo-1',
+          externalRepoUrl: 'https://github.com/org/repo.git',
+          isPrivate: true,
+          externalUserName: 'user',
+          isInfra: false,
+        }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+      const accessToken = makeAccessTokenExposedSchema({ name: 'bot', scopes: ['read_api'], access_level: 40 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([])
+      gitlab.getProjectGroup.mockResolvedValue(group)
+      gitlab.getProjectToken.mockResolvedValue({ name: accessToken.name, id: 11 })
+      gitlab.getGroupRepos.mockReturnValue((async function* () { yield makeProjectSchema({ id: 101, name: 'repo-1', path: 'repo-1', path_with_namespace: 'forge/console/project-1/repo-1' }) })())
+      gitlab.ensureProjectGroupInternalRepoUrl.mockResolvedValue('https://gitlab.internal/group/repo-1.git')
+      gitlab.createMirrorAccessToken.mockResolvedValue(accessToken)
+      gitlab.revokeProjectToken.mockRejectedValue(new Error('gitlab unavailable'))
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      const result = await service.handleUpsert({ projectId: project.id })
+
+      expect(result.gitlab.status).toBe('KO')
+      expect(gitlab.createMirrorAccessToken).not.toHaveBeenCalled()
+    })
   })
 
   describe('handleRepositorySync', () => {

@@ -876,6 +876,24 @@ describe('gitlab-client', () => {
       const result = await service.getProjectToken(group, projectSlug)
       expect(result).toEqual(token)
     })
+
+    it('should skip a revoked token when an active token shares the name', async () => {
+      const projectSlug = 'project-1'
+      const groupId = 456
+      const group = makeGroupSchema({ id: groupId })
+      const tokenName = `${projectSlug}-bot`
+      const revokedToken = makeAccessTokenSchema({ id: 1, name: tokenName, revoked: true, active: false })
+      const activeToken = makeAccessTokenSchema({ id: 2, name: tokenName })
+
+      const gitlabGroupAccessTokensAllMock = gitlabApi.GroupAccessTokens.all as MockedFunction<typeof gitlabApi.GroupAccessTokens.all>
+      gitlabGroupAccessTokensAllMock.mockResolvedValue({
+        data: [revokedToken, activeToken],
+        paginationInfo: makeOffsetPagination({ total: 2, next: null }),
+      })
+
+      const result = await service.getProjectToken(group, projectSlug)
+      expect(result).toEqual(activeToken)
+    })
   })
 
   describe('revokeProjectToken', () => {
