@@ -646,10 +646,10 @@ export class GitlabClientService {
 
   async getProjectToken(group: GroupSchemaWith<'id'>, projectSlug: string) {
     return find(
-      this.offsetPaginate<{ name: string, id: number }>(
-        opts => this.client.GroupAccessTokens.all(group.id, opts) as unknown as Promise<{ data: { name: string, id: number }[], paginationInfo: OffsetPagination }>,
+      this.offsetPaginate<{ name: string, id: number, active: boolean, revoked: boolean }>(
+        opts => this.client.GroupAccessTokens.all(group.id, opts) as unknown as Promise<{ data: { name: string, id: number, active: boolean, revoked: boolean }[], paginationInfo: OffsetPagination }>,
       ),
-      token => token.name === `${projectSlug}-bot`,
+      token => token.name === `${projectSlug}-bot` && token.active && !token.revoked,
     )
   }
 
