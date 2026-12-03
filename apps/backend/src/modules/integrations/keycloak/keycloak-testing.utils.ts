@@ -85,3 +85,18 @@ export function makeProjectWithDetails(
     ...overrides,
   } satisfies ProjectWithDetails
 }
+
+export function makeStaleProject(userId: string, email: string) {
+  return makeProjectWithDetails({
+    id: 'project-id',
+    slug: 'test-project',
+    ownerId: 'owner-id',
+    everyonePerms: 0n,
+    members: [
+      makeProjectMember({
+        user: makeProjectUser({ id: userId, email }),
+        roleIds: [],
+      }),
+    ],
+  })
+}
