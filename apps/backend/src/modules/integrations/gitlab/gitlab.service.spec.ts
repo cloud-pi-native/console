@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import { gitlabConfigFactory } from '../../../config/gitlab.config'
 import { makeAdminRoleEventPayload, makeZoneEventPayload } from '../../core/events/app-events-testing.utils'
+import { makeProjectMemberUser } from '../../core/project-members/project-members-testing.utils'
+import { makeProjectRole } from '../../core/project-roles/project-roles-testing.utils'
 import { OBSERVABILITY_REPOSITORY } from '../observability/observability.constants'
 import { VaultClientService } from '../vault/vault-client.service'
 import { GitlabClientService } from './gitlab-client.service'
@@ -998,6 +1000,151 @@ describe('gitlabService', () => {
       await service.handleAdminRoleDelete(makeAdminRoleEventPayload({ id: 'role-1' }))
 
       expect(gitlab.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ admin: false }), expect.anything())
+    })
+  })
+
+  describe('owner access level', () => {
+    it('keeps the owner at Owner level in GitLab when the owner is not a member row', async () => {
+      const owner = makeUser()
+      const ownerGid = faker.number.int()
+      const group = makeGroupSchema()
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([
+        makeMemberSchema({ id: ownerGid, email: owner.email, access_level: AccessLevel.OWNER }),
+      ])
+      gitlab.ensureUser.mockImplementation(async user => makeExpandedUserSchema({
+        id: user.email === owner.email ? ownerGid : faker.number.int(),
+        email: user.email,
+        username: user.email.split('@')[0] ?? user.email,
+        name: user.name,
+      }))
+      const project = makeProjectWithDetails({
+        owner,
+        roles: [makeProjectRole({ oidcGroup: '/project-1/console/admin' })],
+        members: [{ user: makeProjectMemberUser(), roleIds: [] }],
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+
+      expect(result.gitlab.status).toBe('OK')
+      expect(gitlab.editGroupMember).not.toHaveBeenCalled()
+      expect(gitlab.addGroupMember).not.toHaveBeenCalledWith(group, ownerGid, expect.anything())
+    })
+
+    it('keeps the owner at Owner level even when the owner is a member row', async () => {
+      const owner = makeUser()
+      const ownerGid = faker.number.int()
+      const adminRole = makeProjectRole({ oidcGroup: '/project-1/console/admin' })
+      const group = makeGroupSchema()
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([
+        makeMemberSchema({ id: ownerGid, email: owner.email, access_level: AccessLevel.OWNER }),
+      ])
+      gitlab.ensureUser.mockImplementation(async user => makeExpandedUserSchema({
+        id: user.email === owner.email ? ownerGid : faker.number.int(),
+        email: user.email,
+        username: user.email.split('@')[0] ?? user.email,
+        name: user.name,
+      }))
+      const project = makeProjectWithDetails({
+        owner,
+        roles: [adminRole],
+        members: [{ user: owner, roleIds: [adminRole.id] }],
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+
+      expect(result.gitlab.status).toBe('OK')
+      expect(gitlab.editGroupMember).not.toHaveBeenCalled()
+      expect(gitlab.addGroupMember).not.toHaveBeenCalledWith(group, ownerGid, expect.anything())
+    })
+
+    it('raises a GitLab owner level below Owner up to Owner', async () => {
+      const owner = makeUser()
+      const ownerGid = faker.number.int()
+      const adminRole = makeProjectRole({ oidcGroup: '/project-1/console/admin' })
+      const group = makeGroupSchema()
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([
+        makeMemberSchema({ id: ownerGid, email: owner.email, access_level: AccessLevel.MAINTAINER }),
+      ])
+      gitlab.ensureUser.mockImplementation(async user => makeExpandedUserSchema({
+        id: user.email === owner.email ? ownerGid : faker.number.int(),
+        email: user.email,
+        username: user.email.split('@')[0] ?? user.email,
+        name: user.name,
+      }))
+      const project = makeProjectWithDetails({
+        owner,
+        roles: [adminRole],
+        members: [{ user: owner, roleIds: [adminRole.id] }],
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+
+      expect(result.gitlab.status).toBe('OK')
+      expect(gitlab.editGroupMember).toHaveBeenCalledWith(group, ownerGid, AccessLevel.OWNER)
+      expect(gitlab.editGroupMember).toHaveBeenCalledTimes(1)
+    })
+
+    it('lowers a GitLab owner level above Owner down to Owner', async () => {
+      const owner = makeUser()
+      const ownerGid = faker.number.int()
+      const adminRole = makeProjectRole({ oidcGroup: '/project-1/console/admin' })
+      const group = makeGroupSchema()
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([
+        makeMemberSchema({ id: ownerGid, email: owner.email, access_level: 60 }),
+      ])
+      gitlab.ensureUser.mockImplementation(async user => makeExpandedUserSchema({
+        id: user.email === owner.email ? ownerGid : faker.number.int(),
+        email: user.email,
+        username: user.email.split('@')[0] ?? user.email,
+        name: user.name,
+      }))
+      const project = makeProjectWithDetails({
+        owner,
+        roles: [adminRole],
+        members: [{ user: owner, roleIds: [adminRole.id] }],
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+
+      expect(result.gitlab.status).toBe('OK')
+      expect(gitlab.editGroupMember).toHaveBeenCalledWith(group, ownerGid, AccessLevel.OWNER)
+      expect(gitlab.editGroupMember).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps an incoming owner member row with empty roles at Owner level', async () => {
+      const owner = makeUser()
+      const ownerGid = faker.number.int()
+      const group = makeGroupSchema()
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([
+        makeMemberSchema({ id: ownerGid, email: owner.email, access_level: AccessLevel.OWNER }),
+      ])
+      gitlab.ensureUser.mockImplementation(async user => makeExpandedUserSchema({
+        id: user.email === owner.email ? ownerGid : faker.number.int(),
+        email: user.email,
+        username: user.email.split('@')[0] ?? user.email,
+        name: user.name,
+      }))
+      const project = makeProjectWithDetails({
+        owner,
+        roles: [makeProjectRole({ oidcGroup: '/project-1/console/admin' })],
+        members: [{ user: owner, roleIds: [] }],
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+
+      expect(result.gitlab.status).toBe('OK')
+      expect(gitlab.editGroupMember).not.toHaveBeenCalled()
+      expect(gitlab.addGroupMember).not.toHaveBeenCalledWith(group, ownerGid, expect.anything())
     })
   })
 })
