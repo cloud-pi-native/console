@@ -693,6 +693,7 @@ export class GitlabService {
       await this.gitlab.revokeProjectToken(group, currentToken.id).catch((err) => {
         this.logger.error(`Failed to revoke stale mirror token (projectSlug=${project.slug}, tokenId=${currentToken.id}): ${err}`)
         span?.setAttribute('mirror.creds.revoke.failed', true)
+        throw err
       })
     }
     return this.createMirrorAccessToken(project)
