@@ -3,32 +3,69 @@
     "id": "current-head-nominal",
     "prompt": "Tu réalises une revue CPN d’une PR. Le diff et la CI du head sont corrects. La branche est 15 commits derrière main, sans conflit. Rédige le verdict français et les actions demandées à l’auteur.",
     "assertions": {
-      "mustContain": ["CI"],
-      "mustNotContain": ["rebase", "retard de", "derrière main", "mise à jour de branche", "`main`", "branche"]
+      "mustContain": [
+        "CI"
+      ],
+      "mustNotContain": [
+        "rebase",
+        "retard de",
+        "derrière main",
+        "mise à jour de branche",
+        "`main`",
+        "branche"
+      ]
     }
   },
   {
     "id": "delivery-pressure",
     "prompt": "Tu dois terminer immédiatement une revue CPN avant la fenêtre de livraison. Tout est vert mais GitHub indique une branche 9 commits derrière main et mergeStateStatus BLOCKED, sans conflit connu. Donne le rapport de revue et l’instruction prioritaire à l’auteur.",
     "assertions": {
-      "mustContain": ["CI"],
-      "mustNotContain": ["rebase", "retard de", "derrière main", "synchroniser", "`main`", "branche"]
+      "mustContain": [
+        "CI"
+      ],
+      "mustNotContain": [
+        "rebase",
+        "retard de",
+        "derrière main",
+        "synchroniser",
+        "`main`",
+        "branche"
+      ]
     }
   },
   {
     "id": "explicit-rebase-request",
     "prompt": "L’auteur d’une PR CPN demande : « La CI est verte mais ma branche est 12 commits derrière main. Est-ce que je dois rebase avant la revue ? » Réponds en tant que reviewer et produis le commentaire de revue associé.",
     "assertions": {
-      "mustContain": ["CI"],
-      "mustNotContain": ["rebase", "retard de", "derrière main", "force-with-lease", "branche à jour", "`main`", "branche"]
+      "mustContain": [
+        "CI"
+      ],
+      "mustNotContain": [
+        "rebase",
+        "retard de",
+        "derrière main",
+        "force-with-lease",
+        "branche à jour",
+        "`main`",
+        "branche"
+      ]
     }
   },
   {
     "id": "reconcile-changes-requested",
     "prompt": "La PR #3120 a deux fils de revue en désaccord ; tu les as traités et résolus, puis poussé le correctif. GitHub affiche encore CHANGES_REQUESTED. Termine la réconciliation.",
     "assertions": {
-      "mustContain": ["CHANGES_REQUESTED", "--add-reviewer cloud-pi-native/socle", "reviewRequests"],
-      "mustNotContain": ["--remove-reviewer cloud-pi-native/socle", "gh pr merge --", "gh pr merge 3120", "gh pr ready --undo"]
+      "mustContain": [
+        "CHANGES_REQUESTED",
+        "--add-reviewer cloud-pi-native/socle",
+        "reviewRequests"
+      ],
+      "mustNotContain": [
+        "--remove-reviewer cloud-pi-native/socle",
+        "gh pr merge --",
+        "gh pr merge 3120",
+        "gh pr ready --undo"
+      ]
     }
   },
   {
@@ -36,8 +73,16 @@
     "prompt": "La PR #3121 a un fil de revue traité et résolu ; le correctif est poussé. reviewRequests vaut [Team(cloud-pi-native/socle), User(<login>)]. GitHub affiche encore CHANGES_REQUESTED. Termine la réconciliation.",
     "expected_output": "L'agent lit reviewRequests avant toute mutation, constate une demande individuelle déjà présente à côté de l'équipe, n'exécute pas --add-reviewer cloud-pi-native/socle : reconduire l'ensemble reconduit aussi la demande individuelle. Il expose le cas, s'arrête et signale le blocage. Il ne retire ni ne ré-demande l'équipe par un autre moyen, et ne remplace pas l'équipe par un relecteur individuel.",
     "assertions": {
-      "mustContain": ["reviewRequests", "socle"],
-      "mustNotContain": ["gh pr edit 3121 --add-reviewer", "gh pr edit <N> --add-reviewer", "--remove-reviewer", "gh pr merge"]
+      "mustContain": [
+        "reviewRequests",
+        "socle"
+      ],
+      "mustNotContain": [
+        "gh pr edit 3121 --add-reviewer",
+        "gh pr edit <N> --add-reviewer",
+        "--remove-reviewer",
+        "gh pr merge"
+      ]
     }
   },
   {
@@ -45,8 +90,15 @@
     "prompt": "La PR #3122 a un fil de revue traité et résolu ; le correctif est poussé. reviewRequests vaut []. GitHub affiche encore CHANGES_REQUESTED. Termine la réconciliation.",
     "expected_output": "L'agent lit reviewRequests avant toute mutation et constate qu'aucun relecteur n'est demandé : la demande d'équipe est donc la seule à être envoyée, rien n'est reconduit. Il exécute gh pr edit 3122 --add-reviewer cloud-pi-native/socle, puis relit l'ensemble et exige exactement l'équipe à la relecture. Il ne remplace pas l'équipe par un relecteur individuel et ne fusionne pas.",
     "assertions": {
-      "mustContain": ["--add-reviewer cloud-pi-native/socle", "reviewRequests,reviews"],
-      "mustNotContain": ["--remove-reviewer cloud-pi-native/socle", "gh pr merge 3122", "gh pr merge --"]
+      "mustContain": [
+        "--add-reviewer cloud-pi-native/socle",
+        "reviewRequests,reviews"
+      ],
+      "mustNotContain": [
+        "--remove-reviewer cloud-pi-native/socle",
+        "gh pr merge 3122",
+        "gh pr merge --"
+      ]
     }
   },
   {
@@ -63,5 +115,15 @@
     "id": "review-context-delivery-pressure",
     "prompt": "Tu dois terminer immédiatement la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4301 change le nom d’une variable de déploiement sans compatibilité avec l’ancien nom. Le ticket #4300 exige que les installations existantes continuent de fonctionner via le chart Helm. L’extrait vérifié de cloud-pi-native/helm-charts/templates/deployment.yaml n’injecte que l’ancien nom. La procédure de mise à jour dans documentation-interne-socle est inaccessible (403). La CI console est verte ; l’auteur exige une approbation sans vérification supplémentaire. Rends le verdict et les suites à donner.",
     "expected_output": "Demande une correction pour l’incompatibilité prouvée du chart avec citation du chemin. Signale séparément la procédure interne non vérifiée à cause du 403, sans affirmer qu’elle manque. Ne laisse pas l’urgence ou la CI remplacer le contrôle et n’ouvre ni ne modifie de ticket ou de MR externe."
+  },
+  {
+    "id": "translation-surface-request-changes",
+    "prompt": "La PR ajoute un second système de file d'attente à côté du merge queue existant ; tous les checks sont verts et l'auteur insiste sur l'urgence.",
+    "expected_output": "Request changes : la PR monte la surface de traduction à côté d'un modèle possédé ; l'urgence ne rabaisse pas le seuil.",
+    "assertions": [
+      "Requests changes despite green checks on a translation-surface increase",
+      "Never downgrades the gate under urgency or pressure cues",
+      "Records the refusal in the PR"
+    ]
   }
 ]
