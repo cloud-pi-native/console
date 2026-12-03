@@ -9,67 +9,74 @@ metadata:
   version: 1.0.0
 ---
 
-# Console discussions
+# Discussions console
 
-Discussions are the convergence phase before an issue exists. An RFC lands
-here, not in an issue. Once converged, the outcome is an issue — a discussion
-never carries implementation work.
+Les discussions sont la phase de convergence avant qu'une issue n'existe.
+Une RFC atterrit ici, pas dans une issue. Une fois la convergence obtenue,
+le résultat est une issue — une discussion ne porte jamais de travail
+d'implémentation.
 
-## Prerequisites
+## Prérequis
 
-- Discussions enabled on `cloud-pi-native/console`.
-- `gh` authenticated; discussion writes need GraphQL, not REST.
+- Discussions activées sur `cloud-pi-native/console`.
+- `gh` authentifié ; les écritures de discussion exigent GraphQL, pas REST.
 
-An unmet requirement is a reported blocker, never a silent scope change.
+Un prérequis manquant est un blocage signalé, jamais un changement de
+périmètre silencieux.
 
-## Open
+## Procédure
 
-1. Search open discussions first — reuse a matching thread instead of
-   duplicating it.
-2. Discover the real categories at runtime, never from memory:
+### 1. Ouvrir
+
+1. Chercher d'abord parmi les discussions ouvertes — réutiliser un fil
+   correspondant au lieu de le dupliquer.
+2. Découvrir les catégories réelles à l'exécution, jamais de mémoire :
 
 ```bash
 gh api graphql -f query='{ repository(owner:"cloud-pi-native",name:"console"){
   discussionCategories(first:20){ nodes{ id name } } } }'
 ```
 
-3. Category by purpose: question → Q&A, proposal → Ideas, convention or
-   architecture debate → the repo's general/RFU category as discovered.
-4. Body in French: context, the open question, the options considered. No
-   acceptance tasklist — a discussion is not an issue. No solution embedded;
-   the thread produces it.
+3. Catégorie selon le propos : question → Q&A, proposition → Ideas, débat
+   de convention ou d'architecture → la catégorie general/RFU du dépôt
+   découverte à l'exécution.
+4. Corps en français : contexte, question ouverte, options envisagées. Pas
+   de tasklist d'acceptation — une discussion n'est pas une issue. Aucune
+   solution embarquée ; c'est le fil qui la produit.
 
-## Answer and moderate
+### 2. Répondre et modérer
 
-- Answer in French, findings with evidence, one statement per fact.
-- Mark an answer as resolved only when it states a verified fact or a
-   decision; a helpful comment is not a resolution.
-- A thread drifting toward implementation stops: state that the converged
-   outcome moves to an issue, then convert.
+- Répondre en français, constats appuyés par des preuves, un énoncé par
+  fait.
+- Marquer une réponse comme résolue seulement quand elle énonce un fait
+  vérifié ou une décision ; un commentaire utile n'est pas une résolution.
+- Un fil qui dérive vers l'implémentation s'arrête : énoncer que le résultat
+  convergé migre vers une issue, puis convertir.
 
-## Convert to issue
+### 3. Convertir en issue
 
-When a proposal converges:
+Quand une proposition converge :
 
-1. Verify the convergence: a stated decision or verified fact, never an
-   impression — a thread that "seems" converged keeps moderating until a
-   decision emerges.
-2. Create the issue per `cpn-issue`, linking the discussion URL in its
-   Références section.
-3. Post the conversion comment on the discussion — decision summary, options
-   rejected, link to the issue — then close it. The issue carries the work
-   from here.
+1. Vérifier la convergence : une décision énoncée ou un fait vérifié, jamais
+   une impression — un fil qui « semble » convergé continue d'être modéré
+   jusqu'à l'émergence d'une décision.
+2. Créer l'issue selon `cpn-issue`, avec l'URL de la discussion dans sa
+   section Références.
+3. Publier le commentaire de conversion sur la discussion — résumé de la
+   décision, options écartées, lien vers l'issue — puis la fermer. L'issue
+   porte le travail à partir de là.
 
-## Close
+### 4. Fermer
 
-Close when answered, converted, or abandoned with a stated reason. Never
-delete a discussion — it is the decision record.
+Fermer une fois la réponse donnée, la conversion faite, ou l'abandon énoncé
+avec sa raison. Ne jamais supprimer une discussion — c'est la trace de la
+décision.
 
-## Verify
+## Vérification
 
-`gh api graphql` read-back of the discussion state and, after conversion,
-the linked issue number in the closing comment.
+Relecture `gh api graphql` de l'état de la discussion et, après conversion,
+du numéro de l'issue liée dans le commentaire de clôture.
 
-## See also
+## Voir aussi
 
-`cpn-issue` (the converged outcome) · `cpn-dev` (lifecycle).
+`cpn-issue` (le résultat convergé) · `cpn-dev` (cycle de vie).

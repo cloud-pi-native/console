@@ -73,3 +73,8 @@ gh workflow run workflow-merge-queue.yml -R cloud-pi-native/console \
 
 À utiliser pour `preview`/`built` après coup ou pour rejouer les
 checks d'une PR bloquée ; lire les résultats via `gh run watch`.
+
+## Vérification
+
+Chaque routine citée a été exécutée (pas dérivée) ; l'échec est
+rattaché à la bonne couche avant tout correctif.

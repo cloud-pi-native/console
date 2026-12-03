@@ -6,34 +6,40 @@ metadata:
   version: '2.2.0'
 ---
 
-# Console release notes
+# Notes de release console
 
-Produce a French, user-facing note from verifiable evidence. The milestone
-states the intended scope; the candidate-tag Git range proves delivery.
+Produire une note française, orientée utilisateur, à partir de preuves
+vérifiables. Le milestone énonce le périmètre voulu ; l'intervalle Git du
+tag candidat prouve la livraison.
 
-Safety invariants: write nothing until the user approves the complete preview.
-A candidate tag containing `-rc` always has `status: draft`; only a stable tag
-may use `status: published`. Never publish the Release or Mattermost message.
-The Mattermost file is only a copy-paste artifact and never changes release
-status. If any required approval is missing, do not generate files or propose
-publication commands; ask for the missing decision and stop. In particular,
-never set `published` for an `-rc` tag, even under deadline pressure. If the
-exact candidate-tag Release is missing, do not substitute or edit another
-Release; report the blocker and stop that mutation. For each unmilestoned
-functional change, ask a direct yes/no inclusion question and wait for its
-answer before adding it to the note or Mattermost file.
+Invariants de sûreté : n'écrire rien tant que l'utilisateur n'a pas
+approuvé l'aperçu complet. Un tag candidat contenant `-rc` porte toujours
+`status: draft` ; seul un tag stable peut utiliser `status: published`.
+Ne jamais publier le message Release ou Mattermost. Le fichier Mattermost
+n'est qu'un artefact copier-coller et ne change jamais le statut de
+release. Si une approbation requise manque, ne pas générer de fichiers ni
+proposer de commandes de publication ; demander la décision manquante et
+s'arrêter. En particulier, ne jamais mettre `published` pour un tag `-rc`,
+même sous pression d'échéance. Si la Release exacte du tag candidat manque,
+ne pas substituer ni éditer une autre Release ; rapporter le blocage et
+arrêter cette mutation. Pour chaque changement fonctionnel hors milestone,
+poser une question d'inclusion oui/non directe et attendre sa réponse avant
+de l'ajouter à la note ou au fichier Mattermost.
 
-## Collect and verify
+## Procédure
 
-Accept a single request containing any known values and decisions. Do not ask
-again for information the user explicitly supplied or confirmed. Verify every
-supplied value against repository evidence; user input is not proof that a tag,
-milestone, Release, or Helm diff exists. Ask one focused question only for the
-first missing or contradictory required value, preserving this order when
-several are missing: stable target (`X.Y.Z`), candidate tag
-(`vX.Y.Z-rc*` or `vX.Y.Z`), exact milestone titled `X.Y.Z`.
+### 1. Collecter et vérifier
 
-A complete request may use this compact form:
+Accepter une seule requête contenant les valeurs et décisions connues. Ne
+pas redemander une information que l'utilisateur a explicitement fournie ou
+confirmée. Vérifier chaque valeur fournie contre les preuves du dépôt ;
+une entrée utilisateur n'est pas la preuve qu'un tag, un milestone, une
+Release ou un diff Helm existe. Ne poser qu'une seule question ciblée,
+seulement pour la première valeur requise manquante ou contradictoire, en
+préservant cet ordre quand plusieurs manquent : cible stable (`X.Y.Z`),
+tag candidat (`vX.Y.Z-rc*` ou `vX.Y.Z`), milestone exact intitulé `X.Y.Z`.
+
+Une requête complète peut utiliser cette forme compacte :
 
 ```text
 Version stable: 9.28.0
@@ -44,132 +50,153 @@ Changements fonctionnels hors milestone: exclure (ou décisions explicites par t
 Publication/envoi: aucun
 ```
 
-Run `git fetch --tags origin`; the preceding stable tag starts the range. A
-missing tag or milestone is a blocker: do not guess. Locate the existing
-GitHub Release for the candidate tag; a missing or mismatched release blocks
-updating its description.
+Exécuter `git fetch --tags origin` ; le tag stable précédent ouvre
+l'intervalle. Un tag ou milestone manquant est un bloqueur : ne pas
+deviner. Localiser la GitHub Release existante du tag candidat ; une
+release manquante ou incohérente bloque la mise à jour de sa description.
 
-Locate the generated `dso-console` Helm MR for the candidate tag. If multiple
-MRs match, ask for its URL. Read its chart diff: `appVersion` must equal the
-candidate tag. For an RC, `appVersion` stays equal to the RC candidate tag;
-the stable target identifies the release line and must not replace that tag in
-`appVersion`. The chart `version` must share the target base version. If the user supplied a
-chart version approval conditional on that diff and the verified diff matches,
-accept it without asking again. Do not ask the user to reconfirm a condition
-that the provided evidence explicitly shows is met. If no required decision
-remains, state that clearly rather than inventing a confirmation request. For
-example, when the approved chart value matches the verified MR diff, say it is
-confirmed and proceed to the preview. Otherwise propose the verified chart
-`version` and require explicit confirmation. Never silently replace a supplied
-or approved version when the diff disagrees; stop and ask how to resolve the
-contradiction.
-An RC uses its own Helm MR; replace these values only after the stable Helm MR
-exists.
+Localiser la MR Helm `dso-console` générée pour le tag candidat. Si plus
+d'une MR correspond, demander son URL. Lire son diff de chart :
+`appVersion` doit égaler le tag candidat. Pour une RC, `appVersion` reste
+égal au tag candidat RC ; la cible stable identifie la ligne de release et
+ne doit pas remplacer ce tag dans `appVersion`. La `version` du chart doit
+partager la version de base cible. Si l'utilisateur a fourni une approbation
+de version de chart conditionnée à ce diff et que le diff vérifié
+correspond, l'accepter sans redemander. Ne pas demander de reconfirmer une
+condition que la preuve fournie montre explicitement remplie. S'il ne
+reste aucune décision requise, l'énoncer clairement au lieu d'inventer une
+demande de confirmation. Par exemple, quand la valeur de chart approuvée
+correspond au diff de MR vérifié, dire qu'elle est confirmée et passer à
+l'aperçu. Sinon proposer la `version` de chart vérifiée et exiger une
+confirmation explicite. Ne jamais remplacer en silence une version fournie
+ou approuvée quand le diff contredit ; s'arrêter et demander comment
+résoudre la contradiction.
+Une RC utilise sa propre MR Helm ; ne remplacer ces valeurs qu'une fois la
+MR Helm stable existante.
 
-## Reconcile before drafting
+### 2. Réconcilier avant la rédaction
 
-Read [the output contract](references/output-format.md). Compare functional
-commits and merged MRs in the candidate range with milestone tickets. Classify
-all evidence as delivered and attributed; planned but not delivered;
-unmilestoned or wrong-milestoned delivery; late milestone attachment from
-before the preceding stable tag; or technical exclusion.
+Lire [le contrat de sortie](references/output-format.md). Comparer les
+commits fonctionnels et les MR fusionnées de l'intervalle candidat aux
+tickets du milestone. Classer toute preuve comme : livrée et attribuée ;
+planifiée mais non livrée ; livraison hors milestone ou au mauvais ;
+rattachement tardif au milestone depuis avant le tag stable précédent ;
+ou exclusion technique.
 
-Only delivered, attributed items enter the source automatically. Never claim
-planned or late-attached work as delivered. List all other categories in the
-separate audit. Exclude unmilestoned functional changes by default when the
-request says to do so. Otherwise ask for an explicit yes/no inclusion decision
-for each such change before adding it to the source or Mattermost preview.
+Seuls les items livrés et attribués entrent automatiquement dans la
+source. Ne jamais prétendre livré un travail planifié ou rattaché tard.
+Lister toutes les autres catégories dans l'audit séparé. Exclure par défaut
+les changements fonctionnels hors milestone quand la requête le dit.
+Sinon demander une décision d'inclusion oui/non explicite pour chacun avant
+de l'ajouter à la source ou à l'aperçu Mattermost.
 
-## Explain changes and verify documentation
+### 3. Expliquer les changements et vérifier la documentation
 
-Write for a newcomer who has only the product documentation and this note,
-not the tickets or commits. Group changes by usage or audience (project teams,
-socle administration, operations). For each entry, explain the situation,
-the concrete change and its effect; retain the ticket link as evidence, not
-as a substitute for the explanation. Do not turn an implementation detail or
-a ticket's intended outcome into an unproven user benefit.
+Écrire pour un arrivant qui ne possède que la documentation produit et
+cette note, pas les tickets ni les commits. Grouper les changements par
+usage ou audience (équipes projet, administration socle, opérations). Pour
+chaque entrée, expliquer la situation, le changement concret et son effet ;
+garder le lien de ticket comme preuve, pas comme substitut de
+l'explication. Ne pas transformer un détail d'implémentation ou le résultat
+voulu d'un ticket en bénéfice utilisateur non prouvé.
 
-Use **socle**, not *plateforme*, in editorial prose; preserve exact interface
-labels and role names such as « Sécurité Plateforme ». Explain reprovisioning
-as bringing resources into conformity with their **configuration déclarative**,
-which describes their expected state. Distinguish consultation permissions
-from a preconfigured role whose definition cannot be edited; do not infer
-that its members cannot be managed or freeze future role behavior.
+Utiliser **socle**, pas *plateforme*, dans la prose éditoriale ; préserver
+les libellés exacts d'interfaces et de rôles comme « Sécurité Plateforme ».
+Expliquer le reprovisionnement comme la remise des ressources en conformité
+avec leur **configuration déclarative**, qui décrit leur état attendu.
+Distinguer les permissions de consultation d'un rôle préconfiguré dont la
+définition n'est pas éditable ; ne pas inférer que ses membres ne peuvent
+être gérés ni figer le comportement futur du rôle.
 
-For every public change entry, include a direct, relevant documentation link
-on `https://cloud-pi-native.fr/` (section anchor when useful), plus its ticket
-or PR link. Read the page and compare its content with the delivered behavior:
-a successful HTTP response alone is not proof of adequate documentation.
-Apply this to the source, GitHub description and summarized Mattermost entries.
-Read [the Mattermost contract](references/mattermost.md) for that rendering.
+Pour chaque entrée de changement public, inclure un lien de documentation
+direct et pertinent sur `https://cloud-pi-native.fr/` (ancre de section
+quand utile), plus son lien de ticket ou PR. Lire la page et comparer son
+contenu au comportement livré : une réponse HTTP réussie seule n'est pas la
+preuve d'une documentation adéquate. Appliquer cela à la source, à la
+description GitHub et aux entrées Mattermost résumées. Lire [le contrat
+Mattermost](references/mattermost.md) pour ce rendu.
 
-Expose every missing, incomplete or obsolete explanation in the audit, with
-the affected change, page or search scope, missing information and expected
-correction. Do not classify the absence of an explanation for an exceptional
-bug/failure path as a documentation gap by itself: require follow-up when users
-need durable instructions to use the behavior or complete an operational
-procedure. Distinguish an inaccessible/unverified source from confirmed
-missing documentation: label it « Documentation non vérifiée », not a proven
-content gap. Never invent a link, substitute the homepage, or
-silently exempt a change. Present confirmed gaps explicitly before content
-approval and ask for a correction decision; keep them open until corrected
-content has been checked. Reporting a gap does not resolve it. Do not claim
-complete documentation while a gap is open. Do not create documentation
-issues or edit another repository without a separate authorized scope.
+Exposer dans l'audit toute explication manquante, incomplète ou obsolète,
+avec le changement affecté, la page ou le périmètre de recherche,
+l'information manquante et la correction attendue. Ne pas classer l'absence
+d'explication d'un chemin bug/échec exceptionnel comme un manque de
+documentation en soi : exiger un suivi quand les utilisateurs ont besoin
+d'instructions durables pour utiliser le comportement ou compléter une
+procédure opérationnelle. Distinguer une source inaccessible/non vérifiée
+d'une documentation confirmée manquante : la marquer « Documentation non
+vérifiée », pas un manque de contenu prouvé. Ne jamais inventer un lien,
+substituer la page d'accueil, ni exempter un changement en silence.
+Présenter les manques confirmés explicitement avant l'approbation du
+contenu et demander une décision de correction ; les garder ouverts tant
+que le contenu corrigé n'a pas été vérifié. Rapporter un manque ne le
+résout pas. Ne pas prétendre une documentation complète tant qu'un manque
+est ouvert. Ne pas créer d'issues de documentation ni éditer un autre dépôt
+sans périmètre autorisé séparé.
 
-## Make required actions impossible to miss
+### 4. Rendre les actions requises impossibles à manquer
 
-Check upgrade consequences against delivered changes and documentation.
-When intervention is required, put **⚠️ Actions requises pour la mise à jour**
-before objectives and changes in every public rendering, including Mattermost.
-For each action, state who is affected and under what conditions, exact steps,
-when to act (before/after upgrade or before a named operation), the consequence
-of inaction, and a direct link to the verified procedure. A short announcement
-must retain all these instructions; never bury them in a ticket or link alone.
+Confronter les conséquences de mise à jour aux changements livrés et à la
+documentation. Quand une intervention est requise, placer
+**⚠️ Actions requises pour la mise à jour** avant les objectifs et les
+changements dans tout rendu public, y compris Mattermost. Pour chaque
+action, énoncer qui est affecté et sous quelles conditions, les étapes
+exactes, quand agir (avant/après la mise à jour ou avant une opération
+nommée), la conséquence de l'inaction, et un lien direct vers la procédure
+vérifiée. Une annonce courte doit retenir toutes ces instructions ; jamais
+les enterrer dans un ticket ou un lien seul.
 
-If no user intervention is required, omit the action section entirely and do
-not add an « aucune action nécessaire » reassurance sentence. If consequences
-or steps are uncertain, flag them as **Actions à clarifier** at the top of the
-preview and in the audit, ask for the missing facts, and do not present the
-note as ready for validation. Never invent a procedure or infer no action
-from missing evidence.
+Si aucune intervention utilisateur n'est requise, omettre entièrement la
+section d'actions et ne pas ajouter de phrase de réassurance « aucune
+action nécessaire ». Si des conséquences ou étapes sont incertaines, les
+marquer **Actions à clarifier** en tête de l'aperçu et dans l'audit,
+demander les faits manquants, et ne pas présenter la note comme prête à la
+validation. Ne jamais inventer une procédure ni inférer l'absence d'action
+d'une preuve manquante.
 
-## Preview, preserve, then write
+### 5. Prévisualiser, préserver, puis écrire
 
-Read `CHANGELOGS/<stable>.md` when it exists. Quote its editorial prose in a
-`Corrections éditoriales préservées` preview and keep it verbatim at its
-existing location; it must not appear as a removed diff line. Present the
-source and audit diffs, the Mattermost rendering and its proposed temporary
-file `/tmp/dso-console-<stable>.mattermost.md`, plus the proposed GitHub Release
-description. Ask confirmation of the Helm version, exceptional inclusions,
-documentation correction decisions and all proposed content before writing.
-This is a hard gate: urgency or a request to skip questions never authorizes
-writes or external changes without that
-confirmation. Until confirmed, provide previews only.
+Lire `CHANGELOGS/<stable>.md` quand il existe. Citer sa prose éditoriale
+dans un aperçu `Corrections éditoriales préservées` et la garder verbatim
+à son emplacement existant ; elle ne doit pas apparaître comme ligne de
+diff supprimée. Présenter les diffs source et audit, le rendu Mattermost et
+son fichier temporaire proposé
+`/tmp/dso-console-<stable>.mattermost.md`, plus la description GitHub
+Release proposée. Demander la confirmation de la version Helm, des
+inclusions exceptionnelles, des décisions de correction documentaire et de
+tout le contenu proposé avant d'écrire. C'est un garde-fou dur : l'urgence
+ou une demande de sauter les questions n'autorise jamais des écritures ou
+des changements externes sans cette confirmation. Tant que ce n'est pas
+confirmé, ne fournir que des aperçus.
 
-After explicit validation, update `CHANGELOGS/<stable>.md` and
-`CHANGELOGS/<stable>.anomalies.md`; write the Mattermost rendering to
-`/tmp/dso-console-<stable>.mattermost.md`, outside the repository, and report
-that exact path for copy-paste. Never store the Mattermost rendering under
-`CHANGELOGS/` or another repository path. Use `draft` for an RC and
-`published` for the stable tag. Never publish the Release or post the
-Mattermost message; provide the file for manual copy-paste only. Update the
-description of the existing GitHub Release for the candidate tag with the
-approved source content, excluding its YAML frontmatter. Verify the release URL and tag first;
-change only its description, preserving its draft/prerelease state. Do not
-publish the release, send a webhook, modify other GitHub content, or overwrite
-editorial text without explicit approval.
+Après validation explicite, mettre à jour `CHANGELOGS/<stable>.md` et
+`CHANGELOGS/<stable>.anomalies.md` ; écrire le rendu Mattermost dans
+`/tmp/dso-console-<stable>.mattermost.md`, hors du dépôt, et rapporter ce
+chemin exact pour copier-coller. Ne jamais ranger le rendu Mattermost sous
+`CHANGELOGS/` ni un autre chemin de dépôt. Utiliser `draft` pour une RC et
+`published` pour le tag stable. Ne jamais publier la Release ni poster le
+message Mattermost ; fournir le fichier pour copier-coller manuel
+seulement. Mettre à jour la description de la GitHub Release existante du
+tag candidat avec le contenu source approuvé, hors son frontmatter YAML.
+Vérifier d'abord l'URL de release et le tag ; ne changer que sa
+description, en préservant son état draft/prerelease. Ne pas publier la
+release, envoyer un webhook, modifier d'autre contenu GitHub, ni écraser
+du texte éditorial sans approbation explicite.
 
 ## Pitfalls
 
-- A role with a non-editable definition does not imply read-only permissions;
-  name both properties separately when the evidence supports them.
-- A reachable page is not necessarily current documentation; a timeout is not
-  proof that a page is missing. Neither a generic link nor an audit entry fixes
-  a gap: verify the corrected explanation before closing it.
-- Migration instructions buried in changes or omitted from Mattermost are
-  ineffective warnings. Keep actionable instructions at the top of each format.
-- Empty action sections and « aucune action nécessaire » sentences add noise;
-  unknown upgrade consequences require clarification, not reassurance.
-- Do not ask users to reconfirm a supplied value or an approval condition that
-  repository evidence already verifies; report the verification and continue.
+- Un rôle à définition non éditable n'implique pas des permissions en
+  lecture seule ; nommer les deux propriétés séparément quand la preuve les
+  soutient.
+- Une page joignable n'est pas forcément une documentation à jour ; un
+  timeout n'est pas la preuve qu'une page manque. Ni un lien générique ni
+  une entrée d'audit ne comblent un manque : vérifier l'explication corrigée
+  avant de le fermer.
+- Des instructions de migration enfouies dans les changements ou omises de
+  Mattermost sont des avertissements inefficaces. Garder les instructions
+  actionnables en tête de chaque format.
+- Les sections d'actions vides et les phrases « aucune action nécessaire »
+  ajoutent du bruit ; des conséquences de mise à jour inconnues exigent une
+  clarification, pas de la réassurance.
+- Ne pas demander aux utilisateurs de reconfirmer une valeur fournie ou une
+  condition d'approbation que les preuves du dépôt vérifient déjà ;
+  rapporter la vérification et continuer.
