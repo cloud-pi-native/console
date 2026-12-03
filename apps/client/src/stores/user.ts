@@ -1,6 +1,6 @@
 import type { AdminRole, User, UserProfile } from '@cpn-console/shared'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { apiClient, extractData } from '@/api/xhr-client.js'
 import { getKeycloak, getUserProfile, keycloakLogin, keycloakLogout } from '@/utils/keycloak/keycloak.js'
 import { useAdminRoleStore } from './admin-role.js'
@@ -14,6 +14,14 @@ export const useUserStore = defineStore('user', () => {
   const apiAuthInfos = ref<User>()
 
   const myAdminRoles = computed<AdminRole[]>(() => adminRoleStore.roles?.filter(adminRole => apiAuthInfos.value?.adminRoleIds.includes(adminRole.id)) ?? [])
+
+  // Roles whose OIDC group is missing from the current token groups: the
+  // token only re-issues its claims at login/refresh, so the role takes
+  // effect only after a session refresh.
+  const adminRolesOidcStale = computed(() => {
+    const groups = getKeycloak().idTokenParsed?.groups ?? []
+    return myAdminRoles.value.some(adminRole => adminRole.oidcGroup && !groups.includes(adminRole.oidcGroup))
+  })
 
   const adminPerms = computed(() => {
     if (!apiAuthInfos.value) return null
@@ -44,14 +52,22 @@ export const useUserStore = defineStore('user', () => {
 
   const logout = () => keycloakLogout()
 
+  const refreshSession = async () => {
+    const keycloak = getKeycloak()
+    await keycloak.updateToken(-1)
+    await setUserProfile()
+  }
+
   return {
     isLoggedIn,
     setIsLoggedIn,
     userProfile,
     apiAuthInfos,
+    adminRolesOidcStale,
     myAdminRoles,
     adminPerms,
     setUserProfile,
+    refreshSession,
     login,
     logout,
   }
