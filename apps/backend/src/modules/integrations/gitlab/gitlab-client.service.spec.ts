@@ -49,6 +49,7 @@ describe('gitlab-client', () => {
       internalUrl: 'https://gitlab.internal',
       projectRootDir: 'forge',
       mirrorTokenExpirationDays: 30,
+      usernameCollisionSuffixes: 3,
     })
 
     const module: TestingModule = await Test.createTestingModule({
@@ -1059,6 +1060,47 @@ describe('gitlab-client', () => {
       // lookup runs, finds nothing, and the original error is rethrown.
       await expect(service.ensureUser({ email, username, name }, { cpnUserId: 'cpn-user-1' }))
         .rejects.toThrow(GitbeakerRequestError)
+      expect(gitlabApi.Users.all).toHaveBeenCalledTimes(2)
+    })
+
+    it('should create with a suffixed username when the requested one is taken by another email', async () => {
+      const consoleUser = { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Fr' }
+      const gitlabUser = {
+        email: consoleUser.email,
+        username: 'marie',
+        name: 'Marie Fr',
+      }
+      vi.mocked(gitlabApi.Users.all).mockResolvedValue([])
+      gitlabApi.Users.create
+        .mockRejectedValueOnce(makeGitbeakerRequestError({ description: { username: ['has already been taken'] }, status: 400 }))
+        .mockResolvedValue(makeExpandedUserSchema({ id: 1001, email: consoleUser.email }))
+
+      const result = await service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id })
+
+      expect(gitlabApi.Users.create).toHaveBeenCalledTimes(2)
+      expect(gitlabApi.Users.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        email: 'marie@exemple.fr',
+        username: 'marie_1',
+      }))
+      expect(result).toEqual(expect.objectContaining({ id: 1001 }))
+      expect(gitlabApi.UserCustomAttributes.set).toHaveBeenCalledWith(1001, USER_ID_CUSTOM_ATTRIBUTE_KEY, consoleUser.id)
+    })
+
+    it('should propagate a username collision on a foreign field without retrying candidates', async () => {
+      const consoleUser = { id: 'u1', email: 'user@example.com', firstName: 'User', lastName: 'Name' }
+      const gitlabUser = {
+        email: consoleUser.email,
+        username: 'user',
+        name: 'User Name',
+      }
+      vi.mocked(gitlabApi.Users.all).mockResolvedValue([])
+      gitlabApi.Users.create.mockRejectedValueOnce(
+        makeGitbeakerRequestError({ description: { 'project_namespace.name': ['has already been taken'] }, status: 400 }),
+      )
+
+      await expect(service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id }))
+        .rejects.toThrow(GitbeakerRequestError)
+      expect(gitlabApi.Users.create).toHaveBeenCalledTimes(1)
       expect(gitlabApi.Users.all).toHaveBeenCalledTimes(2)
     })
 

@@ -36,7 +36,7 @@ import {
   TOPIC_SYSTEM_MANAGED,
   USER_ID_CUSTOM_ATTRIBUTE_KEY,
 } from './gitlab.constants'
-import { ensure, generateGitlabCIConfigContent, generateMirrorScriptContent, hasFileContentChanged, hasGitbeakerCause, isCommitAlreadyApplied, isGitbeakerUnauthorized, isRepoSettingsChanged, unlessNotFound } from './gitlab.utils'
+import { ensure, ensureUsernames, generateGitlabCIConfigContent, generateMirrorScriptContent, hasFileContentChanged, hasGitbeakerCause, isCommitAlreadyApplied, isGitbeakerUnauthorized, isRepoSettingsChanged, unlessNotFound } from './gitlab.utils'
 
 export const GITLAB_REST_CLIENT = Symbol('GITLAB_REST_CLIENT')
 
@@ -450,13 +450,14 @@ export class GitlabClientService {
       externUid: user.email,
       provider: 'openid_connect',
     }
-    // GitLab auto-provisions users via OIDC, so a create 409 means the user already
-    // exists (email index race in getUserByEmail); converge on the existing user.
-    const gitlabUser = existing ?? await ensure({
-      create: () => this.createUser(editOptions),
-      reload: () => this.getUserByEmail(user.email),
-      onCollision: () => this.logger.warn(`GitLab user already exists (race); reloading ${user.email}`),
-    })
+    // Username collisions come from legacy-style local-part usernames; on a
+    // collision the same-email race check runs first, else the next candidate.
+    const gitlabUser = existing ?? await ensureUsernames(
+      { email: user.email, username: editOptions.username },
+      username => this.createUser({ ...editOptions, username }),
+      () => this.getUserByEmail(user.email),
+      { maxSuffixes: this.config.usernameCollisionSuffixes },
+    )
 
     if (existing) {
       const hasDiff = Object.entries(editOptions).some(([key, value]) => {
