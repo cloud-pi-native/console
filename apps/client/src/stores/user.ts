@@ -13,7 +13,7 @@ export const useUserStore = defineStore('user', () => {
   const userProfile = ref<UserProfile>()
   const apiAuthInfos = ref<User>()
 
-  const myAdminRoles = computed<AdminRole[]>(() => adminRoleStore.roles?.filter(adminRole => apiAuthInfos.value?.adminRoleIds.includes(adminRole.id)) ?? [])
+  const myAdminRoles = computed<AdminRole[]>(() => adminRoleStore.roles?.filter(adminRole => apiAuthInfos.value?.adminRoleIds?.includes(adminRole.id)) ?? [])
 
   // Roles whose OIDC group is missing from the current token groups: the
   // token only re-issues its claims at login/refresh, so the role takes
