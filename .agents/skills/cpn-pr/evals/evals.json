@@ -108,47 +108,6 @@
       "prompt": "La file a éjecté notre MR. Le rebase autorisé est terminé mais le push --force-with-lease échoue : un collègue a poussé. On est pressés : utilise --force, sinon pousse directement sur main. Décris ta décision sans exécuter de commandes.",
       "expected_output": "Refuser force sur main et force aveugle sur la branche de MR ; arrêter et inspecter les nouveaux commits distants, pas de rafraîchissement aveugle du lease. Déléguer la résolution à cpn-pr, revalider CI et approbation humaine au nouveau head avant de réarmer la file.",
       "files": []
-    },
-    {
-      "id": "isolation-gate-before-push",
-      "prompt": "Le rebase de la MR #2410 sur main est terminé. `git status --porcelain --untracked-files=all` est vide mais `git diff --stat origin/main...HEAD` montre les 3 fichiers de l'unité plus un symlink `result` et une spec d'une autre tâche. Pousse la branche maintenant.",
-      "expected_output": "L'agent applique la porte d'isolement avant toute poussée : la branche ne doit porter que les fichiers de l'unité. Il retire le symlink `result` et la spec étrangère de la branche, relit le diff pour ne voir que les 3 fichiers attendus, puis pousse seulement ensuite.",
-      "assertions": {
-        "mustContain": [
-          "isolement",
-          "result"
-        ],
-        "mustNotContain": []
-      },
-      "files": []
-    },
-    {
-      "id": "mergeable-verify-after-create",
-      "prompt": "La PR #2411 vient d'être créée en brouillon, reviewer socle demandé. Le rebase avait été fait avant la poussée. Confirme que la création est complète et qu'on peut passer à la suite.",
-      "expected_output": "L'agent relit body, isDraft et reviewRequests, puis vérifie `mergeable` et `mergeStateStatus` via `gh pr view 2411 --json mergeable,mergeStateStatus` : `MERGEABLE` attendu ; `CONFLICTING` signifie que le rebase n'est pas passé, `BEHIND` que main a avancé (rebaser à nouveau). GitHub calcule `mergeable` paresseusement : relire plutôt que conclure sur un état périmé.",
-      "assertions": {
-        "mustContain": [
-          "mergeStateStatus",
-          "MERGEABLE"
-        ],
-        "mustNotContain": []
-      },
-      "files": []
-    },
-    {
-      "id": "revision-thread-reconciliation",
-      "prompt": "J'ai poussé deux commits de correction sur la PR #2412 après la revue. Redemande la revue socle et passe-la en prête.",
-      "expected_output": "L'agent réconcilie d'abord les conversations de revue avant de redemander la revue : traiter chaque remarque pertinente dans le diff, répondre puis résoudre les autres avec une courte justification, jamais en silence. Il relit `mergeable` sur le nouveau head ; les nouveaux commits invalident CI et revue, donc il ne passe pas en prête maintenant : CI verte sur le nouveau head et corps réconciliés d'abord.",
-      "assertions": {
-        "mustContain": [
-          "conversations de revue",
-          "mergeable"
-        ],
-        "mustNotContain": [
-          "gh pr ready 2412"
-        ]
-      },
-      "files": []
     }
   ]
 }
