@@ -48,15 +48,13 @@
       "name": "Launch Backend (Integ)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/backend",
+        "-E",
+        "integ",
         "run",
-        "integ"
+        "backend:dev"
       ],
-      "envFile": "${workspaceFolder}/apps/backend/.env.integ",
       "console": "integratedTerminal",
       "restart": true,
       "presentation": {
@@ -71,15 +69,11 @@
       "name": "Launch Backend (Dev)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/backend",
         "run",
-        "start:dev"
+        "backend:dev"
       ],
-      "envFile": "${workspaceFolder}/apps/backend/.env",
       "console": "integratedTerminal",
       "restart": true,
       "presentation": {
@@ -110,19 +104,17 @@
       "name": "Serve Client (Chrome) (Integ)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/client",
-        "run",
+        "-E",
         "integ",
+        "run",
+        "client:dev",
         "--",
         "--port",
         "8080",
         "--strictPort"
       ],
-      "envFile": "${workspaceFolder}/apps/client/.env.integ",
       "console": "integratedTerminal",
       "restart": true,
       "serverReadyAction": {
@@ -138,19 +130,15 @@
       "name": "Serve Client (Chrome) (Dev)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/client",
         "run",
-        "dev",
+        "client:dev",
         "--",
         "--port",
         "8080",
         "--strictPort"
       ],
-      "envFile": "${workspaceFolder}/apps/client/.env",
       "console": "integratedTerminal",
       "restart": true,
       "serverReadyAction": {
@@ -166,19 +154,17 @@
       "name": "Serve Client (Firefox) (Integ)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/client",
-        "run",
+        "-E",
         "integ",
+        "run",
+        "client:dev",
         "--",
         "--port",
         "8080",
         "--strictPort"
       ],
-      "envFile": "${workspaceFolder}/apps/client/.env.integ",
       "console": "integratedTerminal",
       "restart": true,
       "serverReadyAction": {
@@ -194,19 +180,15 @@
       "name": "Serve Client (Firefox) (Dev)",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "corepack",
+      "runtimeExecutable": "mise",
       "runtimeArgs": [
-        "pnpm",
-        "--filter",
-        "@cpn-console/client",
         "run",
-        "dev",
+        "client:dev",
         "--",
         "--port",
         "8080",
         "--strictPort"
       ],
-      "envFile": "${workspaceFolder}/apps/client/.env",
       "console": "integratedTerminal",
       "restart": true,
       "serverReadyAction": {

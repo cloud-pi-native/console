@@ -14,7 +14,6 @@ env:
   NAMESPACE: "${{ github.repository }}"
   BUILD_AMD64: true
   USE_QEMU: false
-  NODE_VERSION: 26.12.1
 
 jobs:
   expose-vars:
@@ -24,7 +23,6 @@ jobs:
       NAMESPACE: ${{ env.NAMESPACE }}
       BUILD_AMD64: ${{ env.BUILD_AMD64 }}
       USE_QEMU: ${{ env.USE_QEMU }}
-      NODE_VERSION: ${{ env.NODE_VERSION }}
     steps:
       - name: Exposing env vars
         run: echo "Exposing env vars"

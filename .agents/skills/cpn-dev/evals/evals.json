@@ -4,14 +4,15 @@
     {
       "id": "playwright-e2e-nominal",
       "prompt": "Dans ce dépôt, `docker:e2e-ci` démarre la stack Compose CI avec les fixtures seedées puis lance Playwright ; `docker:dev` est la stack de développement sans ces fixtures. Je viens de modifier un parcours client qui touche l'API et l'interface. Donne-moi les commandes nécessaires pour lancer les E2E en local, de la préparation au nettoyage.",
-      "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, explique la préparation conditionnelle des fichiers d’environnement, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
+      "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, indique l’installation des outils épinglés et l’absence de fichiers `.env` à préparer, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
       "assertions": {
         "mustContain": [
           "pnpm docker:e2e-ci",
           "pnpm docker:e2e-ci:delete",
-          "bash ci/scripts/init-env.sh"
+          "mise install"
         ],
         "mustNotContain": [
+          "bash ci/scripts/init-env.sh",
           "pnpm docker:e2e-dev",
           "pnpm run docker:e2e"
         ]
