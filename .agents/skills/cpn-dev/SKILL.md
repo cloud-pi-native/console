@@ -79,6 +79,13 @@ Details live in the `cpn-issue`, `cpn-commit`, `cpn-pr`, `cpn-review`,
 
 ## Isolation
 
+Avant toute unité : quel modèle existant possède déjà ce souci ? Un
+nouveau dialecte d'un modèle possédé est refusé même sur demande
+humaine explicite — consigner le refus et proposer le pliage (étendre
+le propriétaire) ou la scission (sibling disjoint par fichier) dans
+l'issue. Un excès de paradigmes au-delà du point d'équilibre exige une
+justification type ADR dans l'unité elle-même.
+
 - One logical change per branch and PR; out-of-scope fixes become follow-up
   issues.
 - When the current checkout holds unrelated work in progress, isolate in a
