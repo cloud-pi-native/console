@@ -22,139 +22,146 @@ platforms:
   - windows
 ---
 
-# Request Dispatch
+# Aiguillage des requêtes
 
-Entry point for any cloud-pi-native request. Before any work beyond one
-probe, emit a one-line verdict on four axes — scope `S`, priority `P`,
-depth `T`, size `Z` — and the single owning skill. The tree routes;
-repair knowledge stays in the owning skill. Depth is not one dial: the
-pair (P, T) budgets time, Z budgets blast radius, and they are decided
-separately.
+Point d'entrée de toute requête cloud-pi-native. Avant tout travail au-delà
+d'une sonde, émettre un verdict d'une ligne sur quatre axes — périmètre `S`,
+priorité `P`, profondeur `T`, taille `Z` — et le skill propriétaire unique.
+L'arbre aiguille ; le savoir de réparation reste dans le skill propriétaire.
+La profondeur n'est pas un seul cadran : la paire (P, T) budgete le temps,
+Z budgete le rayon d'impact, et ils se décident séparément.
 
-The goal is decoherence control. A request served by two skills, or
-repair knowledge copied into a second, accretes locally-valid but
-mutually incompatible models until the cost of any change is dominated
-by translating among the copies — the catalog decays exactly as any
-patchwork does. One request, one verdict, one owning skill: gates are
-loaded, never re-taught; when the evidence moves mid-unit the verdict
-re-emits instead of accreting a patch.
+Le but est le contrôle de la décohérence. Une requête servie par deux
+skills, ou un savoir de réparation copié dans un second, accumule des
+modèles localement valides mais mutuellement incompatibles jusqu'à ce que
+le coût de tout changement soit dominé par la traduction entre les copies —
+le catalogue se dégrade exactement comme n'importe quel patchwork. Une
+requête, un verdict, un skill propriétaire : les garde-fous se chargent,
+ne se ré-enseignent jamais ; quand la preuve bouge en cours d'unité, le
+verdict est réémis au lieu d'accumuler un rustine.
 
-## The platform the request lands on
+## La plateforme sur laquelle la requête atterrit
 
-Cloud Pi is the ministry's internal cloud; Cloud Pi Native is its
-application doctrine, fixed by the CCT (Cadre de Cohérence Technique).
-The socle installs the platform, the console manages it, service teams
-consume it through golden paths, and work lands on formation, then HP,
-then prod. The process records itself in its own artifacts: decisions
-become ADRs (`documentation-interne-socle`, Nygard shape, French),
-programs become `[EPIC]` parent issues on the console tracker, and a
-PR is reviewed against its ticket, its epic and its downstream
-documentation trace. Route a request into that vocabulary; never
-translate it out.
+Cloud Pi est le cloud interne du ministère ; Cloud Pi Native est sa
+doctrine d'application, fixée par le CCT (Cadre de Cohérence Technique).
+Le socle installe la plateforme, la console la gère, les équipes métier la
+consomment par les golden paths, et le travail atterrit en formation, puis
+HP, puis prod. Le processus s'inscrit dans ses propres artefacts : les
+décisions deviennent des ADR (`documentation-interne-socle`, forme Nygard,
+en français), les programmes deviennent des issues parentes `[EPIC]` sur le
+tracker console, et une PR est relue contre son ticket, son epic et sa trace
+documentaire aval. Aiguiller une requête dans ce vocabulaire ; ne jamais le
+traduire hors de lui.
 
-## When to Use
+## Quand l'utiliser
 
-- Any new request naming a cloud-pi-native repo, env, formation, or
-  board item, with no skill already committed to it.
-- A request ambiguous between "answer", "fix", and "sweep" — the axes
-  force the choice.
-- Not for: work already inside a running unit — the owning skill owns
-  its stop conditions and re-scoping.
+- Toute nouvelle requête nommant un dépôt, un env, une formation ou une
+  carte cloud-pi-native, sans skill déjà engagé dessus.
+- Une requête ambiguë entre « répondre », « corriger » et « balayer » — les
+  axes forcent le choix.
+- Hors périmètre : le travail déjà dans une unité en cours — le skill
+  propriétaire possède ses conditions d'arrêt et son re-scoping.
 
-## Procedure
+## Procédure
 
-### 1. Probe the evidence surface
+### 1. Sonder la surface de preuve
 
-One call, before classification: where would proof live?
+Un appel, avant classification : où la preuve vivrait-elle ?
 
-| Surface | Probe |
+| Surface | Sonde |
 | --- | --- |
-| Live integration or HP formation | `dso-console-probing` (logs, DB, Keycloak) |
-| Repo code | checkout state, `main@origin` head |
-| Metadata (issue, PR, board, discussion) | `gh api` read of the live item |
-| Socle infra (realm, certs, secrets) | nishir context, read-only |
+| Intégration live ou formation HP | `dso-console-probing` (logs, DB, Keycloak) |
+| Code du dépôt | état du checkout, tête de `main@origin` |
+| Métadonnées (issue, PR, board, discussion) | lecture `gh api` de l'item live |
+| Infra socle (realm, certs, secrets) | contexte nishir, lecture seule |
 
-Done when the surface is named and probed. Evidence not reachable is
-`BLOCKED: <req> — <evidence> — <recovery>` per `cpn-dev`, never a
-dispatch on narrative.
+Fait quand la surface est nommée et sondée. Une preuve inaccessible est
+`BLOCKED: <req> — <evidence> — <recovery>` selon `cpn-dev`, jamais un
+aiguillage sur du récit.
 
-### 2. Scope — S
+### 2. Périmètre — S
 
-Highest matching row wins when several apply.
+La ligne correspondante la plus haute gagne quand plusieurs s'appliquent.
 
-| | Scope | Owning skill | Gate before any edit |
+| | Périmètre | Skill propriétaire | Garde-fou avant toute édition |
 | --- | --- | --- | --- |
-| S1 | permissions, roles, owner binding | `cpn-dev` | load it first; owner and member are mutually exclusive |
-| S2 | console module or feature code | `cpn-code-authoring` + `server-nestjs-module-conventions` | `makeXxx` test-only factories |
-| S3 | DB schema, Prisma migration | `cpn-dev` | reversible; never edit a shipped migration |
-| S4 | run the test stack or read a red CI run | `cpn-test` | one routine per layer, wrapper points at the owner |
-| S5 | socle: Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | decrypt-edit rules, MAC integrity |
-| S6 | helm-charts | fork PR to `yorha-operator/helm-charts` | CI stays `action_required` until maintainer approves |
-| S7 | docs and ADRs | `cpn-docs` | French; ADR = Nygard shape |
-| S8 | metadata, boards, notifications | `cpn-triage` family | additive-only writes |
+| S1 | permissions, rôles, binding propriétaire | `cpn-dev` | le charger d'abord ; owner et member s'excluent mutuellement |
+| S2 | code de module ou de feature console | `cpn-code-authoring` + `server-nestjs-module-conventions` | factories de test `makeXxx` |
+| S3 | schéma DB, migration Prisma | `cpn-dev` | réversible ; jamais éditer une migration livrée |
+| S4 | lancer la stack de test ou lire une CI rouge | `cpn-test` | une routine par couche, le wrapper pointe vers le propriétaire |
+| S5 | socle : Keycloak, Authelia, sops | `keycloak-socle-ops`, `sops-*` | règles de decrypt-edit, intégrité MAC |
+| S6 | helm-charts | PR fork vers `yorha-operator/helm-charts` | la CI reste `action_required` jusqu'à approbation du mainteneur |
+| S7 | docs et ADR | `cpn-docs` | français ; ADR = forme Nygard |
+| S8 | métadonnées, boards, notifications | famille `cpn-triage` | écritures additives uniquement |
 
-### 3. Priority — P, and the time budget — T
+### 3. Priorité — P, et le budget de temps — T
 
-P sets T; no lane buys more time than it lists.
+P fixe T ; aucune voie n'achète plus de temps qu'elle ne l'énumère.
 
-| | Lane | T budget | Shape |
+| | Voie | Budget T | Forme |
 | --- | --- | --- | --- |
-| P0 | HP or prod broken | T1, this session | minimal verified fix; polish parked as a debt issue; no refactor inside the fix |
-| P1 | someone blocked: red CI, review waiting | T2, one focused pass | root cause, land the unblock, park the remainder |
-| P2 | normal request | T3, full gates | e2e, review, ledger N-of-N |
-| P3 | backfill, hygiene, curiosity | batched | joins a sweep, never interrupts a hotter lane |
+| P0 | HP ou prod cassé | T1, cette session | correctif minimal vérifié ; le polish parqué en issue de dette ; pas de refactor dans le correctif |
+| P1 | quelqu'un est bloqué : CI rouge, revue en attente | T2, une passe concentrée | cause racine, débloquer et atterrir, parquer le reste |
+| P2 | requête normale | T3, garde-fous complets | e2e, revue, ledger N sur N |
+| P3 | backfill, hygiène, curiosité | en lot | rejoint un sweep, n'interrompt jamais une voie plus chaude |
 
-### 4. Size — Z, and the coordination rung
+### 4. Taille — Z, et le cran de coordination
 
-| | Blast radius | Rung |
+| | Rayon d'impact | Cran |
 | --- | --- | --- |
-| Z1 | one file or endpoint | single jj workspace, `surgical-patch` |
-| Z2 | one module or feature | one unit with test and e2e gates |
-| Z3 | same change across N modules: constants files, the seven external-service modules | `cpn-delegate` fan-out |
-| Z4 | cross-repo: console + helm-charts + socle | sequence the slowest gate first — the chart fork PR — then the console PR citing it |
+| Z1 | un fichier ou endpoint | workspace jj unique, `surgical-patch` |
+| Z2 | un module ou une feature | une unité avec garde-fous test et e2e |
+| Z3 | le même changement à travers N modules : fichiers de constantes, les sept modules de services externes | fan-out `cpn-delegate` |
+| Z4 | inter-dépôts : console + helm-charts + socle | séquencer le garde-fou le plus lent d'abord — la PR fork du chart — puis la PR console qui le cite |
 
-Z3 and Z4 are declared at dispatch, not discovered mid-unit: a sweep
-found while editing one module re-runs this step and re-emits.
+Z3 et Z4 se déclarent à l'aiguillage, pas en cours d'unité : un sweep
+trouvé en éditant un module relance cette étape et réémet.
 
-### 5. Emit the verdict
+### 5. Émettre le verdict
 
-One line: `S1/P1/T2/Z1 -> cpn-dev + cpn-code-authoring`. Then
-run the owning skill. Land gated increments while analysis is still
-open: every gate passed becomes a landable commit, not a note.
+Une ligne : `S1/P1/T2/Z1 -> cpn-dev + cpn-code-authoring`. Puis exécuter le
+skill propriétaire. Atterrir les incréments gated pendant que l'analyse est
+encore ouverte : chaque garde-fou franchi devient un commit atterrissable,
+pas une note.
 
 ## Pitfalls
 
-- **Permission-adjacent edits without S1 loaded.** Harbor conflict
-  signals differ per endpoint; dead constants hide unfinished role
-  tiers. The architecture skill is the guard, not a suggestion.
-- **P0 treated as P2.** Refactoring inside an incident fix inflates the
-  blast radius; the debt issue is the parking lot.
-- **Depth inversion.** Investigation spend flows by P, not by interest:
-  a P3 question never outranks a P1 waiter.
-- **helm-charts direct push.** No push right; the fork PR is the only
-  lane, and its `action_required` CI is expected, not a failure to poll.
-- **Wrong rung.** Z3 run serially by hand, or a swarm spawned for a Z1:
-  the rung is the minimum that fits, one way or the other.
-- **Scope escalation mid-unit** without re-emitting the verdict; a
-  changed S or Z re-runs steps 2-4.
+- **Éditions adjacentes aux permissions sans S1 chargé.** Les signaux de
+  conflit Harbor diffèrent par endpoint ; les constantes mortes cachent des
+  tiers de rôles inachevés. Le skill d'architecture est le garde-fou, pas
+  une suggestion.
+- **P0 traité comme P2.** Refactorer dans un correctif d'incident gonfle le
+  rayon d'impact ; l'issue de dette est le parking.
+- **Inversion de profondeur.** L'investigation coule selon P, pas selon
+  l'intérêt : une question P3 ne prime jamais sur un P1 en attente.
+- **Push direct sur helm-charts.** Aucun droit de push ; la PR fork est
+  l'unique voie, et sa CI `action_required` est attendue, pas un échec à
+  poller.
+- **Mauvais cran.** Un Z3 exécuté à la main en série, ou un swarm engendré
+  pour un Z1 : le cran est le minimum qui convient, d'une manière ou d'une
+  autre.
+- **Escalade de périmètre en cours d'unité** sans réémettre le verdict ; un
+  S ou Z changé relance les étapes 2-4.
 
-## Verification
+## Vérification
 
-- The verdict names all four axes and exactly one owning skill.
-- The owning skill was loaded via `skill_view` before any write.
-- Probe evidence is captured as command and output, not narrative.
-- `gh api user --jq .login` and push-right probes still pass per
-  `cpn-dev`.
+- Le verdict nomme les quatre axes et exactement un skill propriétaire.
+- Le skill propriétaire a été chargé via `skill_view` avant toute écriture.
+- La preuve de sonde est capturée en commande et sortie, pas en récit.
+- Les sondes `gh api user --jq .login` et droit de push passent toujours
+  selon `cpn-dev`.
 
-## See also
+Charger `references/coherence.md` avant de refuser un module pour cause de
+décohérence : le garde-fou complet, la surface de traduction et la borne du
+point d'équilibre, avec les motifs.
 
-- `cpn-dev` — the family map and doctrine this tree routes into.
-- `cpn-triage` — when the verdict is diagnose, with no fix yet.
-- `dso-console-probing` — the live-env probe step 1 leans on.
-- `cpn-dev` — the durable facts (architecture, migrations, e2e) every S1 dispatch loads.
-- `cpn-test` — the test-stack wrapper; its failure-reading routine
-  cites `cpn-dev` for the deep detail.
+## Voir aussi
 
-Charge `references/coherence.md` avant de refuser un module pour cause
-de décohérence : le garde-fou complet, la surface de traduction et la
-borne du point d'équilibre, avec les motifs.
+- `cpn-dev` — la carte de la famille et la doctrine où cet arbre aiguille.
+- `cpn-triage` — quand le verdict est diagnostiquer, sans correctif encore.
+- `dso-console-probing` — la sonde d'environnement live sur laquelle
+  s'appuie l'étape 1.
+- `cpn-dev` — les faits durables (architecture, migrations, e2e) que chaque
+  aiguillage S1 charge.
+- `cpn-test` — le wrapper de stack de test ; sa routine de lecture d'échec
+  cite `cpn-dev` pour le détail profond.
