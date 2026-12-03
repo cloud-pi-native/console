@@ -156,5 +156,5 @@ open: every gate passed becomes a landable commit, not a note.
   cites `cpn-dev` for the deep detail.
 
 Charge `references/coherence.md` avant de refuser un module pour cause
-de décohérence : la porte complète, la surface de traduction et la borne
-du point sweet, avec les motifs.
+de décohérence : le garde-fou complet, la surface de traduction et la
+borne du point d'équilibre, avec les motifs.
