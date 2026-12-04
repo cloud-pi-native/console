@@ -170,6 +170,7 @@ export function makeEnvironment(overrides: Partial<Environment> = {}): Environme
     cpu: faker.number.float({ min: 0, max: 10, fractionDigits: 1 }),
     gpu: faker.number.float({ min: 0, max: 10, fractionDigits: 1 }),
     autosync: true,
+    labels: {},
     createdAt: faker.date.past(),
     updatedAt: faker.date.past(),
     clusterId: faker.string.uuid(),
