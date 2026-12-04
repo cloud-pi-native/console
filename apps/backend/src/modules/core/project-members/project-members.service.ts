@@ -59,7 +59,7 @@ export class ProjectMembersService {
         const members = await listProjectMembersWithUser(tx, projectId)
         return { userId: userDb.id, members }
       })
-      await this.appEvents.emitProjectMemberEvent('projectMember.upsert', { projectId, userId: result.userId }, { action: 'Add Project Member' })
+      await this.appEvents.emitProjectMembersEvent('projectMember.upsert', { projectId, userIds: [result.userId] }, { action: 'Add Project Member' })
       span?.setAttribute('project.member.userId', result.userId)
       span?.setAttribute('project.members.count', result.members.length)
       this.logger.log(`projectMembers.addMember completed (projectId=${projectId}, userId=${result.userId}, memberCount=${result.members.length})`)
@@ -123,9 +123,7 @@ export class ProjectMembersService {
         }
         return listProjectMembersWithUser(tx, projectId)
       })
-      await Promise.all(
-        body.map(member => this.appEvents.emitProjectMemberEvent('projectMember.upsert', { projectId, userId: member.userId }, { action: 'Update Project Member' })),
-      )
+      await this.appEvents.emitProjectMembersEvent('projectMember.upsert', { projectId, userIds: body.map(member => member.userId) }, { action: 'Update Project Member' })
       span?.setAttribute('project.members.count', members.length)
       this.logger.log(`projectMembers.patchMembers completed (projectId=${projectId}, memberCount=${members.length})`)
       return members
