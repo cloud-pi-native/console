@@ -135,6 +135,37 @@ describeWithProject('ProjectService (e2e)', () => {
       expect(updated.description).toBe('Updated description')
     })
 
+    it('ProjectService.update grants the determination role to the new owner on transfer', async () => {
+      const newOwnerId = faker.string.uuid()
+      const adminRole = await prisma.projectRole.findFirstOrThrow({
+        where: { project: { id: projectId }, name: 'Administrateur' },
+      })
+      await prisma.user.create({
+        data: {
+          id: newOwnerId,
+          email: faker.internet.email().toLowerCase(),
+          firstName: 'E2E',
+          lastName: 'NewOwner',
+          type: 'human',
+        },
+      })
+      await prisma.projectMembers.create({
+        data: { projectId, userId: newOwnerId, roleIds: [] },
+      })
+
+      try {
+        await service.update({ ownerId: newOwnerId }, { userId: ownerId, adminPermissions: 0n }, projectId)
+        const newOwnerMember = await prisma.projectMembers.findFirstOrThrow({
+          where: { projectId, userId: newOwnerId },
+          select: { roleIds: true },
+        })
+        expect(newOwnerMember.roleIds).toContain(adminRole.id)
+      } finally {
+        await prisma.projectMembers.deleteMany({ where: { projectId, userId: newOwnerId } }).catch(() => {})
+        await prisma.user.deleteMany({ where: { id: newOwnerId } }).catch(() => {})
+      }
+    })
+
     it('ProjectService.archive', async () => {
       await service.archive(projectId)
       const archived = await prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { status: true, locked: true } })
