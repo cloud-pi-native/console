@@ -17,6 +17,7 @@ import { computed, onBeforeMount, ref } from 'vue'
 import { useSnackbarStore } from '@/stores/snackbar.js'
 import { useStageStore } from '@/stores/stage.js'
 import { useZoneStore } from '@/stores/zone.js'
+import { getLabelsError, toLabelRows, toLabels } from '@/utils/environment-labels.js'
 import { copyContent, localeParseFloat, ONE_TENTH_STR } from '@/utils/func.js'
 
 interface OptionType {
@@ -39,6 +40,7 @@ const props = withDefaults(defineProps<{
     gpu: undefined,
     memory: undefined,
     autosync: true,
+    labels: {},
     stageId: undefined,
     clusterId: undefined,
   }),
@@ -48,7 +50,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   addEnvironment: [environment: CreateEnvironment]
-  putEnvironment: [environment: Pick<Environment, 'cpu' | 'gpu' | 'memory' | 'autosync'>]
+  putEnvironment: [environment: Pick<Environment, 'cpu' | 'gpu' | 'memory' | 'autosync' | 'labels'>]
   deleteEnvironment: [environmentId: Environment['id']]
   cancel: []
 }>()
@@ -58,6 +60,8 @@ const stageStore = useStageStore()
 const zoneStore = useZoneStore()
 
 const localEnvironment = ref(props.environment)
+const labelRows = ref(toLabelRows(props.environment.labels))
+const labelsError = computed(() => getLabelsError(labelRows.value))
 const environmentToDelete = ref('')
 const isDeletingEnvironment = ref(false)
 const zoneId = ref<string>()
@@ -68,14 +72,18 @@ const clusterOptions = ref<OptionType[]>([])
 const chosenZoneDescription = computed(() => zoneStore.zonesById[zoneId.value ?? '']?.description ?? '')
 
 const schema = computed(() => {
+  const environment = { ...localEnvironment.value, labels: toLabels(labelRows.value) }
   if (localEnvironment.value?.id) {
-    const schemaValidation = EnvironmentSchema.pick({ id: true, cpu: true, gpu: true, memory: true, autosync: true }).safeParse(localEnvironment.value)
+    const schemaValidation = EnvironmentSchema.pick({ id: true, cpu: true, gpu: true, memory: true, autosync: true, labels: true }).safeParse(environment)
     return schemaValidation
   } else {
-    const schemaValidation = EnvironmentSchema.pick({ clusterId: true, name: true, cpu: true, gpu: true, memory: true, autosync: true, stageId: true }).safeParse(localEnvironment.value)
+    const schemaValidation = EnvironmentSchema.pick({ clusterId: true, name: true, cpu: true, gpu: true, memory: true, autosync: true, labels: true, stageId: true }).safeParse(environment)
     return schemaValidation
   }
 })
+
+// Les doublons disparaissent dans l'objet labels : ils sont contrôlés sur les lignes saisies.
+const isValid = computed(() => schema.value.success && !labelsError.value)
 
 const availableClusters: ComputedRef<CleanedCluster[]> = computed(() => props.availableClusters
   .filter(cluster => cluster.zoneId === zoneId.value)
@@ -110,7 +118,9 @@ function resetCluster() {
 }
 
 function save() {
-  if (schema.value.success) {
+  if (labelsError.value) {
+    snackbarStore.setMessage(labelsError.value)
+  } else if (schema.value.success) {
     if ('id' in schema.value.data) {
       emit('putEnvironment', schema.value.data)
     } else {
@@ -294,6 +304,10 @@ watch(localEnvironment.value, () => {
         type="warning"
         small
       />
+      <EnvironmentLabels
+        v-model="labelRows"
+        :disabled="!props.canManage"
+      />
       <div
         v-if="localEnvironment.id && canManage"
         class="flex space-x-10 mt-5"
@@ -301,7 +315,7 @@ watch(localEnvironment.value, () => {
         <DsfrButton
           label="Enregistrer"
           data-testid="putEnvironmentBtn"
-          :disabled="props.isProjectLocked || !schema.success"
+          :disabled="props.isProjectLocked || !isValid"
           :title="props.isProjectLocked ? projectIsLockedInfo : 'Enregistrer les changements'"
           primary
           icon="ri:upload-cloud-line"
@@ -388,7 +402,7 @@ watch(localEnvironment.value, () => {
     <DsfrButton
       label="Ajouter l'environnement"
       data-testid="addEnvironmentBtn"
-      :disabled="props.isProjectLocked || !schema.success"
+      :disabled="props.isProjectLocked || !isValid"
       :title="props.isProjectLocked ? projectIsLockedInfo : 'Ajouter l\'environnement'"
       primary
       icon="ri:upload-cloud-line"
