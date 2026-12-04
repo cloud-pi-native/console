@@ -31,6 +31,7 @@ export const projectSelect = {
       gpu: true,
       memory: true,
       autosync: true,
+      labels: true,
       cluster: {
         select: {
           id: true,
@@ -68,6 +69,7 @@ export const projectSelect = {
           gpu: true,
           memory: true,
           autosync: true,
+          labels: true,
         },
       },
       deploymentSources: {

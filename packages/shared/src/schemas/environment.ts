@@ -3,6 +3,55 @@ import { z } from 'zod'
 import { longestEnvironmentName } from '../utils/const.js'
 import { AtDatesToStringExtend } from './_utils.js'
 
+// Labels Kubernetes posés sur le namespace de l'environnement (chart dso-ns).
+// Syntaxe : https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set
+export const environmentLabelsMaxCount = 20
+const labelNameRegex = /^[a-z0-9](?:[-\w.]*[a-z0-9])?$/i
+const labelPrefixRegex = /^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?(?:\.[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)*$/
+// Préfixes réservés : Kubernetes et OpenShift (dont pod-security.kubernetes.io, qui pilote
+// la Pod Security du namespace) et dso/, utilisé par la console pour ses propres labels.
+const reservedLabelPrefixes = ['kubernetes.io', 'k8s.io', 'openshift.io']
+const reservedLabelExactPrefixes = ['dso']
+
+export function isReservedEnvironmentLabelKey(key: string): boolean {
+  const slashIndex = key.indexOf('/')
+  if (slashIndex === -1) return false
+  const prefix = key.slice(0, slashIndex).toLowerCase()
+  return reservedLabelExactPrefixes.includes(prefix)
+    || reservedLabelPrefixes.some(reserved => prefix === reserved || prefix.endsWith(`.${reserved}`))
+}
+
+export function isValidEnvironmentLabelKey(key: string): boolean {
+  const parts = key.split('/')
+  if (parts.length > 2) return false
+  const name = parts.at(-1) ?? ''
+  const prefix = parts.length === 2 ? parts[0] : undefined
+  if (prefix !== undefined && (prefix.length > 253 || !labelPrefixRegex.test(prefix))) return false
+  return name.length <= 63 && labelNameRegex.test(name)
+}
+
+export function isValidEnvironmentLabelValue(value: string): boolean {
+  return value === '' || (value.length <= 63 && labelNameRegex.test(value))
+}
+
+export const EnvironmentLabelKeySchema = z.string()
+  .refine(isValidEnvironmentLabelKey, {
+    message: 'Clé de label invalide : [préfixe/]nom, nom de 63 caractères maximum (lettres, chiffres, -, _, .), préfixe au format DNS',
+  })
+  .refine(key => !isReservedEnvironmentLabelKey(key), {
+    message: 'Clé de label réservée : les préfixes kubernetes.io, k8s.io, openshift.io et dso sont interdits',
+  })
+
+export const EnvironmentLabelValueSchema = z.string()
+  .refine(isValidEnvironmentLabelValue, {
+    message: 'Valeur de label invalide : 63 caractères maximum (lettres, chiffres, -, _, .), commençant et finissant par une lettre ou un chiffre',
+  })
+
+export const EnvironmentLabelsSchema = z.record(EnvironmentLabelKeySchema, EnvironmentLabelValueSchema)
+  .refine(labels => Object.keys(labels).length <= environmentLabelsMaxCount, {
+    message: `${environmentLabelsMaxCount} labels maximum par environnement`,
+  })
+
 export const EnvironmentSchema = z.object({
   id: z.string()
     .uuid(),
@@ -19,6 +68,7 @@ export const EnvironmentSchema = z.object({
   gpu: z.coerce.number().gte(0),
   memory: z.coerce.number().gte(0),
   autosync: z.boolean(),
+  labels: EnvironmentLabelsSchema.default({}),
 }).extend(AtDatesToStringExtend)
 
 export const EnvironmentWithDeploymentsCountSchema = EnvironmentSchema.extend({
@@ -37,8 +87,12 @@ export const UpdateEnvironmentSchema = EnvironmentSchema.pick({
   gpu: true,
   memory: true,
   autosync: true,
+}).extend({
+  // Absent : labels inchangés (clients de l'API qui ne connaissent pas encore le champ).
+  labels: EnvironmentLabelsSchema.optional(),
 })
 
+export type EnvironmentLabels = Zod.infer<typeof EnvironmentLabelsSchema>
 export type Environment = Zod.infer<typeof EnvironmentSchema>
 export type EnvironmentWithDeploymentsCount = Zod.infer<typeof EnvironmentWithDeploymentsCountSchema>
 export type CreateEnvironment = Zod.infer<typeof CreateEnvironmentSchema>

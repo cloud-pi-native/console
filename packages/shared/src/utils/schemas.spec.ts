@@ -2,7 +2,7 @@ import type { Log, ProjectV2 } from '../index.js'
 import { faker } from '@faker-js/faker'
 import { describe, expect, it } from 'vitest'
 import { ZodError } from 'zod'
-import { ClusterDetailsSchema, ClusterPrivacy, ClusterUsageSchema, defaultBranchName, descriptionMaxLength, EnvironmentSchema, instanciateSchema, LogSchema, parseZodError, projectRoleContract, ProjectSchemaV2, RepoSchema, StageSchema, UserSchema } from '../index.js'
+import { ClusterDetailsSchema, ClusterPrivacy, ClusterUsageSchema, defaultBranchName, descriptionMaxLength, environmentLabelsMaxCount, EnvironmentLabelsSchema, EnvironmentSchema, instanciateSchema, LogSchema, parseZodError, projectRoleContract, ProjectSchemaV2, RepoSchema, StageSchema, UpdateEnvironmentSchema, UserSchema } from '../index.js'
 import { permissionLevelSchema } from '../schemas/_utils.js'
 
 describe('schemas utils', () => {
@@ -67,6 +67,7 @@ describe('schemas utils', () => {
       gpu: faker.number.float({ min: 0, max: 10, fractionDigits: 1 }),
       memory: faker.number.float({ min: 0, max: 10, fractionDigits: 1 }),
       autosync: faker.datatype.boolean(),
+      labels: { team: 'alpha', 'example.com/cost-center': '1234', monitoring: '' },
       projectId: faker.string.uuid(),
       clusterId: faker.string.uuid(),
       stageId: faker.string.uuid(),
@@ -76,6 +77,27 @@ describe('schemas utils', () => {
       .omit({ createdAt: true, updatedAt: true })
       .safeParse(toParse))
       .toStrictEqual({ data: toParse, success: true })
+  })
+
+  it('should default environment labels to an empty object', () => {
+    const parsed = EnvironmentSchema.pick({ labels: true }).parse({})
+
+    expect(parsed).toEqual({ labels: {} })
+  })
+
+  it('should keep environment labels unchanged when absent from an update', () => {
+    expect(UpdateEnvironmentSchema.parse({ cpu: 1, gpu: 0, memory: 1, autosync: true }).labels).toBeUndefined()
+  })
+
+  it.each([
+    ['a reserved Kubernetes prefix', { 'pod-security.kubernetes.io/enforce': 'privileged' }],
+    ['a reserved OpenShift prefix', { 'security.openshift.io/scc.podSecurityLabelSync': 'false' }],
+    ['the console prefix', { 'dso/project': 'other' }],
+    ['an invalid key', { 'team name': 'alpha' }],
+    ['an invalid value', { team: 'with space' }],
+    ['too many labels', Object.fromEntries(Array.from({ length: environmentLabelsMaxCount + 1 }, (_, i) => [`label${i}`, 'x']))],
+  ])('should reject environment labels with %s', (_, labels) => {
+    expect(EnvironmentLabelsSchema.safeParse(labels).success).toBe(false)
   })
 
   it('should validate a correct project schema', () => {
