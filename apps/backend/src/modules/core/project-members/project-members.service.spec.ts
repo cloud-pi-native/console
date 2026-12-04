@@ -235,15 +235,13 @@ describe('projectMembersService', () => {
       await service.patch(projectId, members)
 
       expect(tx.projectMembers.upsert).toHaveBeenCalledTimes(2)
-      expect(appEvents.emitProjectMemberEvent).toHaveBeenCalledTimes(2)
-      expect(appEvents.emitProjectMemberEvent).toHaveBeenCalledWith('projectMember.upsert', {
+      // One batched emission for the whole patch, not one event per member.
+      expect(appEvents.emitProjectMembersEvent).toHaveBeenCalledTimes(1)
+      expect(appEvents.emitProjectMembersEvent).toHaveBeenCalledWith('projectMember.upsert', {
         projectId,
-        userId: members[0].userId,
+        userIds: members.map(m => m.userId),
       }, { action: 'Update Project Member' })
-      expect(appEvents.emitProjectMemberEvent).toHaveBeenCalledWith('projectMember.upsert', {
-        projectId,
-        userId: members[1].userId,
-      }, { action: 'Update Project Member' })
+      expect(appEvents.emitProjectMemberEvent).not.toHaveBeenCalled()
     })
   })
 

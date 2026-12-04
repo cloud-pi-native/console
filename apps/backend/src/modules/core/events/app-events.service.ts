@@ -36,6 +36,12 @@ export interface ProjectMemberEventPayload {
   userId: string
 }
 
+/** Batched member event: one emission reconciles the whole batch once. */
+export interface ProjectMembersEventPayload {
+  projectId: string
+  userIds: string[]
+}
+
 export type RepositorySyncEventPayload = {
   projectId: string
   repositoryId: string
@@ -123,6 +129,18 @@ export class AppEventsService {
   async emitProjectMemberEvent(
     event: ProjectMemberEventName,
     payload: ProjectMemberEventPayload,
+    context: EventContext,
+  ): Promise<PluginResults> {
+    return this.emitAndLog(event, payload, payload.projectId, context)
+  }
+
+  /**
+   * Batched member event: a single emission carries every affected user, so listeners
+   * (e.g. Keycloak) reconcile the project once per batch instead of once per member.
+   */
+  async emitProjectMembersEvent(
+    event: ProjectMemberEventName,
+    payload: ProjectMembersEventPayload,
     context: EventContext,
   ): Promise<PluginResults> {
     return this.emitAndLog(event, payload, payload.projectId, context)

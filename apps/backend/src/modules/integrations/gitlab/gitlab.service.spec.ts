@@ -1058,7 +1058,7 @@ describe('gitlabService', () => {
       })
       datastore.getProject.mockResolvedValue(project)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: [owner.id] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.editGroupMember).not.toHaveBeenCalled()
@@ -1087,7 +1087,7 @@ describe('gitlabService', () => {
       })
       datastore.getProject.mockResolvedValue(project)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: [owner.id] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.editGroupMember).not.toHaveBeenCalled()
@@ -1116,7 +1116,7 @@ describe('gitlabService', () => {
       })
       datastore.getProject.mockResolvedValue(project)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: [owner.id] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.editGroupMember).toHaveBeenCalledWith(group, ownerGid, AccessLevel.OWNER)
@@ -1145,7 +1145,7 @@ describe('gitlabService', () => {
       })
       datastore.getProject.mockResolvedValue(project)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: [owner.id] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.editGroupMember).toHaveBeenCalledWith(group, ownerGid, AccessLevel.OWNER)
@@ -1173,7 +1173,7 @@ describe('gitlabService', () => {
       })
       datastore.getProject.mockResolvedValue(project)
 
-      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userId: owner.id })
+      const result = await service.handleProjectMemberUpsert({ projectId: project.id, userIds: [owner.id] })
 
       expect(result.gitlab.status).toBe('OK')
       expect(gitlab.editGroupMember).not.toHaveBeenCalled()

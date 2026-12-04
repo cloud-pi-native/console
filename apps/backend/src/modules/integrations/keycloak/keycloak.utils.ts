@@ -58,6 +58,14 @@ export function isAdminRole(
   return role.oidcGroup === `/${project.slug}/${CONSOLE_GROUP_NAME}/admin`
 }
 
+// Path equality against the owner group bound to the project owner role.
+export function isOwnerRole(
+  project: Pick<ProjectWithDetails, 'slug'>,
+  role: Pick<ProjectWithDetails['roles'][number], 'oidcGroup'>,
+): boolean {
+  return role.oidcGroup === `/${project.slug}/${CONSOLE_GROUP_NAME}/owner`
+}
+
 // Whether a Keycloak admin-client error signals an entity already existing
 // (race collision): a 409 conflict on the create call.
 export function isKeycloakConflict(error: unknown): boolean {
