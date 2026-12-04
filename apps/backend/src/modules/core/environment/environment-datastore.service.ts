@@ -89,7 +89,7 @@ export class EnvironmentDatastoreService {
     return this.prisma.environment.create({ data })
   }
 
-  updateEnvironment(environmentId: string, data: Pick<Prisma.EnvironmentUncheckedUpdateInput, 'cpu' | 'gpu' | 'memory' | 'autosync'>): Promise<Environment> {
+  updateEnvironment(environmentId: string, data: Pick<Prisma.EnvironmentUncheckedUpdateInput, 'cpu' | 'gpu' | 'memory' | 'autosync' | 'labels'>): Promise<Environment> {
     return this.prisma.environment.update({
       where: { id: environmentId },
       data,
