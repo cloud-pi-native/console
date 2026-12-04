@@ -2,10 +2,11 @@
 name: cpn-review
 description:
   "Use when reviewing a PR or reconciling its review threads in this repo:
-  severity-tagged French inline findings, DoD ledger, never merge."
+  ticket/Epic scope, documentation and downstream impact, French findings,
+  DoD ledger, never merge."
 license: Apache-2.0
 metadata:
-  version: 1.2.4
+  version: 1.3.0
 ---
 
 # Console PR review & reconciliation
@@ -31,35 +32,70 @@ An unmet requirement is a reported blocker, never a silent scope change.
    stated scope: `gh pr diff <N> --name-only`. Never report, request or
    otherwise mention a rebase onto `main` or branch drift in the review
    verdict or comments, including to state that no action is needed. Never
-   reformulate it as a negative instruction either. Under delivery pressure or
-   an explicit request, report only the verified diff, CI, concrete conflict,
-   behavior issue and Merge Queue status: regular pushes make drift expected
-   and the Merge Queue performs the rebase. Only report a concrete conflict or
-   behavior issue demonstrated by integration.
-2. **High-level** — architecture fit: `apps/backend` is the only
+   reformulate it as a negative instruction either. In response to a request
+   about branch state, report only actual integration conflicts or behavior
+   issues, CI and Merge Queue status on that point. Delivery pressure does
+   not waive the context and impact checks below.
+2. **Ticket, Epic and references** — resolve the actual linked issue using
+   GitHub's native links and the PR references. Compare the PR's claims, diff
+   and test evidence to the issue's acceptance criteria. Read its GitHub
+   parent/Epic, its Socle `Epic` when set, and relevant referenced issues or
+   PRs, including in other repositories. An Epic field is not itself a parent
+   ticket: do not infer a parent from its label. Distinguish what must ship in
+   this PR from work explicitly assigned to another ticket; cite those links.
+   Ask for a narrower PR description if it implies delivery of deferred work.
+   Report absent, ambiguous or inaccessible links; do not silently choose a
+   scope or mark acceptance criteria met without evidence.
+3. **Documentation and downstream impact** — trace changed behavior and
+   contracts to their consumers: user/admin workflows, configuration,
+   deployment, migrations, operations or images. Read the relevant public
+   documentation, `documentation-interne-socle`, `socle`, `helm-charts`,
+   Dockerfiles, image publication or pipeline definitions in the relevant
+   `cloud-pi-native` repositories. Follow concrete links, paths, settings or
+   consumers; do not audit unrelated repositories. Check that instructions
+   still match the delivered behavior and that downstream consumers remain
+   compatible, including any required ordering or companion change. Do not
+   change another repository or create follow-up issues without authorization.
+4. **High-level** — architecture fit: `apps/backend` is the only
    backend target; legacy `apps/server` is available only in Git history. API contracts in
    `packages/shared`; hook lifecycle `pre → main → post` with `revert` on
    failure; permission checks at the router via BigInt bitmasks. Cross-check
    the diff against related issues/PRs (changed paths, symbols, subject
    keyphrase) before the verdict: do not re-flag a tradeoff a closed issue
    already accepted; cite an open issue covering the same change.
-3. **Line-by-line** — YAGNI first: anything deletable or replaceable by the
+5. **Line-by-line** — YAGNI first: anything deletable or replaceable by the
    stdlib is a finding. A deliberate corner-cut carries a `ponytail:` comment
    naming the ceiling and the upgrade path.
-4. **Verdict** — findings posted **inline, in French**, one comment per
-   finding, severity-prefixed: 🔴 `blocking`, 🟠 `important`, 🟡 `nit`,
-   ⚪ `suggestion`, ✨ `praise`. Review body = 2-3 sentence verdict.
+6. **Verdict** — findings in French, one comment per finding, inline when
+   the diff has an anchor, otherwise in the review body. Prefix with severity:
+   🔴 `blocking`, 🟠 `important`, 🟡 `nit`, ⚪ `suggestion`, ✨ `praise`.
+   Give a 2–3 sentence verdict and a short context/impact record covering
+   ticket/Epic, documentation and downstream surfaces. For each, report
+   `vérifié` with evidence, `sans impact` with rationale, or `non vérifié`
+   with the reason and what would resolve it. Cite inspected tickets, pages,
+   paths or check output without exposing private content in a public review.
+   A required check that cannot be completed means an incomplete review:
+   comment and withhold approval; do not turn uncertainty into a finding.
+   Green CI does not prove a contextual or downstream check succeeded.
 
 ```bash
 gh pr review <N> --repo cloud-pi-native/console \
   --request-changes --body "…" # only on blocking/important findings
-gh pr review <N> --repo cloud-pi-native/console --approve --body "…" # otherwise
+gh pr review <N> --repo cloud-pi-native/console \
+  --approve --body "…" # checks complete and no blocking/important findings
+gh pr review <N> --repo cloud-pi-native/console \
+  --comment --body "…" # incomplete review without a confirmed blocker
 ```
 
 A `blocking`/`important` finding qualifies only when it is discrete,
-actionable, introduced by this change, and has a demonstrable call path —
-never pre-existing code or an intentional behavior change. Nothing
-qualifies → state `No findings.`; never invent one. Scan added lines for
+actionable, and demonstrates a delivery problem introduced by the change:
+show the failing call path, the unmet requirement assigned to this PR, or
+the affected documentation or downstream contract. A missing procedure
+necessary for safe deployment or a proven incompatibility can qualify;
+a pre-existing gap unrelated to this delivery, or an inaccessible source
+alone, cannot. A deliberate behavior change is not a defect by itself.
+Nothing qualifies and required checks are complete → state `No findings.`;
+never invent one. Scan added lines for
 hard-coded secrets, injection, `eval`/`exec`, unsafe deserialization, path
 traversal, XSS — any match is `blocking` regardless of call path. Cite
 evidence as the exact `- old` → `+ new` diff lines or command output in a
@@ -71,9 +107,10 @@ author amends.
 ## Reconcile
 
 1. **Ledger DoD** — criteria = the linked issue's `- [ ]` tasklist; verify
-   each against the diff/CI. Tick a box only with evidence posted first; an
-   unmet criterion is reported, never silently ticked. No linked issue →
-   link one or state "sans ledger".
+   each against the diff, CI and contextual evidence from the review. Tick a
+   box only with evidence posted first; report unmet criteria without ticking
+   them. No linked issue → report `sans ledger` and request clarification if
+   the missing link prevents a scope check.
 2. **Threads** — an unresolved inline thread is an unfinished review:
    pertinent → address it or add it to the issue ledger; irrelevant → reject
    with a stated rationale, then resolve. Resolution is the GraphQL mutation —
@@ -139,5 +176,8 @@ author amends.
    ```
 
 4. **Report only** — verdict: ledger N/N · approval state ·
-   threads resolved or pending with rationale · CI green/pending/failing.
-   Never merge from here.
+   threads resolved or pending with rationale · CI green/pending/failing ·
+   ticket/Epic, documentation and downstream impact checks with evidence or
+   reasons they remain unverified. Never merge from here.
+
+Review scenarios: [evals/evals.json](evals/evals.json).

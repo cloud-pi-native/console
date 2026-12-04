@@ -48,10 +48,16 @@ groupes de fan-out que la boucle routera ensemble. Couper le superflu :
 toute unité non requise pour atteindre le but sort du lot ; elle sera
 replanifiée quand elle deviendra réelle.
 
+Si les unités concourent à un résultat commun qui mérite son propre
+suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).
+Un milestone n’en exige pas. Distinguer le cadrage encore nécessaire des
+unités d’exécution dont la direction est validée.
+
 ### 3. Présenter la table et attendre
 
-Table : unité, dépend de, groupe de fan-out. Ouvrir les issues est un lot
-gated : aucune écriture avant approbation explicite de la table.
+Table : unité, dépend de, groupe de fan-out ; si une Épic est proposée,
+indiquer son périmètre et les unités à lui rattacher. Ouvrir les issues
+est un lot gated : aucune écriture avant approbation explicite de la table.
 
 ### 4. Remplir le milestone
 
@@ -75,7 +81,10 @@ Création par `cpn-issue` (template français, ledger d'acceptation
 command-décidable) puis champs par `cpn-triage`. Les dépendances sont
 posées sur les issues (relations), pas seulement dans la prose du plan. Le
 triage ne pose pas de milestone : chaque unité est assignée au milestone
-ici (ou à l'étape 4 quand l'issue existe déjà).
+ici (ou à l’étape 4 quand l’issue existe déjà). Si une Épic a été
+approuvée, la créer ou la réutiliser et vérifier les liens natifs des
+unités selon `cpn-issue`. Ne pas compter la méta-issue parmi les unités
+à mettre en `Ready`.
 
 ### 6. Boarder le lot
 
