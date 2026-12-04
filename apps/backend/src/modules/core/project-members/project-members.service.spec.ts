@@ -91,10 +91,11 @@ describe('projectMembersService', () => {
         create: { projectId, userId: newUserId, roleIds: [] },
         update: {},
       })
-      expect(appEvents.emitProjectMemberEvent).toHaveBeenCalledWith('projectMember.upsert', {
+      expect(appEvents.emitProjectMembersEvent).toHaveBeenCalledWith('projectMember.upsert', {
         projectId,
-        userId: newUserId,
+        userIds: [newUserId],
       }, { action: 'Add Project Member' })
+      expect(appEvents.emitProjectMemberEvent).not.toHaveBeenCalled()
       expect(result).toBeDefined()
     })
 
@@ -171,6 +172,10 @@ describe('projectMembersService', () => {
       const result = await service.add(projectId, body)
 
       expect(keycloak.getUserByEmail).toHaveBeenCalledWith(email)
+      expect(appEvents.emitProjectMembersEvent).toHaveBeenCalledWith('projectMember.upsert', {
+        projectId,
+        userIds: [keycloakUserId],
+      }, { action: 'Add Project Member' })
       expect(tx.user.upsert).toHaveBeenCalledWith({
         where: { id: keycloakUserId },
         create: {

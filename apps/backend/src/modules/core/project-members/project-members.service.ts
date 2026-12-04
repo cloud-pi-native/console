@@ -59,7 +59,7 @@ export class ProjectMembersService {
         const members = await listProjectMembersWithUser(tx, projectId)
         return { userId: userDb.id, members }
       })
-      await this.appEvents.emitProjectMemberEvent('projectMember.upsert', { projectId, userId: result.userId }, { action: 'Add Project Member' })
+      await this.appEvents.emitProjectMembersEvent('projectMember.upsert', { projectId, userIds: [result.userId] }, { action: 'Add Project Member' })
       span?.setAttribute('project.member.userId', result.userId)
       span?.setAttribute('project.members.count', result.members.length)
       this.logger.log(`projectMembers.addMember completed (projectId=${projectId}, userId=${result.userId}, memberCount=${result.members.length})`)
