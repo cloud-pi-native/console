@@ -14,8 +14,9 @@ suit, puis lis le diagnostic dans la référence nommée.
 
 ## Ordre par défaut
 
-1. Lint + type : `pnpm lint && pnpm -r typecheck` (racine du dépôt).
-2. Unit : `pnpm test` (Vitest, via Husky `pre-push` aussi).
+1. Lint + type : `pnpm lint && pnpm --filter @cpn-console/client type-check`
+   (racine du dépôt ; `pnpm lint:ts` ne lance pas le compilateur TS).
+2. Unit : `pnpm test` (Vitest).
 3. e2e : deux tours — Vitest `*.e2e-spec.ts` (backend, cf
    routine dédiée) et Playwright (UI, cf routine dédiée).
 4. Migration : cf routine dédiée plus bas.
