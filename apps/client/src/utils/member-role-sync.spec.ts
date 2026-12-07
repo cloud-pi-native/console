@@ -60,9 +60,32 @@ describe('createMemberRoleSync', () => {
     const sync = createMemberRoleSync(patch, () => {})
 
     const first = sync.toggle(true, 'user-1', 'role-a', [])
-    await Promise.resolve()
+    await expect(first).rejects.toThrow('boom')
+    const second = sync.toggle(true, 'user-1', 'role-b', [])
+    await expect(second).resolves.toBeUndefined()
+    expect(patch).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects every toggle covered by a failed batch and patches again on the next toggle', async () => {
+    const patchCalls: string[][] = []
+    const patch = vi.fn()
+      .mockImplementationOnce(async (input: { roles: string[] }) => {
+        patchCalls.push(input.roles)
+        throw new Error('boom')
+      })
+      .mockImplementation(async (input: { roles: string[] }) => {
+        patchCalls.push(input.roles)
+      })
+    const sync = createMemberRoleSync(patch, () => {})
+
+    const first = sync.toggle(true, 'user-1', 'role-a', [])
     const second = sync.toggle(true, 'user-1', 'role-b', [])
     await expect(first).rejects.toThrow('boom')
-    await expect(second).resolves.toBeUndefined()
+    await expect(second).rejects.toThrow('boom')
+    expect(patchCalls).toEqual([['role-a', 'role-b']])
+
+    const third = sync.toggle(true, 'user-1', 'role-c', [])
+    await expect(third).resolves.toBeUndefined()
+    expect(patchCalls).toEqual([['role-a', 'role-b'], ['role-c']])
   })
 })
