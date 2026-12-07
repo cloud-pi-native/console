@@ -17,7 +17,11 @@ export const useUserStore = defineStore('user', () => {
 
   // Roles whose OIDC group is missing from the current token groups: the
   // token only re-issues its claims at login/refresh, so the role takes
-  // effect only after a session refresh.
+  // effect only after a session refresh. Bounded to the roles already
+  // carried by `adminRoleIds` (persisted/managed roles): a role deduced
+  // from the token's own groups enters `adminRoleIds` only at renewal, so
+  // it cannot signal staleness before it — it takes effect at that same
+  // renewal by construction.
   const adminRolesOidcStale = computed(() => {
     const groups = getKeycloak().idTokenParsed?.groups ?? []
     return myAdminRoles.value.some(adminRole => adminRole.oidcGroup && !groups.includes(adminRole.oidcGroup))
