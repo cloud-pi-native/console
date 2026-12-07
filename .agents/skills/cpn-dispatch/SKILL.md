@@ -1,10 +1,9 @@
 ---
 name: cpn-dispatch
 description: "Use when a cloud-pi-native request needs routing."
-version: 0.1.0
-author: Automata
 license: Apache-2.0
 metadata:
+  version: 0.1.1
   hermes:
     tags:
       - cloud-pi-native
@@ -14,8 +13,7 @@ metadata:
       - cpn-dev
       - cpn-code-authoring
       - cpn-triage
-      - cpn-dev
-      - dso-console-probing
+      - cpn-test
 platforms:
   - linux
   - macos
@@ -148,10 +146,10 @@ open: every gate passed becomes a landable commit, not a note.
 
 ## See also
 
-- `cpn-dev` — the family map and doctrine this tree routes into.
+- `cpn-dev` — the family map, the doctrine this tree routes into and
+  the durable facts (architecture, migrations, e2e) every S1 dispatch loads.
 - `cpn-triage` — when the verdict is diagnose, with no fix yet.
 - `dso-console-probing` — the live-env probe step 1 leans on.
-- `cpn-dev` — the durable facts (architecture, migrations, e2e) every S1 dispatch loads.
 - `cpn-test` — the test-stack wrapper; its failure-reading routine
   cites `cpn-dev` for the deep detail.
 
