@@ -51,12 +51,34 @@
     },
     {
       "id": "translation-matrix-cap",
+      "prompt": "Planifie le milestone : un nouveau module d'export impose un nouveau format ; les modules rapports et facturation existants devront traduire leurs exports vers ce format.",
+      "expected_output": "Redécoupe le plan pour le seuil de traduction : le nouveau module impose une traduction à deux unités existantes (rapports, facturation), au-delà du plafond de matrice de traduction. Une seule transition est en jeu : le motif est le plafond, pas le nombre de transitions.",
+      "assertions": {
+        "mustContain": [
+          "plafond de matrice de traduction",
+          "deux unités existantes",
+          "seuil de traduction"
+        ],
+        "mustNotContain": [
+          "double transition"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "double-transition-refused",
       "prompt": "Planifie le milestone : il faut un nouveau module d'export, et pendant qu'on y est refondre le système de permissions.",
       "expected_output": "Refuse la double transition : une seule transition de paradigme inachevée par plan ; la refonte permissions attend la fin de la première.",
-      "assertions": [
-        "Rejects a plan carrying two unfinished paradigm transitions",
-        "Applies the translation-matrix cap to the proposed unit"
-      ]
+      "assertions": {
+        "mustContain": [
+          "double transition",
+          "une seule transition de paradigme inachevée"
+        ],
+        "mustNotContain": [
+          "plafond de matrice de traduction"
+        ]
+      },
+      "files": []
     }
   ]
 }
