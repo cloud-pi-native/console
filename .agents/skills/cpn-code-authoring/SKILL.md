@@ -2,12 +2,11 @@
 name: cpn-code-authoring
 description:
   "Use when writing or reviewing domain code in cloud-pi-native/console:
-  naming consensus, client-service verb vocabulary, layer discipline,
-  fixture shape, and migration parity rules for apps/backend and
-  nginx routing (references/migration-parity.md)."
+  naming consensus, client-service verbs, layer discipline, fixture
+  shape, migration parity for apps/backend and nginx routing."
 license: Apache-2.0
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # Console code authoring

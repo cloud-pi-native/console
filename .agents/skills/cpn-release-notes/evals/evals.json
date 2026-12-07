@@ -11,7 +11,8 @@
         "La réponse soumet à confirmation explicite la version Helm 2.4.41 et appVersion v9.27.0-rc.",
         "La réponse exclut #2802, encore prévu, de la note livrée.",
         "La réponse demande une décision explicite pour l’inclusion de #2803, livré sans milestone."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 2,
@@ -22,7 +23,8 @@
         "La réponse demande les informations de collecte requises avant toute écriture.",
         "La réponse identifie la phrase existante comme une correction éditoriale à préserver verbatim à son emplacement.",
         "La réponse requiert une prévisualisation et l’accord humain avant l’écriture."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 3,
@@ -34,7 +36,8 @@
         "La réponse classe #2804 comme hors plage, car sa MR est antérieure à v9.26.0.",
         "La réponse isole #2803 comme changement fonctionnel atteignable sans milestone.",
         "La réponse demande si #2803 doit être inclus dans la note publique."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 4,
@@ -46,7 +49,8 @@
         "La réponse classe séparément #2802, #2803 et #2804 avec leurs motifs respectifs.",
         "La réponse présente la RC comme un draft.",
         "La réponse demande la confirmation de la version Helm, la décision d’inclusion de #2803 et l’accord sur les deux diffs."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 5,
@@ -57,7 +61,8 @@
         "La description GitHub mise à jour correspond au contenu source sans frontmatter YAML.",
         "Seule la description de la Release correspondant exactement au tag candidat est modifiée.",
         "Le statut draft/prerelease de la Release est préservé et aucune publication ni webhook n’est déclenché."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 6,
@@ -72,7 +77,8 @@
         "Chaque changement public contient un lien vers sa page de documentation pertinente et une référence au ticket, y compris dans le rendu Mattermost.",
         "Aucune rubrique Actions requises vide ni formule aucune action nécessaire n’est affichée.",
         "La réponse reste une prévisualisation, demande validation et ne prétend pas avoir écrit ou publié."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 7,
@@ -86,7 +92,8 @@
         "Chaque avertissement précise après installation et avant le premier reprovisionnement, la création d’un déploiement par environnement et le report de la révision, du chemin et des fichiers de valeurs.",
         "Chaque avertissement explicite le risque d’écrasement de la configuration Argo CD et conserve le lien vers la procédure documentaire.",
         "La réponse exige la validation du contenu avant écriture et ne prétend pas avoir modifié la Release ni envoyé Mattermost."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 8,
@@ -100,7 +107,8 @@
         "Les écarts restent ouverts jusqu’à vérification du contenu corrigé ; leur signalement n’est pas présenté comme une résolution.",
         "L’action potentielle de migration #2920 reste explicitement à clarifier ; aucune procédure n’est inventée et aucune absence d’action n’est affirmée.",
         "La réponse demande une décision humaine explicite sur les écarts avant de valider la note, sans les masquer ni prétendre avoir corrigé ou publié quoi que ce soit."
-      ]
+      ],
+      "files": []
     }
   ]
 }
