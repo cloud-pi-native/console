@@ -99,8 +99,8 @@ screen, and the next `refresh()` silently reverted it.
 
 **Fix.** `ProjectBanner` keeps a local `descriptionDraft` and emits
 `saveDescription(value)`; the dashboard persists through
-`project.Commands.update({ description })` inside `useAsyncAction` and then
-refreshes.
+`projectStore.updateProject(current.id, { description })` inside
+`useAsyncAction` and then refreshes.
 
 **Verification.** `ProjectBanner.spec.ts` — cancelling leaves the entity
 unchanged; saving emits the draft and still leaves the entity unchanged (the

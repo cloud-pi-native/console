@@ -240,8 +240,8 @@ Use `useAsyncAction` (`src/composables/useAsyncAction.ts`):
 
 ```ts
 const save = useAsyncAction(async () => {
-  await project.value.Commands.update(payload)
-}, { onError: error => snackbar.error(error.message) })
+  await projectStore.updateProject(current.id, payload)
+}, { onError: error => snackbar.setMessage(error.message, 'error') })
 
 // template
 <DsfrButton :disabled="save.pending.value" @click="save.run" />
