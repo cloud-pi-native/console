@@ -18,7 +18,7 @@ import {
   AUDITOR_GROUP_PATH_PLUGIN_KEY,
   BASE_MAINTAINER_PROJECT_GROUP_PATH_SUFFIX,
   CONSOLE_ADMIN_GROUP_NAME,
-  CONSOLE_READONLY_GROUP_NAME,
+  CONSOLE_READER_GROUP_NAME,
   CONSOLE_SECURITY_GROUP_NAME,
   DEFAULT_ADMIN_GROUP_PATH,
   DEFAULT_AUDITOR_GROUP_PATH,
@@ -29,7 +29,7 @@ import {
   DEFAULT_PROJECT_SECURITY_GROUP_PATH_SUFFIX,
   DEFAULT_SECURITY_GROUP_PATH,
   PLATFORM_ADMIN_POLICY_NAME,
-  PLATFORM_READONLY_POLICY_NAME,
+  PLATFORM_READER_POLICY_NAME,
   PLATFORM_SECURITY_POLICY_NAME,
   PLUGIN_NAME,
   PROJECT_DEVELOPER_GROUP_PATH_SUFFIX_PLUGIN_KEY,
@@ -41,7 +41,7 @@ import {
 } from './vault.constants'
 import { generateProjectPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
 
-type ProjectScope = 'admin' | 'devops' | 'developer' | 'readonly' | 'security'
+type ProjectScope = 'admin' | 'devops' | 'developer' | 'reader' | 'security'
 
 @Injectable()
 export class VaultService {
@@ -229,7 +229,7 @@ export class VaultService {
       admin: generateProjectRoleGroupPaths(project, `${maintainer},${BASE_MAINTAINER_PROJECT_GROUP_PATH_SUFFIX}`),
       devops: generateProjectRoleGroupPaths(project, devops),
       developer: generateProjectRoleGroupPaths(project, developer),
-      readonly: generateProjectRoleGroupPaths(project, reporter),
+      reader: generateProjectRoleGroupPaths(project, reporter),
       security: generateProjectRoleGroupPaths(project, security),
     }
   }
@@ -305,7 +305,7 @@ export class VaultService {
     const span = trace.getActiveSpan()
     span?.setAttribute('zone.name', zoneName)
     span?.setAttribute('vault.kv.name', kvName)
-    const policyName = generateZoneTechReadOnlyPolicyName(zoneName)
+    const policyName = generateZoneTechReaderPolicyName(zoneName)
 
     await this.ensureMount(kvName)
     await this.client.ensureSysPoliciesAcl(policyName, {
@@ -320,7 +320,7 @@ export class VaultService {
     const span = trace.getActiveSpan()
     span?.setAttribute('zone.name', zoneName)
     span?.setAttribute('vault.kv.name', kvName)
-    const policyName = generateZoneTechReadOnlyPolicyName(zoneName)
+    const policyName = generateZoneTechReaderPolicyName(zoneName)
     const roleName = kvName
 
     await this.deleteMount(kvName)
@@ -344,10 +344,10 @@ export class VaultService {
     span?.setAttribute('project.slug', project.slug)
     span?.setAttribute('vault.kv.name', project.slug)
     const appPolicyName = generateAppAdminPolicyName(project)
-    const techPolicyName = generateTechReadOnlyPolicyName(project)
+    const techPolicyName = generateTechReaderPolicyName(project)
     const projectDevopsPolicyName = generateProjectPolicyName(project, 'devops')
     const projectDeveloperPolicyName = generateProjectPolicyName(project, 'developer')
-    const projectReadOnlyPolicyName = generateProjectPolicyName(project, 'readonly')
+    const projectReaderPolicyName = generateProjectPolicyName(project, 'reader')
     const projectSecurityPolicyName = generateProjectPolicyName(project, 'security')
     await this.ensureMount(project.slug)
 
@@ -361,21 +361,21 @@ export class VaultService {
     const projectAdminGroups = generateProjectRoleGroups(project, 'admin', projectRoleGroupPaths.admin)
     const projectDevopsGroups = generateProjectRoleGroups(project, 'devops', projectRoleGroupPaths.devops)
     const projectDeveloperGroups = generateProjectRoleGroups(project, 'developer', projectRoleGroupPaths.developer)
-    const projectReadOnlyGroups = generateProjectRoleGroups(project, 'readonly', projectRoleGroupPaths.readonly)
+    const projectReaderGroups = generateProjectRoleGroups(project, 'reader', projectRoleGroupPaths.reader)
     const projectSecurityGroups = generateProjectRoleGroups(project, 'security', projectRoleGroupPaths.security)
 
     await Promise.all([
       this.ensureAppAdminPolicy(appPolicyName, project.slug),
-      this.ensureTechReadOnlyPolicy(techPolicyName, project.slug),
+      this.ensureTechReaderPolicy(techPolicyName, project.slug),
       this.ensureProjectDevopsPolicy(projectDevopsPolicyName, project.slug),
       this.ensureProjectDeveloperPolicy(projectDeveloperPolicyName, project.slug),
-      this.ensureProjectReadOnlyPolicy(projectReadOnlyPolicyName, project.slug),
+      this.ensureProjectReaderPolicy(projectReaderPolicyName, project.slug),
       this.createProjectSecurityPolicy(projectSecurityPolicyName, project.slug),
       this.ensurePlatformAdminPolicy(PLATFORM_ADMIN_POLICY_NAME),
-      this.ensurePlatformReadOnlyPolicy(PLATFORM_READONLY_POLICY_NAME),
+      this.ensurePlatformReaderPolicy(PLATFORM_READER_POLICY_NAME),
       this.ensurePlatformSecurityPolicy(PLATFORM_SECURITY_POLICY_NAME),
       this.ensureIdentityGroup(CONSOLE_ADMIN_GROUP_NAME, [PLATFORM_ADMIN_POLICY_NAME], adminGroupPath),
-      this.ensureIdentityGroup(CONSOLE_READONLY_GROUP_NAME, [PLATFORM_READONLY_POLICY_NAME], auditorGroupPath),
+      this.ensureIdentityGroup(CONSOLE_READER_GROUP_NAME, [PLATFORM_READER_POLICY_NAME], auditorGroupPath),
       this.ensureIdentityGroup(CONSOLE_SECURITY_GROUP_NAME, [PLATFORM_SECURITY_POLICY_NAME], securityGroupPath),
       ...projectAdminGroups.map(({ name, groupPath }) =>
         this.ensureIdentityGroup(name, [appPolicyName], groupPath)),
@@ -383,8 +383,8 @@ export class VaultService {
         this.ensureIdentityGroup(name, [projectDevopsPolicyName], groupPath)),
       ...projectDeveloperGroups.map(({ name, groupPath }) =>
         this.ensureIdentityGroup(name, [projectDeveloperPolicyName], groupPath)),
-      ...projectReadOnlyGroups.map(({ name, groupPath }) =>
-        this.ensureIdentityGroup(name, [projectReadOnlyPolicyName], groupPath)),
+      ...projectReaderGroups.map(({ name, groupPath }) =>
+        this.ensureIdentityGroup(name, [projectReaderPolicyName], groupPath)),
       ...projectSecurityGroups.map(({ name, groupPath }) =>
         this.ensureIdentityGroup(name, [projectSecurityPolicyName], groupPath)),
       this.client.ensureAuthApproleRole(project.slug, generateApproleRoleBody([techPolicyName, appPolicyName])),
@@ -418,10 +418,10 @@ export class VaultService {
     span?.setAttribute('project.slug', project.slug)
     span?.setAttribute('vault.kv.name', project.slug)
     const appPolicyName = generateAppAdminPolicyName(project)
-    const techPolicyName = generateTechReadOnlyPolicyName(project)
+    const techPolicyName = generateTechReaderPolicyName(project)
     const projectDevopsPolicyName = generateProjectPolicyName(project, 'devops')
     const projectDeveloperPolicyName = generateProjectPolicyName(project, 'developer')
-    const projectReadOnlyPolicyName = generateProjectPolicyName(project, 'readonly')
+    const projectReaderPolicyName = generateProjectPolicyName(project, 'reader')
     const projectSecurityPolicyName = generateProjectPolicyName(project, 'security')
 
     const projectRoleGroupPaths = await this.getProjectRoleGroupPaths(project)
@@ -429,7 +429,7 @@ export class VaultService {
       ...generateProjectRoleGroups(project, 'admin', projectRoleGroupPaths.admin),
       ...generateProjectRoleGroups(project, 'devops', projectRoleGroupPaths.devops),
       ...generateProjectRoleGroups(project, 'developer', projectRoleGroupPaths.developer),
-      ...generateProjectRoleGroups(project, 'readonly', projectRoleGroupPaths.readonly),
+      ...generateProjectRoleGroups(project, 'reader', projectRoleGroupPaths.reader),
       ...generateProjectRoleGroups(project, 'security', projectRoleGroupPaths.security),
     ].map(({ name }) => name)
 
@@ -440,7 +440,7 @@ export class VaultService {
       this.client.deleteSysPoliciesAcl(techPolicyName),
       this.client.deleteSysPoliciesAcl(projectDevopsPolicyName),
       this.client.deleteSysPoliciesAcl(projectDeveloperPolicyName),
-      this.client.deleteSysPoliciesAcl(projectReadOnlyPolicyName),
+      this.client.deleteSysPoliciesAcl(projectReaderPolicyName),
       this.client.deleteSysPoliciesAcl(projectSecurityPolicyName),
       this.client.deleteAuthApproleRole(project.slug),
       ...projectRoleGroupNames.map(groupName => this.client.deleteIdentityGroupName(groupName)),
@@ -522,7 +522,7 @@ export class VaultService {
     })
   }
 
-  async ensureProjectReadOnlyPolicy(name: string, projectSlug: string): Promise<void> {
+  async ensureProjectReaderPolicy(name: string, projectSlug: string): Promise<void> {
     await this.client.ensureSysPoliciesAcl(name, {
       policy: `path "${projectSlug}/data/*" { capabilities = ["list"] }`,
     })
@@ -543,7 +543,7 @@ export class VaultService {
     })
   }
 
-  async ensurePlatformReadOnlyPolicy(name: string): Promise<void> {
+  async ensurePlatformReaderPolicy(name: string): Promise<void> {
     await this.client.ensureSysPoliciesAcl(name, {
       policy: [
         `path "sys/health" { capabilities = ["read"] }`,
@@ -568,7 +568,7 @@ export class VaultService {
     })
   }
 
-  async ensureTechReadOnlyPolicy(name: string, projectSlug: string): Promise<void> {
+  async ensureTechReaderPolicy(name: string, projectSlug: string): Promise<void> {
     const robotSecretPath = generateProjectPath(this.baseConfig.projectsRootDir, `${projectSlug}/REGISTRY/ro-robot`)
     await this.client.ensureSysPoliciesAcl(name, {
       policy: `path "${this.vaultConfig.kvName}/data/${robotSecretPath}" { capabilities = ["read"] }`,
@@ -625,7 +625,7 @@ export class VaultService {
   }
 }
 
-function generateTechReadOnlyPolicyName(project: ProjectWithDetails) {
+function generateTechReaderPolicyName(project: ProjectWithDetails) {
   return `tech--${project.slug}--ro`
 }
 
@@ -678,7 +678,7 @@ function generateZoneName(name: string) {
   return `zone-${name}`
 }
 
-function generateZoneTechReadOnlyPolicyName(zoneName: string) {
+function generateZoneTechReaderPolicyName(zoneName: string) {
   return `tech--${generateZoneName(zoneName)}--ro`
 }
 
