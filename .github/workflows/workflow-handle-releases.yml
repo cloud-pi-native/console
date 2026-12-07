@@ -52,6 +52,7 @@ jobs:
       PATCH_TAG: ${{ needs.release.outputs.patch-tag }}
       BUILD_AMD64: ${{ needs.expose-vars.outputs.BUILD_AMD64 == 'true' }}
       BUILD_ARM64: false
+      SOURCE_REF: refs/tags/${{ needs.release.outputs.tag-name }}
       USE_QEMU: ${{ needs.expose-vars.outputs.USE_QEMU == 'true' }}
     secrets:
       ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
@@ -72,15 +73,54 @@ jobs:
       PATCH_TAG: ${{ needs.release.outputs.patch-tag }}
       BUILD_AMD64: false
       BUILD_ARM64: ${{ needs.expose-vars.outputs.BUILD_ARM64 == 'true' }}
+      SOURCE_REF: refs/tags/${{ needs.release.outputs.tag-name }}
       USE_QEMU: ${{ needs.expose-vars.outputs.USE_QEMU == 'true' }}
     secrets:
       ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
+
+  release-notes:
+    runs-on: ubuntu-latest
+    if: ${{ needs.release.outputs.tag-name != '' }}
+    needs: [release]
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the published tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag-name }}
+          persist-credentials: false
+      - name: Render the tagged note
+        env:
+          RELEASE_TAG: ${{ needs.release.outputs.tag-name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/console-release-notes"
+          bash ci/scripts/release-notes.sh render "$RELEASE_TAG" > "$RUNNER_TEMP/console-release-notes/github.md"
+          {
+            printf '@here Nouvelle version de la Console (%s) ! :star_struck:\n\n' "$RELEASE_TAG"
+            cat "$RUNNER_TEMP/console-release-notes/github.md"
+          } > "$RUNNER_TEMP/console-release-notes/mattermost.md"
+      - name: Copy the public note to the existing GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag-name }}
+        run: |
+          release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url)
+          jq -e --arg tag "$RELEASE_TAG" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG" \
+            '.tagName == $tag and .url == $url' <<< "$release" > /dev/null
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --notes-file "$RUNNER_TEMP/console-release-notes/github.md"
+      - name: Save the Mattermost copy-paste text without sending it
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: console-mattermost-${{ needs.release.outputs.tag-name }}
+          path: ${{ runner.temp }}/console-release-notes/mattermost.md
+          if-no-files-found: error
 
   update-chart:
     runs-on: ubuntu-latest
     if: ${{ needs.release.outputs.tag-name != '' }}
     needs:
-      - expose-vars
       - release
       - build-amd64
     steps:
@@ -96,5 +136,6 @@ jobs:
       - name: Trigger helm-charts update
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag-name }}
         run: |
-          gh workflow --repo cloud-pi-native/helm-charts run update-chart.yaml -f APP_VERSION=${{ needs.release.outputs.tag-name }} -f CHART_NAME=dso-console
+          gh workflow --repo cloud-pi-native/helm-charts run update-chart.yaml -f APP_VERSION="$RELEASE_TAG" -f CHART_NAME=dso-console
