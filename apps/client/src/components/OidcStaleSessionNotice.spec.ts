@@ -7,7 +7,7 @@ import { useUserStore } from '../stores/user.js'
 import OidcStaleSessionNotice from './OidcStaleSessionNotice.vue'
 
 const authMock = vi.spyOn(apiClient.Users, 'auth')
-authMock.mockResolvedValue(Promise.resolve({ status: 200, body: {} }))
+authMock.mockResolvedValue(Promise.resolve({ status: 200, body: { adminRoleIds: ['role-1', 'role-2'] } }))
 
 vi.mock('keycloak-js', () => {
   const Keycloak = vi.fn()
@@ -19,7 +19,9 @@ vi.mock('keycloak-js', () => {
     family_name: 'MICHEL',
     groups: ['/admin'],
   }
-  Keycloak.prototype.updateToken = vi.fn()
+  Keycloak.prototype.updateToken = vi.fn(async function (this: any) {
+    this.idTokenParsed.groups = ['/admin', '/just-provisioned']
+  })
   Keycloak.prototype.login = vi.fn()
   Keycloak.prototype.logout = vi.fn()
   return { default: Keycloak }
@@ -78,5 +80,9 @@ describe('oidcStaleSessionNotice', () => {
     const Keycloak = (keycloakModule as any).default
     const keycloak = new Keycloak()
     expect(keycloak.updateToken).toHaveBeenCalledWith(-1)
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="oidc-stale-notice"]')).toBeNull()
+    })
   })
 })
