@@ -17,6 +17,17 @@ afterEach(() => {
   containers.length = 0
 })
 
+const sampleLog = {
+  id: 'log-1',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  userId: 'user-1',
+  data: {
+    messageResume: 'résumé du log',
+    failed: ['step-a'],
+    totalExecutionTime: 42,
+  },
+}
+
 function mountLogsViewer(props: Record<string, unknown> = {}) {
   const container = document.createElement('div')
   document.body.append(container)
@@ -25,7 +36,7 @@ function mountLogsViewer(props: Record<string, unknown> = {}) {
       totalLength: 1,
       isUpdating: false,
       page: 0,
-      logs: [],
+      logs: [sampleLog],
       ...props,
     }),
   })
@@ -35,47 +46,41 @@ function mountLogsViewer(props: Record<string, unknown> = {}) {
   return container
 }
 
-function findLogsViewerInstance(vnode: any): any {
-  if (!vnode) return null
-  if (vnode.component?.type === LogsViewer) return vnode.component
-  return findLogsViewerInstance(vnode.component?.subTree) ?? findLogsViewerInstance(vnode.children)
-}
-
-function instance(container: HTMLElement) {
-  return findLogsViewerInstance((container as any)._vnode)
-}
-
-async function toggle(container: HTMLElement, title: string) {
-  const button = [...container.querySelectorAll('button')].find(b => b.title === title)
-  expect(button, `button titled "${title}"`).toBeTruthy()
+async function clickToggle(container: HTMLElement, testId: string) {
+  const button = container.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+  expect(button, `toggle [data-testid="${testId}"]`).toBeTruthy()
   button!.click()
   await nextTick()
 }
 
 describe('logs viewer hide toggles', () => {
-  // ponytail: DsfrButton swallows DOM clicks in jsdom, so toggles are asserted
-  // through the instance state the template binds to, not the rendered DOM
-  it('toggles local hide state when the parent binds nothing (uncontrolled)', async () => {
+  it('shows the resume text instead of the JSON viewer when uncontrolled hideLogs flips', async () => {
     const container = mountLogsViewer()
-    const inst = instance(container)
-    expect(inst.setupState.hideLogs).toBe(false)
-    await toggle(container, 'Masquer les logs')
-    expect(inst.setupState.hideLogs).toBe(true)
+    // full log rendered as JSON viewer (collapsed) — not the masked <pre>
+    expect(container.querySelector('[data-testid="log-1-json"]')?.tagName).toBe('DIV')
+    await clickToggle(container, 'showLogsBtn')
+    expect(container.querySelector('[data-testid="showLogsBtn"]')?.getAttribute('title')).toBe('Afficher les logs')
+    const masked = container.querySelector('[data-testid="log-1-json"]')
+    expect(masked?.tagName).toBe('PRE')
+    expect(masked?.textContent?.trim()).toBe('résumé du log')
+    await clickToggle(container, 'showLogsBtn')
+    expect(container.querySelector('[data-testid="log-1-json"]')?.tagName).toBe('DIV')
   })
 
-  it('toggles local hide-details state when the parent binds nothing', async () => {
+  it('flips the details toggle label when uncontrolled hideLogDetails flips', async () => {
     const container = mountLogsViewer()
-    const inst = instance(container)
-    expect(inst.setupState.hideLogDetails).toBe(false)
-    await toggle(container, 'Masquer les clés non essentielles des logs')
-    expect(inst.setupState.hideLogDetails).toBe(true)
+    expect(container.querySelector('[data-testid="logsDetailsBtn"]')?.getAttribute('title')).toBe('Masquer les clés non essentielles des logs')
+    await clickToggle(container, 'logsDetailsBtn')
+    expect(container.querySelector('[data-testid="logsDetailsBtn"]')?.getAttribute('title')).toBe('Afficher les logs en entier')
+    expect(container.querySelector('[data-testid="log-1-json"]')?.tagName).toBe('DIV')
   })
 
   it('honours mode=hide as the uncontrolled seed', () => {
     const container = mountLogsViewer({ mode: 'hide' })
-    const inst = instance(container)
-    expect(inst.setupState.hideLogs).toBe(true)
+    const masked = container.querySelector('[data-testid="log-1-json"]')
+    expect(masked?.tagName).toBe('PRE')
+    expect(masked?.textContent?.trim()).toBe('résumé du log')
     // mode=hide renders no toggles — the view starts masked
-    expect([...container.querySelectorAll('button')].some(b => b.title === 'Masquer les logs')).toBe(false)
+    expect(container.querySelector('[data-testid="showLogsBtn"]')).toBeNull()
   })
 })
