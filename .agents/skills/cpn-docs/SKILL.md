@@ -25,7 +25,7 @@ metadata:
   registration anywhere. Plain git (jj is NOT initialized here;
   `jj git fetch` only offers to init), default branch `main`, origin
   `git@github.com:cloud-pi-native/documentation-interne-socle.git`
-  (SSH lane — pushes land as `shikanime`). ADRs sit in
+  (SSH lane — pushes land as the contributor's configured SSH identity). ADRs sit in
   `architectural-decision-record/` as `NNN-slug.md` (zero-padded; next
   number = highest existing + 1) beside `template.md` (Nygard: Date /
   Status / Context / Decision / Consequences / Supporting information).
@@ -152,12 +152,14 @@ refuses, do not retry flags.
 
 Observed channel matrix (2026-10, PR #126 merged with zero reviews):
 
-- `yorha-operator`: repo completely invisible (REST + GraphQL 404, not
-  an org member). Never route this repo's gh calls through it.
-- `shikanime`: REST `repos/<r>` works, `permissions.maintain=true`;
-  `gh pr create`/`view`/`ready` also work — try the `gh pr` form once,
-  fall back to REST on `Could not resolve to a Repository` (open
-  `gh api repos/.../pulls --method POST`, merge `PUT /pulls/<N>/merge
+- Identity visibility differs per account: probe before routing any
+  call — `gh api user` for the active login, then `GET
+  repos/<r>`; an identity without membership sees the repo as
+  invisible (REST + GraphQL 404). Route this repo's gh calls through
+  the identity that can see the repo and holds write rights.
+- An identity with maintain rights can `gh pr create`/`view`/`ready`;
+  if a call answers `Could not resolve to a Repository`, fall back to REST
+  (open `gh api repos/.../pulls --method POST`, merge `PUT /pulls/<N>/merge
   --method PUT -f merge_method=squash -f sha=<head>`).
 - jj clone's `origin` may be HTTPS without creds: `git remote set-url
   origin git@github.com:...` once.
@@ -191,10 +193,11 @@ Observed channel matrix (2026-10, PR #126 merged with zero reviews):
   le nouveau comportement ?` / `Cette PR introduit-elle un breaking
   change ?` / `Autres informations`). No repo PR template (`.github/`
   absent); sibling PRs carry no labels.
-- PR author: sibling PRs are authored by `shikanime` (the SSH push
-  lane); `gh pr create` runs as gh's ACTIVE account — pass the token
-  without switching: `GH_TOKEN=$(gh auth token --user shikanime) gh pr
-  create ...`. A TEAM review request at a write-not-admin token is
+- PR author: PRs are authored by the contributor's own account;
+  `gh pr create` runs as gh's ACTIVE account — verify `gh api user`
+  shows the expected login before creating, never pin another
+  account's token in the command. A TEAM review request at a
+  write-not-admin token is
   accepted-then-ignored (read-back lists empty `teams`): keep the
   request on the team `cloud-pi-native/socle` only and flag the empty
   read-back when it happens. An approval by another authorized person
@@ -203,11 +206,10 @@ Observed channel matrix (2026-10, PR #126 merged with zero reviews):
   UNKNOWN for a few seconds after create, and can stay unknown across
   polls after pushing a NEW commit (async recompute) — `git ls-remote
   origin refs/heads/<branch>` is truth; re-push nothing while the ref
-  agrees. Draft→ready: REST `POST /pulls/<N>/ready` 404s for the
-  shikanime token — use
-  `GH_TOKEN=$(gh auth token --user shikanime) gh pr ready <N> --repo
-  cloud-pi-native/documentation-interne-socle` (GraphQL), confirm
-  `draft=false` on a read-back.
+  agrees. Draft→ready: REST `POST /pulls/<N>/ready` can 404 for tokens
+  without the needed scope — use `gh pr ready <N> --repo
+  cloud-pi-native/documentation-interne-socle` (GraphQL) as the active
+  account, confirm `draft=false` on a read-back.
 - Raw curl JSON writes (title, body, merge): `--data-binary @file.json`
   + `Content-Type: application/json`, never `-f`/`-F` (multipart → 400
   on every attempt). Inline-built payloads (heredoc in the same chained
