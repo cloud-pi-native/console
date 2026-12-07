@@ -26,7 +26,7 @@ metadata:
   besoin d'aucun enregistrement. Git simple (jj n'est PAS initialisé ici ;
   `jj git fetch` ne propose qu'init), branche par défaut `main`, origin
   `git@github.com:cloud-pi-native/documentation-interne-socle.git`
-  (voie SSH — les push arrivent comme `shikanime`). Les ADR vivent dans
+  (voie SSH — les push arrivent comme l'identité SSH configurée du contributeur). Les ADR vivent dans
   `architectural-decision-record/` en `NNN-slug.md` (numéro zéro-padé ;
   suivant = plus haut existant + 1) à côté de `template.md` (Nygard : Date /
   Status / Context / Decision / Consequences / Supporting information).
@@ -159,15 +159,16 @@ flags.
 
 Matrice de canaux observée (2026-10, PR #126 fusionnée avec zéro revue) :
 
-- `yorha-operator` : dépôt complètement invisible (REST + GraphQL 404, pas
-  membre de l'org). Ne jamais router les appels gh de ce dépôt à travers
-  lui.
-- `shikanime` : REST `repos/<r>` fonctionne, `permissions.maintain=true` ;
-  `gh pr create`/`view`/`ready` fonctionnent aussi — essayer la forme
-  `gh pr` une fois, replier sur REST sur `Could not resolve to a
-  Repository` (ouvrir `gh api repos/.../pulls --method POST`, fusion
-  `PUT /pulls/<N>/merge --method PUT -f merge_method=squash -f
-  sha=<head>`).
+- La visibilité du dépôt diffère selon l'identité : sonder avant de
+  router un appel — `gh api user` pour le login actif, puis `GET
+  repos/<r>` ; une identité sans appartenance voit le dépôt invisible
+  (REST + GraphQL 404). Router les appels gh de ce dépôt à travers
+  l'identité qui voit le dépôt et détient les droits d'écriture.
+- Une identité avec `permissions.maintain=true` peut
+  `gh pr create`/`view`/`ready` ; sur `Could not resolve to a
+  Repository`, replier sur REST (ouvrir `gh api repos/.../pulls --method
+  POST`, fusion `PUT /pulls/<N>/merge --method PUT -f
+  merge_method=squash -f sha=<head>`).
 - L'`origin` d'un clone jj peut être HTTPS sans identifiants :
   `git remote set-url origin git@github.com:...` une fois.
 - Jamais `export GH_TOKEN=<dump keychain>` dans une session persistante —
@@ -203,10 +204,10 @@ Matrice de canaux observée (2026-10, PR #126 fusionnée avec zéro revue) :
   nouveau comportement ?` / `Cette PR introduit-elle un breaking change ?`
   / `Autres informations`). Pas de template de PR de dépôt (`.github/`
   absent) ; les PR voisines ne portent pas de labels.
-- Auteur de PR : les PR voisines sont authored par `shikanime` (la voie de
-  push SSH) ; `gh pr create` tourne comme le compte ACTIF de gh — passer le
-  token sans switcher : `GH_TOKEN=$(gh auth token --user shikanime) gh pr
-  create ...`. Une demande de revue d'ÉQUIPE à un token write-not-admin est
+- Auteur de PR : les PR sont authored par le compte propre du
+  contributeur ; `gh pr create` tourne comme le compte ACTIF de gh —
+  vérifier `gh api user` avant de créer, ne jamais épingler le token
+  d'un autre compte dans la commande. Une demande de revue d'ÉQUIPE à un token write-not-admin est
   acceptée-puis-ignorée (la relecture liste `teams` vide) : garder la
   demande de revue ciblée sur la seule équipe `cloud-pi-native/socle` et
   signaler si elle ne peut pas aboutir — ne jamais substituer un compte
@@ -216,11 +217,10 @@ Matrice de canaux observée (2026-10, PR #126 fusionnée avec zéro revue) :
   UNKNOWN quelques secondes après création, et peut rester unknown à travers
   des polls après un NOUVEAU commit (recompute asynchrone) — `git ls-remote
   origin refs/heads/<branch>` fait foi ; ne rien re-pousser tant que la ref
-  concorde. Brouillon→ready : REST `POST /pulls/<N>/ready` 404 pour le
-  token shikanime — utiliser
-  `GH_TOKEN=$(gh auth token --user shikanime) gh pr ready <N> --repo
-  cloud-pi-native/documentation-interne-socle` (GraphQL), confirmer
-  `draft=false` en relecture.
+  concorde. Brouillon→ready : REST `POST /pulls/<N>/ready` peut 404
+  pour un token sans le scope requis — utiliser `gh pr ready <N>
+  --repo cloud-pi-native/documentation-interne-socle` (GraphQL) comme
+  compte actif, confirmer `draft=false` en relecture.
 - Écritures JSON curl brutes (titre, corps, merge) :
   `--data-binary @file.json` + `Content-Type: application/json`, jamais
   `-f`/`-F` (multipart → 400 à chaque tentative). Les payloads construits
