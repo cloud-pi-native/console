@@ -9,7 +9,10 @@ metadata:
 # Console release notes
 
 Produce a French, user-facing note from verifiable evidence. The milestone
-states the intended scope; the candidate-tag Git range proves delivery.
+states the intended scope; the candidate Git range proves delivery. For the
+regular RC/stable cycle from 10.0.0, follow the [Console release procedure](../../../RELEASE.md):
+prepare before the tag and verify the frozen result after it. Do not republish
+older tags to apply this process retroactively.
 
 Safety invariants: write nothing until the user approves the complete preview.
 A candidate tag containing `-rc` always has `status: draft`; only a stable tag
@@ -17,9 +20,9 @@ may use `status: published`. Never publish the Release or Mattermost message.
 The Mattermost file is only a copy-paste artifact and never changes release
 status. If any required approval is missing, do not generate files or propose
 publication commands; ask for the missing decision and stop. In particular,
-never set `published` for an `-rc` tag, even under deadline pressure. If the
-exact candidate-tag Release is missing, do not substitute or edit another
-Release; report the blocker and stop that mutation. For each unmilestoned
+never set `published` for an `-rc` tag, even under deadline pressure. After the
+tag, if its GitHub Release is missing, do not substitute or edit another
+Release; report the blocker. For each unmilestoned
 functional change, ask a direct yes/no inclusion question and wait for its
 answer before adding it to the note or Mattermost file.
 
@@ -28,7 +31,7 @@ answer before adding it to the note or Mattermost file.
 Accept a single request containing any known values and decisions. Do not ask
 again for information the user explicitly supplied or confirmed. Verify every
 supplied value against repository evidence; user input is not proof that a tag,
-milestone, Release, or Helm diff exists. Ask one focused question only for the
+milestone or Release exists. Ask one focused question only for the
 first missing or contradictory required value, preserving this order when
 several are missing: stable target (`X.Y.Z`), candidate tag
 (`vX.Y.Z-rc*` or `vX.Y.Z`), exact milestone titled `X.Y.Z`.
@@ -39,32 +42,21 @@ A complete request may use this compact form:
 Version stable: 9.28.0
 Tag candidat: v9.28.0-rc
 Milestone exact « 9.28.0 » : confirmé
-Chart: version 2.4.48 approuvée si le diff confirme appVersion=v9.28.0-rc
 Changements fonctionnels hors milestone: exclure (ou décisions explicites par ticket)
 Publication/envoi: aucun
 ```
 
-Run `git fetch --tags origin`; the preceding stable tag starts the range. A
-missing tag or milestone is a blocker: do not guess. Locate the existing
-GitHub Release for the candidate tag; a missing or mismatched release blocks
-updating its description.
+Fetch tags. Before the tag, use the preceding stable tag and the exact head
+of the Release Please MR targeting `releases`. Read the future tag from that
+MR and verify it against the release manifests; do not require a GitHub
+Release or a Git tag yet. A missing preceding stable tag, milestone, candidate
+MR or readable candidate head blocks preparation. After the tag, read both
+documents from the exact tag and verify the corresponding GitHub Release.
+If the release is missing or mismatched, report it and do not substitute another.
 
-Locate the generated `dso-console` Helm MR for the candidate tag. If multiple
-MRs match, ask for its URL. Read its chart diff: `appVersion` must equal the
-candidate tag. For an RC, `appVersion` stays equal to the RC candidate tag;
-the stable target identifies the release line and must not replace that tag in
-`appVersion`. The chart `version` must share the target base version. If the user supplied a
-chart version approval conditional on that diff and the verified diff matches,
-accept it without asking again. Do not ask the user to reconfirm a condition
-that the provided evidence explicitly shows is met. If no required decision
-remains, state that clearly rather than inventing a confirmation request. For
-example, when the approved chart value matches the verified MR diff, say it is
-confirmed and proceed to the preview. Otherwise propose the verified chart
-`version` and require explicit confirmation. Never silently replace a supplied
-or approved version when the diff disagrees; stop and ask how to resolve the
-contradiction.
-An RC uses its own Helm MR; replace these values only after the stable Helm MR
-exists.
+Do not request or record Helm chart versions or merge request evidence in the
+note or audit. Chart publication is a separate step after the Console tag.
+Functional upgrade instructions remain in the note when verified and relevant.
 
 ## Reconcile before drafting
 
@@ -139,26 +131,26 @@ from missing evidence.
 Read `CHANGELOGS/<stable>.md` when it exists. Quote its editorial prose in a
 `Corrections éditoriales préservées` preview and keep it verbatim at its
 existing location; it must not appear as a removed diff line. Present the
-source and audit diffs, the Mattermost rendering and its proposed temporary
-file `/tmp/dso-console-<stable>.mattermost.md`, plus the proposed GitHub Release
-description. Ask confirmation of the Helm version, exceptional inclusions,
+source and audit diffs, the Mattermost copy-paste preview and the proposed
+GitHub Release description. Ask confirmation of exceptional inclusions,
 documentation correction decisions and all proposed content before writing.
 This is a hard gate: urgency or a request to skip questions never authorizes
 writes or external changes without that
 confirmation. Until confirmed, provide previews only.
 
-After explicit validation, update `CHANGELOGS/<stable>.md` and
-`CHANGELOGS/<stable>.anomalies.md`; write the Mattermost rendering to
-`/tmp/dso-console-<stable>.mattermost.md`, outside the repository, and report
-that exact path for copy-paste. Never store the Mattermost rendering under
-`CHANGELOGS/` or another repository path. Use `draft` for an RC and
-`published` for the stable tag. Never publish the Release or post the
-Mattermost message; provide the file for manual copy-paste only. Update the
-description of the existing GitHub Release for the candidate tag with the
-approved source content, excluding its YAML frontmatter. Verify the release URL and tag first;
-change only its description, preserving its draft/prerelease state. Do not
-publish the release, send a webhook, modify other GitHub content, or overwrite
-editorial text without explicit approval.
+After explicit validation, add `CHANGELOGS/<stable>.md` and
+`CHANGELOGS/<stable>.anomalies.md` to the Release Please MR so both become part
+of the tag. Record the candidate tree fingerprint and the audit checksum in
+the note. Use `draft`
+for an RC and `published` for the stable note. If any evidence changes before
+the merge, recompute it and request approval again; do not reuse an old preview.
+
+After the tag, verify the description and copy-paste artifact produced by the
+release workflow from the tagged note. For a local preview, run
+`bash ci/scripts/release-notes.sh render <tag>` to print the public body from
+the exact tag. Never edit the tagged material,
+publish the Release or send the Mattermost message; the public renderings omit
+frontmatter and audit, and the workflow changes only the GitHub description.
 
 ## Pitfalls
 

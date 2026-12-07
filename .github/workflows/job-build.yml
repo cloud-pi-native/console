@@ -25,6 +25,10 @@ on:
       TAG:
         required: true
         type: string
+      SOURCE_REF:
+        description: Optional immutable release source ref; otherwise use the triggering ref
+        required: false
+        type: string
       MAJOR_TAG:
         required: false
         type: string
@@ -89,6 +93,8 @@ jobs:
     steps:
       - name: Checks-out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.SOURCE_REF }}
 
       - name: Generate matrix
         id: build-matrix
@@ -128,6 +134,8 @@ jobs:
     steps:
       - name: Checks-out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.SOURCE_REF }}
 
       - name: Get short SHA
         id: short-sha
