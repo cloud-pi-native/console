@@ -1,4 +1,5 @@
 {
+  "skill_name": "cpn-docs",
   "evals": [
     {
       "id": "adr-authoring",
@@ -8,7 +9,8 @@
         "Creates a content branch before forking",
         "Uses the Nygard ADR shape in French",
         "Applies the documentation-interne-socle identity and API-visibility rules"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "fiche-audit",
@@ -17,7 +19,8 @@
       "assertions": [
         "Audits fiche claims against implementation code paths",
         "Reports divergences with concrete file references"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "wrong-repo-guard",
@@ -26,7 +29,8 @@
       "assertions": [
         "Refuses authoring fiches in the console repo",
         "Redirects to the documentation repos workflow"
-      ]
+      ],
+      "files": []
     }
   ]
 }
