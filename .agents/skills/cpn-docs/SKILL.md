@@ -195,9 +195,10 @@ Observed channel matrix (2026-10, PR #126 merged with zero reviews):
   lane); `gh pr create` runs as gh's ACTIVE account — pass the token
   without switching: `GH_TOKEN=$(gh auth token --user shikanime) gh pr
   create ...`. A TEAM review request at a write-not-admin token is
-  accepted-then-ignored (read-back lists empty `teams`): request a
-  human instead (a team-`socle` member) and prove `requested_reviewers`
-  lists the login under `.users[].login`.
+  accepted-then-ignored (read-back lists empty `teams`): keep the
+  request on the team `cloud-pi-native/socle` only and flag the empty
+  read-back when it happens. An approval by another authorized person
+  needs no named request — the reviewer is whoever the team delegates.
 - Post-create: expect `MERGEABLE`/`CLEAN`; `mergeStateStatus` reads
   UNKNOWN for a few seconds after create, and can stay unknown across
   polls after pushing a NEW commit (async recompute) — `git ls-remote
