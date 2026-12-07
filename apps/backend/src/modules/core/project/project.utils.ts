@@ -157,6 +157,13 @@ export function generateProjectWhereInput(opts: {
   })
   if (statusWhere) whereAnd.push({ status: statusWhere })
 
+  // Archived projects carry a `<timestamp>_archived` slug suffix (see
+  // archive()). Rows archived by older versions may carry the suffix
+  // without status='archived' and leak through the status filter alone.
+  if (statusNotIn?.split(',').includes('archived')) {
+    whereAnd.push({ NOT: { slug: { endsWith: '_archived' } } })
+  }
+
   if (rest.lastSuccessProvisionningVersion) {
     if (rest.lastSuccessProvisionningVersion === 'outdated') {
       whereAnd.push({ lastSuccessProvisionningVersion: { not: opts.appVersion } })
