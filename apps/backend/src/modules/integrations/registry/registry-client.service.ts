@@ -39,7 +39,7 @@ export interface HarborRobot {
   id?: number
   name?: string
   duration?: number
-  disabled?: boolean
+  disable?: boolean
 }
 
 export interface HarborRobotCreated {

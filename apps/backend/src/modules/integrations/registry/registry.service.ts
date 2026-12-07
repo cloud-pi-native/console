@@ -150,7 +150,7 @@ export class RegistryService {
       if (existing?.id && existing.duration !== targetDuration) {
         await this.client.updateRobot(
           existing.id,
-          generateRobotPermissions(project, generateRobotFullName(project, robotName), access, targetDuration, existing.disabled ?? false),
+          generateRobotPermissions(project, generateRobotFullName(project, robotName), access, targetDuration, existing.disable ?? false),
         )
       }
       span?.setAttribute('vault.secret.reused', true)

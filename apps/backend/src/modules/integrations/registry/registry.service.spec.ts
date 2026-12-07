@@ -379,7 +379,7 @@ describe('registryService', () => {
     it('preserves the disabled state when converging a drifted robot duration', async () => {
       const project = makeProjectWithDetails()
       client.getProjectRobots.mockImplementation(async function* () {
-        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 30, disabled: true }
+        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 30, disable: true }
       })
       datastore.getProject.mockResolvedValue(project)
 
