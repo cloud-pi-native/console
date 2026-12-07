@@ -40,7 +40,7 @@ git push -u origin <branch>
 
 ## Après l'atterrissage
 
-From the original repo root:
+Depuis la racine du dépôt d'origine :
 
 ```bash
 git worktree remove ../console.<topic>

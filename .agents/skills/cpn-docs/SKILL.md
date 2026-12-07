@@ -12,7 +12,7 @@ metadata:
 
 - `cloud-pi-native/documentation` — site VitePress, prose en français,
   markdown + `docs/.vitepress/sidebar.json` (JSON simple, indent 4).
-  Checkout : `~/Source/Repos/github.com/cloud-pi-native/documentation`.
+  Checkout : sibling du checkout console (`../documentation`).
   Toute nouvelle page DOIT être enregistrée dans `sidebar.json` sous sa
   section, sinon elle est inatteignable ; valider avec
   `node -e "JSON.parse(...)"` après édition. Ignorer
