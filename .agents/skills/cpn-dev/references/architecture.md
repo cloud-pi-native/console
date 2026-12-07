@@ -74,7 +74,7 @@ Pitfalls:
   fix rewrites robot emails to a per-project fake on every reconcile, so
   email is the unique deterministic key).
 - Chart fixes go to helm-charts: no push right on
-  cloud-pi-native/helm-charts → fork `yorha-operator/helm-charts`; first
+  cloud-pi-native/helm-charts → fork it under your own GitHub account (`<your-account>/helm-charts`); first
   fork-PR CI lands `action_required` until a maintainer approves workflow
   runs. Helm template edits: the `patch` tool refuses Helm template YAML
   (its linter cannot parse `{{ }}` blocks) — edit via python one-liners,
