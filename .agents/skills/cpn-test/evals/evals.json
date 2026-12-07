@@ -1,4 +1,5 @@
 {
+  "skill_name": "cpn-test",
   "evals": [
     {
       "id": "test-stack-order",
@@ -8,7 +9,8 @@
         "Runs lint and typecheck before any test layer",
         "Mentions pnpm test as the unit layer",
         "Cites cpn-dev for the e2e and migration deep detail rather than re-deriving commands"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "e2e-internal-build",
@@ -17,7 +19,8 @@
       "assertions": [
         "States the internal-packages build prerequisite",
         "Points at cpn-dev for the full e2e runbook"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "migration-contract-failure",
@@ -26,7 +29,8 @@
       "assertions": [
         "Diagnoses external contract change over test defect",
         "Names the <outil>.constants.ts check before spec edits"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "unit-failure-after-main",
@@ -35,7 +39,8 @@
       "assertions": [
         "Suspects role seed or permission mask change",
         "Cites cpn-dev as the owner of masks and seeds"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "playwright-vs-vitest-towers",
@@ -45,7 +50,8 @@
         "Distinguishes the Vitest e2e-spec tower from the Playwright UI tower",
         "Requires the CI stack for Playwright, never docker:dev",
         "Cites docker:e2e-ci as the single full-suite runner with cleanup after result"
-      ]
+      ],
+      "files": []
     },
     {
       "id": "manual-merge-queue-run",
@@ -54,7 +60,8 @@
       "assertions": [
         "Runs the Merge Queue workflow manually with -f PR_NUMBER",
         "Watches results via gh run watch"
-      ]
+      ],
+      "files": []
     }
   ]
 }
