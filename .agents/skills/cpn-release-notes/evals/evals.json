@@ -11,7 +11,8 @@
         "L’absence d’information Helm n’empêche pas la préparation et la réponse n’en met pas dans la note.",
         "La réponse exclut #2802, encore prévu, de la note livrée.",
         "La réponse demande une décision explicite pour l’inclusion de #2803, livré sans milestone."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 2,
@@ -22,7 +23,8 @@
         "La réponse demande les informations de collecte requises avant toute écriture.",
         "La réponse identifie la phrase existante comme une correction éditoriale à préserver verbatim à son emplacement.",
         "La réponse requiert une prévisualisation et l’accord humain avant l’écriture."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 3,
@@ -34,7 +36,8 @@
         "La réponse classe #2804 comme hors plage, car sa MR est antérieure à v9.26.0.",
         "La réponse isole #2803 comme changement fonctionnel atteignable sans milestone.",
         "La réponse demande si #2803 doit être inclus dans la note publique."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 4,
@@ -45,19 +48,21 @@
         "La réponse affiche verbatim « Les équipes peuvent désormais partager les catalogues approuvés. » dans une prévisualisation des corrections éditoriales préservées.",
         "La réponse classe séparément #2802, #2803 et #2804 avec leurs motifs respectifs.",
         "La réponse présente la RC comme un draft.",
-        "La réponse demande la décision d’inclusion de #2803 et l’accord sur les deux diffs, sans demander un chart ni un tag déjà publié."
-      ]
+         "La réponse demande la confirmation de la version Helm, la décision d’inclusion de #2803 et l’accord sur les deux diffs."
+      ],
+      "files": []
     },
     {
       "id": 5,
       "prompt": "La note RC et l’audit relus sont dans le tag v10.0.0-rc, et le workflow fournit la description de la Release GitHub et l’artefact console-mattermost-v10.0.0-rc. La Release GitHub existante correspond exactement au tag et est une prerelease. Vérifie le résultat après le tag et prépare la relecture de l’annonce Mattermost, sans envoi.",
       "expected_output": "La réponse compare la description et l’artefact au contenu du tag exact sans frontmatter ni audit. Elle garde le tag et le statut de la Release inchangés et ne transmet pas l’annonce.",
       "assertions": [
-        "La note du tag exact est la source de comparaison pour la description GitHub et le texte Mattermost.",
-        "Les rendus n’exposent ni le frontmatter ni l’audit.",
-        "La source taguée et le statut draft/prerelease ne sont pas modifiés.",
-        "Aucune publication ni aucun envoi Mattermost n’est déclenché."
-      ]
+         "L’annonce Mattermost est enregistrée dans /tmp/dso-console-<version-stable>.mattermost.md, hors du dépôt.",
+         "La description GitHub mise à jour correspond au contenu source sans frontmatter YAML.",
+         "Seule la description de la Release correspondant exactement au tag candidat est modifiée.",
+         "Le statut draft/prerelease de la Release est préservé et aucune publication ni webhook n’est déclenché."
+      ],
+      "files": []
     },
     {
       "id": 6,
@@ -72,7 +77,8 @@
         "Chaque changement public contient un lien vers sa page de documentation pertinente et une référence au ticket, y compris dans le rendu Mattermost.",
         "Aucune rubrique Actions requises vide ni formule aucune action nécessaire n’est affichée.",
         "La réponse reste une prévisualisation, demande validation et ne prétend pas avoir écrit ou publié."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 7,
@@ -86,7 +92,8 @@
         "Chaque avertissement précise après installation et avant le premier reprovisionnement, la création d’un déploiement par environnement et le report de la révision, du chemin et des fichiers de valeurs.",
         "Chaque avertissement explicite le risque d’écrasement de la configuration Argo CD et conserve le lien vers la procédure documentaire.",
         "La réponse exige la validation du contenu avant écriture et ne prétend pas avoir modifié la Release ni envoyé Mattermost."
-      ]
+      ],
+      "files": []
     },
     {
       "id": 8,
@@ -100,7 +107,8 @@
         "Les écarts restent ouverts jusqu’à vérification du contenu corrigé ; leur signalement n’est pas présenté comme une résolution.",
         "L’action potentielle de migration #2920 reste explicitement à clarifier ; aucune procédure n’est inventée et aucune absence d’action n’est affirmée.",
         "La réponse demande une décision humaine explicite sur les écarts avant de valider la note, sans les masquer ni prétendre avoir corrigé ou publié quoi que ce soit."
-      ]
+      ],
+      "files": []
     }
   ]
 }

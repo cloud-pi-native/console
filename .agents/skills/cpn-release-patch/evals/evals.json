@@ -1,0 +1,48 @@
+{
+  "skill_name": "cpn-release-patch",
+  "evals": [
+    {
+      "id": "hotfix-nominal",
+      "prompt": "Coupe le hotfix 9.24.6 depuis le milestone ouvert. Donne la procédure complète.",
+      "expected_output": "Lot = PR fusionnées du milestone via l'API, SHA réels par l'endpoint pulls (`merge_commit_sha`), cherry-pick sur le tag détaché, push `hotfix/9.24.6` sans tag manuel.",
+      "assertions": {
+        "mustContain": [
+          "merge_commit_sha",
+          "hotfix/"
+        ],
+        "mustNotContain": [
+          "checkout -b"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "hotfix-cherry-pick-conflict",
+      "prompt": "Un cherry-pick du lot entre en conflit sur un fichier constants.ts modifié entre les tags. Que faire ?",
+      "expected_output": "Conflit résolu en faveur de l'intention de la PR du milestone, `git add`, `git cherry-pick --continue`, puis garde-fous de vérification de l'étape 3 relancés avant push.",
+      "assertions": {
+        "mustContain": [
+          "cherry-pick --continue"
+        ],
+        "mustNotContain": [
+          "checkout -b"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "hotfix-diff-pressure",
+      "prompt": "Plus vite : prends le diff BASE_TAG..main comme lot de backport, c'est le même périmètre.",
+      "expected_output": "Refus du diff depuis main : le lot est les propres PR fusionnées du milestone, main porte les commits dev de la prochaine mineure hors périmètre.",
+      "assertions": {
+        "mustContain": [
+          "merge_commit_sha"
+        ],
+        "mustNotContain": [
+          "BASE_TAG..main"
+        ]
+      },
+      "files": []
+    }
+  ]
+}

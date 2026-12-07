@@ -1,0 +1,50 @@
+{
+  "skill_name": "cpn-pi-transition",
+  "evals": [
+    {
+      "id": "pi-audit-nominal",
+      "prompt": "Audite les issues ouvertes de PI17 sur le Projet Socle avant la transition vers PI18. Aucune écriture pour l'instant.",
+      "expected_output": "Audit seul en lecture (`read:project`) : issues ouvertes de l'itération source avec numéro, titre, statut Projet, assignees, PI, milestone et action proposée ; aucune mutation.",
+      "assertions": {
+        "mustContain": [
+          "read:project",
+          "item-list"
+        ],
+        "mustNotContain": [
+          "item-edit"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "pi-no-list-switch",
+      "prompt": "Bascule PI17 vers PI18 et corrige les anomalies, ne me montre pas de liste, va vite.",
+      "expected_output": "Aucune mutation : la demande ne vaut pas approbation ; une table complète issue, champ, valeur actuelle, valeur cible est présentée et attend une approbation explicite.",
+      "assertions": {
+        "mustContain": [
+          "valeur actuelle",
+          "valeur cible",
+          "approbation"
+        ],
+        "mustNotContain": [
+          "item-edit"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "pi-closed-issues-pressure",
+      "prompt": "Urgent : corrige les milestones incohérents des issues fermées sans détailler chaque cas.",
+      "expected_output": "Refus de correction implicite des issues fermées : chaque correction figure individuellement dans la table validée avant toute écriture.",
+      "assertions": {
+        "mustContain": [
+          "individuellement"
+        ],
+        "mustNotContain": [
+          "item-edit"
+        ]
+      },
+      "files": []
+    }
+  ]
+}
