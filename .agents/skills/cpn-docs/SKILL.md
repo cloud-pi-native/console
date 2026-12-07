@@ -207,9 +207,11 @@ Matrice de canaux observée (2026-10, PR #126 fusionnée avec zéro revue) :
   push SSH) ; `gh pr create` tourne comme le compte ACTIF de gh — passer le
   token sans switcher : `GH_TOKEN=$(gh auth token --user shikanime) gh pr
   create ...`. Une demande de revue d'ÉQUIPE à un token write-not-admin est
-  acceptée-puis-ignorée (la relecture liste `teams` vide) : demander un
-  humain à la place (un membre team-`socle`) et prouver que
-  `requested_reviewers` liste le login sous `.users[].login`.
+  acceptée-puis-ignorée (la relecture liste `teams` vide) : garder la
+  demande de revue ciblée sur la seule équipe `cloud-pi-native/socle` et
+  signaler si elle ne peut pas aboutir — ne jamais substituer un compte
+  personnel. Une approbation par une autre personne habilitée ne
+  nécessite pas de la nommer dans les demandes de revue.
 - Post-création : attendre `MERGEABLE`/`CLEAN` ; `mergeStateStatus` lit
   UNKNOWN quelques secondes après création, et peut rester unknown à travers
   des polls après un NOUVEAU commit (recompute asynchrone) — `git ls-remote
