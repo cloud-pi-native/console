@@ -20,7 +20,7 @@ export const apiClient = await getApiClient(
     }
 
     const keycloak = getKeycloak()
-    const attachTokenAndSend = async (): Promise<{ status: number, body: { status: number, error: string } | unknown, headers: Headers }> => {
+    const attachTokenAndSend = async (): Promise<{ status: number, body: unknown, headers: Headers }> => {
       const token = keycloak.token
       if (token) {
         args.headers.Authorization = `Bearer ${token}`

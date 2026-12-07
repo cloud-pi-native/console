@@ -6,17 +6,10 @@ const keycloak = getKeycloak()
 
 vi.mock('keycloak-js', () => {
   class Keycloak {
-    authenticated: boolean
-    token: string | undefined
-    updateToken: () => Promise<boolean>
-    login: () => void
-
-    constructor() {
-      this.authenticated = false
-      this.token = undefined
-      this.updateToken = vi.fn().mockResolvedValue(true)
-      this.login = vi.fn()
-    }
+    authenticated = false
+    token: string | undefined = undefined
+    updateToken = vi.fn().mockResolvedValue(true)
+    login = vi.fn()
   }
   return { default: Keycloak }
 })
