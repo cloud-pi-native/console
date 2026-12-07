@@ -187,7 +187,3 @@ Conflict-resolution scenarios: [evals/evals.json](evals/evals.json).
 - French prose is not necessarily accessible: « spike » and « évaluateur intégré » still hide the objective from a reader unfamiliar with the code.
 - A list of successful test commands can bury the change itself. Keep their exact results separately and retain the meaningful validation limits in the description.
 - A documentation link is not proof that its terms were checked; read the relevant content and report unavailable or missing definitions honestly.
-
-Charge `references/cloud-pi-native.md` quand la fusion passe par la
-file d'attente, le titre doit être conventionnel ou le dépôt cible est
-documentation : conventions détaillées et chemins de secours.
