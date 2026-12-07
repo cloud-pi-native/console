@@ -536,14 +536,14 @@ interface ValuesSchema {
     valueFilePath: string
     consoleAdminGroup: string
     platformAdminGroup: string
-    platformReaderGroup: string
+    platformReadonlyGroup: string
     platformSecurityGroup: string
     projectAdminGroup: string
     projectDevopsGroup: string
     projectDevelopperGroup: string
     projectOwnerGroup: string
     projectSecurityGroup: string
-    projectReaderGroup: string
+    projectReadonlyGroup: string
   }
   application: {
     quota: {
@@ -681,14 +681,14 @@ function formatEnvironmentValues(
     valueFilePath,
     consoleAdminGroup: CONSOLE_ADMIN_GROUP_PATH,
     platformAdminGroup: PLATFORM_ADMIN_GROUP_PATH,
-    platformReaderGroup: PLATFORM_READER_GROUP_PATH,
+    platformReadonlyGroup: PLATFORM_READER_GROUP_PATH,
     platformSecurityGroup: PLATFORM_SECURITY_GROUP_PATH,
     projectAdminGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_ADMIN_GROUP_PATH_SUFFIX),
     projectDevopsGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_DEVOPS_GROUP_PATH_SUFFIX),
     projectDevelopperGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_DEVELOPER_GROUP_PATH_SUFFIX),
     projectOwnerGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_OWNER_GROUP_PATH_SUFFIX),
     projectSecurityGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_SECURITY_GROUP_PATH_SUFFIX),
-    projectReaderGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_READER_GROUP_PATH_SUFFIX),
+    projectReadonlyGroup: generateProjectConsoleGroupPath(project.slug, PROJECT_READER_GROUP_PATH_SUFFIX),
   } satisfies ValuesSchema['environment']
 }
 
