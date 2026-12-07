@@ -19,7 +19,6 @@ unrelated work in progress is never the editing surface.
    inside it:
 
 ```bash
-cd ~/Source/Repos/github.com/cloud-pi-native/console
 git worktree add ../console.<topic> -b <branch> origin/main
 cd ../console.<topic>
 ```
@@ -39,8 +38,9 @@ git push -u origin <branch>
 
 ## After landing
 
+From the original repo root:
+
 ```bash
-cd ~/Source/Repos/github.com/cloud-pi-native/console
 git worktree remove ../console.<topic>
 git branch -d <branch>
 git fetch --prune
