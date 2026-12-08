@@ -1,6 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
+import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
@@ -156,6 +157,55 @@ export interface VaultSecretIdResponse {
   }
 }
 
+export const vaultMetadataSchema = z.object({
+  created_time: z.string(),
+  version: z.number(),
+}).passthrough()
+
+export const vaultResponseSchema = z.object({
+  data: z.object({
+    data: z.unknown(),
+    metadata: vaultMetadataSchema,
+  }).passthrough(),
+}).passthrough() as unknown as z.ZodType<VaultResponse>
+
+export const vaultListResponseSchema = z.object({
+  data: z.object({
+    keys: z.array(z.string()).optional(),
+  }).passthrough(),
+}).passthrough()
+
+export const vaultRoleIdResponseSchema = z.object({
+  data: z.object({
+    role_id: z.string().optional(),
+  }).passthrough(),
+}).passthrough()
+
+export const vaultSecretIdResponseSchema = z.object({
+  data: z.object({
+    secret_id: z.string().optional(),
+  }).passthrough(),
+}).passthrough()
+
+export const vaultSysAuthResponseSchema = z.object({
+  data: z.record(z.string(), z.object({}).passthrough()),
+}).passthrough() as unknown as z.ZodType<VaultSysAuthResponse>
+
+export const vaultSysMountsResponseSchema = z.object({
+  data: z.record(z.string(), z.object({}).passthrough()),
+}).passthrough() as unknown as z.ZodType<VaultSysMountsResponse>
+
+export const vaultIdentityGroupResponseSchema = z.object({
+  data: z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    alias: z.object({
+      id: z.string().optional(),
+      name: z.string().optional(),
+    }).optional(),
+  }).passthrough(),
+}).passthrough() as unknown as z.ZodType<VaultIdentityGroupResponse>
+
 @Injectable()
 export class VaultClientService {
   private readonly logger = new Logger(VaultClientService.name)
@@ -173,7 +223,7 @@ export class VaultClientService {
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     this.logger.verbose(`Reading Vault KV data (kvName=${kvName}, path=${path})`)
-    const response = await this.http.fetch<VaultResponse<T>>(`${kvName}/data/${path}`)
+    const response = await this.http.fetch(`${kvName}/data/${path}`, vaultResponseSchema)
     if (!response?.data) {
       throw new VaultError('InvalidResponse', 'Missing "data" field', { method: 'GET', path: `${kvName}/data/${path}` })
     }
@@ -186,7 +236,7 @@ export class VaultClientService {
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     this.logger.verbose(`Writing Vault KV data (kvName=${kvName}, path=${path})`)
-    await this.http.fetch(`${kvName}/data/${path}`, { method: 'POST', body })
+    await this.http.fetch(`${kvName}/data/${path}`, z.unknown(), { method: 'POST', body })
   }
 
   @StartActiveSpan()
@@ -343,7 +393,7 @@ export class VaultClientService {
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     try {
-      await this.http.fetch(`${kvName}/metadata/${path}`, { method: 'DELETE' })
+      await this.http.fetch(`${kvName}/metadata/${path}`, z.unknown(), { method: 'DELETE' })
     } catch (error) {
       if (isVaultNotFound(error)) return
       throw error
@@ -357,7 +407,7 @@ export class VaultClientService {
       span?.setAttribute('vault.kv.name', kvName)
       span?.setAttribute('vault.kv.path', path)
       this.logger.verbose(`Listing Vault KV metadata (kvName=${kvName}, path=${path})`)
-      const response = await this.http.fetch<VaultListResponse>(`${kvName}/metadata/${path}`, { method: 'LIST' })
+      const response = await this.http.fetch(`${kvName}/metadata/${path}`, vaultListResponseSchema, { method: 'LIST' })
       if (!response?.data?.keys) {
         throw new VaultError('InvalidResponse', 'Missing "data.keys" field', { method: 'LIST', path: `${kvName}/metadata/${path}` })
       }
@@ -371,44 +421,44 @@ export class VaultClientService {
   @StartActiveSpan()
   async ensureSysPoliciesAcl(policyName: string, body: VaultSysPoliciesAclUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault ACL policy ${policyName}`)
-    await this.http.fetch(`sys/policies/acl/${policyName}`, { method: 'POST', body })
+    await this.http.fetch(`sys/policies/acl/${policyName}`, z.unknown(), { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async deleteSysPoliciesAcl(policyName: string): Promise<void> {
     this.logger.verbose(`Deleting Vault ACL policy ${policyName}`)
-    await this.http.fetch(`sys/policies/acl/${policyName}`, { method: 'DELETE' })
+    await this.http.fetch(`sys/policies/acl/${policyName}`, z.unknown(), { method: 'DELETE' })
   }
 
   @StartActiveSpan()
   async createSysMount(name: string, body: VaultSysMountCreateRequest): Promise<void> {
     this.logger.verbose(`Creating Vault mount ${name} (version=${body.options.version})`)
-    await this.http.fetch(`sys/mounts/${name}`, { method: 'POST', body })
+    await this.http.fetch(`sys/mounts/${name}`, z.unknown(), { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async listSysMounts(): Promise<Record<string, VaultSysMount>> {
     this.logger.verbose('Listing Vault mounts')
-    const response = await this.http.fetch<VaultSysMountsResponse>('sys/mounts')
+    const response = await this.http.fetch('sys/mounts', vaultSysMountsResponseSchema)
     return response?.data ?? {}
   }
 
   @StartActiveSpan()
   async tuneSysMount(name: string, body: VaultSysMountTuneRequest): Promise<void> {
     this.logger.verbose(`Tuning Vault mount ${name} (version=${body.options.version})`)
-    await this.http.fetch(`sys/mounts/${name}/tune`, { method: 'POST', body })
+    await this.http.fetch(`sys/mounts/${name}/tune`, z.unknown(), { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async deleteSysMounts(name: string): Promise<void> {
     this.logger.verbose(`Deleting Vault mount ${name}`)
-    await this.http.fetch(`sys/mounts/${name}`, { method: 'DELETE' })
+    await this.http.fetch(`sys/mounts/${name}`, z.unknown(), { method: 'DELETE' })
   }
 
   @StartActiveSpan()
   async ensureAuthApproleRole(roleName: string, body: VaultAuthApproleRoleUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault AppRole ${roleName} (policies=${body.token_policies.length})`)
-    await this.http.fetch(`auth/approle/role/${roleName}`, {
+    await this.http.fetch(`auth/approle/role/${roleName}`, z.unknown(), {
       method: 'POST',
       body,
     })
@@ -417,13 +467,13 @@ export class VaultClientService {
   @StartActiveSpan()
   async deleteAuthApproleRole(roleName: string): Promise<void> {
     this.logger.verbose(`Deleting Vault AppRole ${roleName}`)
-    await this.http.fetch(`auth/approle/role/${roleName}`, { method: 'DELETE' })
+    await this.http.fetch(`auth/approle/role/${roleName}`, z.unknown(), { method: 'DELETE' })
   }
 
   async getAuthApproleRoleRoleId(roleName: string) {
     const path = `auth/approle/role/${roleName}/role-id`
     this.logger.verbose(`Reading Vault AppRole role-id for ${roleName}`)
-    const response = await this.http.fetch<VaultRoleIdResponse>(path)
+    const response = await this.http.fetch(path, vaultRoleIdResponseSchema)
     const roleId = response?.data?.role_id
     if (!roleId) {
       throw new VaultError('InvalidResponse', `Vault role-id not found for role ${roleName}`, { method: 'GET', path })
@@ -441,7 +491,7 @@ export class VaultClientService {
     }
     const path = `auth/approle/role/${roleName}/secret-id`
     this.logger.verbose(`Creating Vault AppRole secret-id for ${roleName}`)
-    const response = await this.http.fetch<VaultSecretIdResponse>(path, { method: 'POST' })
+    const response = await this.http.fetch(path, vaultSecretIdResponseSchema, { method: 'POST' })
     const secretId = response?.data?.secret_id
     if (!secretId) {
       throw new VaultError('InvalidResponse', `Vault secret-id not generated for role ${roleName}`, { method: 'POST', path })
@@ -452,14 +502,14 @@ export class VaultClientService {
 
   async getSysAuth(): Promise<Record<string, VaultAuthMethod>> {
     this.logger.verbose('Listing Vault auth methods')
-    const response = await this.http.fetch<VaultSysAuthResponse>('sys/auth')
+    const response = await this.http.fetch('sys/auth', vaultSysAuthResponseSchema)
     return response?.data ?? {}
   }
 
   @StartActiveSpan()
   async ensureIdentityGroupName(groupName: string, body: VaultIdentityGroupUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault identity group ${groupName} (policies=${body.policies.length})`)
-    await this.http.fetch(`identity/group/name/${groupName}`, {
+    await this.http.fetch(`identity/group/name/${groupName}`, z.unknown(), {
       method: 'POST',
       body,
     })
@@ -470,7 +520,7 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.name', groupName)
     const path = `identity/group/name/${groupName}`
-    const response = await this.http.fetch<VaultIdentityGroupResponse>(path)
+    const response = await this.http.fetch(path, vaultIdentityGroupResponseSchema)
     if (!response) throw new VaultError('InvalidResponse', 'Empty response', { method: 'GET', path })
     return response
   }
@@ -480,7 +530,7 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.name', groupName)
     this.logger.verbose(`Deleting Vault identity group ${groupName}`)
-    await this.http.fetch(`identity/group/name/${groupName}`, { method: 'DELETE' })
+    await this.http.fetch(`identity/group/name/${groupName}`, z.unknown(), { method: 'DELETE' })
   }
 
   @StartActiveSpan()
@@ -488,6 +538,6 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.alias', body.name)
     this.logger.verbose(`Creating Vault identity group alias (aliasName=${body.name}, canonicalId=${body.canonical_id})`)
-    await this.http.fetch('identity/group-alias', { method: 'POST', body })
+    await this.http.fetch('identity/group-alias', z.unknown(), { method: 'POST', body })
   }
 }
