@@ -51,12 +51,6 @@ export type RepositorySyncEventPayload = {
   | { syncAllBranches: false, branchName: string }
 )
 
-export interface AdminRoleEventPayload {
-  id: string
-  oidcGroup?: string
-  members?: Array<{ id: string, email: string, firstName: string, lastName: string }>
-}
-
 export type ClusterEventName = 'cluster.upsert' | 'cluster.delete'
 
 /** `zoneId` is the zone the cluster belonged to BEFORE the change. */
@@ -175,8 +169,9 @@ export class AppEventsService {
     event: AdminRoleEventName,
     payload: AdminRoleEventPayload,
     context: EventContext,
+    logPayload?: AdminRoleEventPayload,
   ): Promise<PluginResults> {
-    return this.emitAndLog(event, payload, null, context)
+    return this.emitAndLog(event, payload, null, context, logPayload)
   }
 
   // Emits a zone event. Zones have no project row: the log carries no project id
@@ -195,6 +190,7 @@ export class AppEventsService {
     payload: unknown,
     projectId: string | null,
     context: EventContext,
+    logPayload?: unknown,
   ): Promise<PluginResults> {
     const start = process.hrtime.bigint()
     const responses = await this.eventEmitter.emitAsync(event, payload)
@@ -205,7 +201,7 @@ export class AppEventsService {
 
     await this.logs.addLog({
       action: context.action,
-      data: formatEventLogData(payload, results, totalExecutionTime),
+      data: formatEventLogData(logPayload ?? payload, results, totalExecutionTime),
       userId: context.userId ?? null,
       requestId: context.requestId ?? null,
       projectId,

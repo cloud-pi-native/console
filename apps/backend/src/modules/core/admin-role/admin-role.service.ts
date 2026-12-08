@@ -1,6 +1,6 @@
 import type { AdminRole } from '@cpn-console/shared'
 import type { Prisma } from '@prisma/client'
-import type { EventLogAction, AdminRoleEventName, AdminRoleEventPayload } from '../events/app-events.service'
+import type { AdminRoleEventName, AdminRoleEventPayload, EventLogAction } from '../events/app-events.service'
 import type { CreateAdminRoleBody, PatchAdminRolesBody } from './admin-role.utils'
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
@@ -25,19 +25,15 @@ export class AdminRoleService {
     @Inject(AppEventsService) private readonly appEvents: AppEventsService,
   ) {}
 
-  private async emitAdminRoleEventAndThrowOnFailure(
+  private async emitAdminRoleEvent(
     event: AdminRoleEventName,
     payload: AdminRoleEventPayload,
     action: EventLogAction,
     userId: string,
     requestId: string,
-    failureMessage: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const results = await this.appEvents.emitAdminRoleEvent(event, payload, { action, userId, requestId })
-
-    if (getFailedPlugins(results).length) {
-      throw new UnprocessableEntityException(failureMessage)
-    }
+    return getFailedPlugins(results).length > 0
   }
 
   @StartActiveSpan()
@@ -59,14 +55,15 @@ export class AdminRoleService {
       return createAdminRole(tx, body.name)
     })
 
-    await this.emitAdminRoleEventAndThrowOnFailure(
+    if (await this.emitAdminRoleEvent(
       'adminRole.upsert',
       { id: createdRole.id },
       'Create Admin Role',
       userId,
       requestId,
-      'Echec des services lors de la création du rôle administrateur',
-    )
+    )) {
+      throw new UnprocessableEntityException('Echec des services lors de la création du rôle administrateur')
+    }
 
     span?.setAttribute('admin_role.id', createdRole.id)
     this.logger.log(`adminRole.create completed (id=${createdRole.id})`)
@@ -141,15 +138,14 @@ export class AdminRoleService {
       return results
     })
 
+    const failedRoleIds: string[] = []
     for (const { role } of patchResult) {
-      await this.emitAdminRoleEventAndThrowOnFailure(
-        'adminRole.upsert',
-        { id: role.id },
-        'Update Admin Role',
-        userId,
-        requestId,
-        'Echec des services lors de la mise à jour des rôles administrateurs',
-      )
+      if (await this.emitAdminRoleEvent('adminRole.upsert', { id: role.id }, 'Update Admin Role', userId, requestId)) {
+        failedRoleIds.push(role.id)
+      }
+    }
+    if (failedRoleIds.length) {
+      throw new UnprocessableEntityException('Echec des services lors de la mise à jour des rôles administrateurs')
     }
 
     span?.setAttribute('admin_role.updated.count', patchResult.length)
@@ -184,14 +180,15 @@ export class AdminRoleService {
     // Emit before the transaction: listeners refetch the intact role and its
     // members by id (same shape as project.delete). A captured KO aborts the
     // deletion, leaving the row and its assignments untouched.
-    await this.emitAdminRoleEventAndThrowOnFailure(
+    if (await this.emitAdminRoleEvent(
       'adminRole.delete',
       { id: roleId },
       'Delete Admin Role',
       userId,
       requestId,
-      'Echec des services lors de la suppression du rôle administrateur',
-    )
+    )) {
+      throw new UnprocessableEntityException('Echec des services lors de la suppression du rôle administrateur')
+    }
 
     await this.prisma.$transaction(async (tx) => {
       const [role] = await tx.adminRole.findMany({

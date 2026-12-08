@@ -100,6 +100,25 @@ describe('adminRoleService', () => {
     })
   })
 
+  it('patch emits every role before surfacing a captured KO as 422', async () => {
+    const roleA = makeAdminRole({ position: 1 })
+    const roleB = makeAdminRole({ position: 2 })
+    const patchedA = makePatchAdminRoleBody(roleA, { name: faker.word.sample() })
+    const patchedB = makePatchAdminRoleBody(roleB, { name: faker.word.sample() })
+
+    prisma.adminRole.findMany.mockResolvedValue([roleA, roleB])
+    prisma.adminRole.findFirst.mockResolvedValueOnce(roleA).mockResolvedValueOnce(roleB)
+    prisma.user.findMany.mockResolvedValue([])
+    prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
+    appEvents.emitAdminRoleEvent
+      .mockResolvedValueOnce({ gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') } })
+      .mockResolvedValueOnce({})
+
+    const service = new AdminRoleService(prisma, appEvents)
+    await expect(service.patch([patchedA, patchedB], context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
+  })
+
   it('counts members per managed role, ignoring OIDC role ids', async () => {
     const managedRole = makeAdminRole({ oidcGroup: '' })
     const otherManagedRole = makeAdminRole({ oidcGroup: '' })
