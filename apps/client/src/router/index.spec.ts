@@ -80,7 +80,7 @@ describe('router index', () => {
   it('exposes only the active backend Swagger route', () => {
     const documentationRoutes = routes.filter(route => route.path.startsWith('/swagger-ui'))
 
-    expect(documentationRoutes.map(route => route.path)).toEqual(['/swagger-ui-server-nestjs'])
+    expect(documentationRoutes.map(route => route.path)).toEqual(['/swagger-ui'])
   })
 
   describe('navigation with real router instance', () => {

@@ -44,7 +44,7 @@ server {
     add_header X-Test-Connection $http_connection always;
     location ~ ^/api/v1/(auth|version|healthz|health-services)$ { return 200; }
     location ~ ^/api/v2/projects/project-test/(environments|repositories)(/.*)?$ { return 200; }
-    location /swagger-ui-server-nestjs { return 200; }
+    location ~ ^/swagger-ui(?:/|-(?:json|yaml)$|$) { return 200; }
     location / { return 404; }
 }
 NGINX
@@ -102,7 +102,7 @@ check POST /api/v2/projects/project-test/repositories/item-test/sync 200 nestjs
 for request_path in /swagger-ui-server /swagger-ui-server/ /swagger-ui-server/json /swagger-ui-server-json /swagger-ui-unknown /apix; do
   check GET "$request_path" 404 none
 done
-for request_path in /swagger-ui-server-nestjs /swagger-ui-server-nestjs/ /swagger-ui-server-nestjs/swagger-ui.css /swagger-ui-server-nestjs-json; do
+for request_path in /swagger-ui /swagger-ui/ /swagger-ui/swagger-ui.css /swagger-ui-json /swagger-ui-yaml; do
   check GET "$request_path" 200 nestjs
 done
 check GET /projects/client-route 200 none

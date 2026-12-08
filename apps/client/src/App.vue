@@ -119,7 +119,7 @@ watch(userStore, async () => {
         >
           <a
             data-testid="swaggerUrl"
-            :href="`${swaggerUiPath}-server-nestjs`"
+            :href="swaggerUiPath"
             target="_blank"
             title="accéder au swagger UI"
           >

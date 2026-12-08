@@ -76,19 +76,17 @@ Lorsqu'une préversion ou une version stable est créée, les images de conteneu
 
 > Les tags complets (`vX.Y.Z`, `vX.Y.Z-rc` et `vX.Y.Z-rc.N`) sont immutables. Seuls les tags partiels stables (`vX` et `vX.Y`) sont recréés pour référencer la dernière version stable. Après une version stable, il est recommandé d'exécuter `git pull --tags --force` afin de recréer localement ces tags partiels.
 
-### Transition du nom de l’image backend
+### Image backend
 
-Le nom canonique du backend est `backend` : dossier `apps/backend`, paquet `@cpn-console/backend` et image `ghcr.io/cloud-pi-native/console/backend`. Les versions antérieures au renommage restent disponibles sous leurs noms historiques ; ne pas supposer qu’un ancien tag existe sous le nouveau nom.
-
-Pendant la transition, la CI publie aussi les mêmes manifests et tags sous `ghcr.io/cloud-pi-native/console/server-nestjs`, sans seconde construction. Cet alias maintient les charts existants et les configurations de déploiement `latest`/preview. Les règles de tags immuables et de tags partiels restent identiques pour les deux noms.
-
-Le chart `dso-console` doit remplacer `backend.image.repository` par `ghcr.io/cloud-pi-native/console/backend` avec une `appVersion` dont l’image a effectivement été publiée sous ce nom. Les surcharges d’image des instances et les modèles de déploiement externes doivent être vérifiés avant de retirer l’alias dans un changement distinct. Ne pas modifier rétroactivement les anciens tags ni supprimer leurs images.
+La CI publie le backend uniquement sous `ghcr.io/cloud-pi-native/console/backend`. Le chart `dso-console` et les surcharges des instances doivent utiliser ce dépôt avec un tag qui y a été publié. Les images et tags déjà publiés ne sont pas modifiés rétroactivement.
 
 ## Versionnement du chart Helm `dso-console`
 
 Le déploiement de `console` se fait préférablement à l'aide de son chart Helm, nommé [`dso-console`](https://github.com/cloud-pi-native/helm-charts/tree/main/charts/dso-console).
 
 Lorsqu'une RC, une version stable ou un correctif d'urgence est créé, le flux de travail déclenche automatiquement une requête de fusion dans le dépôt `helm-charts` afin de mettre à jour le chart Helm `dso-console` avec l'`APP_VERSION` complète correspondante. Une fusion manuelle sur ce dépôt reste nécessaire pour publier la nouvelle version du chart. Exemple de requête de fusion : https://github.com/cloud-pi-native/helm-charts/pull/204.
+
+Lors de la première livraison avec Swagger sur `/swagger-ui`, inclure les nouvelles routes Ingress dans la même mise à jour du chart que le changement d’`APP_VERSION`. Les anciennes URL ne sont pas redirigées.
 
 > Une RC, une version stable et un correctif d'urgence produisent le même type de requête de fusion côté `helm-charts`. Le chart référence cependant l'`APP_VERSION` complète : une RC conserve donc son suffixe `-rc` ou `-rc.N`.
 

@@ -277,7 +277,7 @@ Rendez-vous dans l'onglet "Run and Debug" (ou `Ctrl+Shift+D`) pour voir les conf
 
 #### Configurations disponibles
 
-- **Launch Server NestJS** : Lance le backend en local (hors Docker) et attache le débogueur.
+- **Launch Backend (Dev)** et **Launch Backend (Integ)** : Lancent le backend en local (hors Docker) et attachent le débogueur.
   - *Note : Assurez-vous que les bases de données (Postgres) et Keycloak sont accessibles (ex: lancés via `pnpm run dev` dans un autre terminal pour les dépendances).*
 - **Attach Server** : S'attache au processus Node.js du serveur.
   - Utile lorsque le serveur tourne dans un conteneur Docker.

@@ -12,9 +12,8 @@ Le client joint directement `apps/backend` sur le port `3001` : via Vite en dév
 Navigateur → client:8080 → backend:3001
 ```
 
-- API : `/api/*`. Swagger maintenu : `/swagger-ui-server-nestjs` et son document `-json`. Cette URL publique conserve son nom historique pour éviter une rupture de liens ; elle est servie par `backend`.
-- Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak. Swagger legacy reste indisponible.
-- Après le renommage, déplacer les fichiers locaux ignorés `.env`, `.env.docker` et `.env.integ` de `apps/server-nestjs/` vers `apps/backend/` s’ils existent ; les templates sont déplacés, pas les configurations locales. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
+- Le backend sert l’API sous `/api/*`, Swagger sous `/swagger-ui` et les documents OpenAPI sous `/swagger-ui-json` et `/swagger-ui-yaml`. Les anciennes URL Swagger ne sont pas redirigées.
+- Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak.
 - Après mise à jour, adapter les fichiers actifs `apps/client/.env` et `.env.docker` : `SERVER_HOST=localhost` en natif, `SERVER_HOST=backend` dans Docker, `SERVER_PORT=3001` dans les deux cas. `init-env.sh` ne remplace pas les fichiers existants.
 - Les sources legacy, du proxy et des anciens plugins sont retirées de l’arbre courant ; elles restent consultables dans l’historique Git. Un retour arrière exige les versions et configurations compatibles, sans garantie d’annulation des données ou des effets externes.
 - Le chargement de plugins externes est retiré : il n’est plus utilisé depuis l’internalisation du module Observability. Aucun répertoire externe n’est nécessaire ; une éventuelle réintroduction sera une décision distincte, voir [#3005](https://github.com/cloud-pi-native/console/issues/3005).
