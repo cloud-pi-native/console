@@ -244,7 +244,7 @@ export interface UpsertProjectGroupRepoOptions {
   extraTopics?: string[]
 }
 
-const managedTopics = (repo: ProjectSchema, extraTopics: string[]) => [TOPIC_PLUGIN_MANAGED, ...extraTopics]
+const managedTopics = (extraTopics: string[]) => [TOPIC_PLUGIN_MANAGED, ...extraTopics]
 
 function sameTopics(a: string[], b: string[]) {
   return a.slice().sort((x, y) => x.localeCompare(y)).join(',') === b.slice().sort((x, y) => x.localeCompare(y)).join(',')
@@ -268,7 +268,7 @@ export function isRepoSettingsChanged(
   repoName: string,
   { description, ciConfigPath, extraTopics = [] }: UpsertProjectGroupRepoOptions,
 ): boolean {
-  return !sameTopics(managedTopics(repo, extraTopics), repo.topics ?? [])
+  return !sameTopics(managedTopics(extraTopics), repo.topics ?? [])
     || !sameDescription(repo, description)
     || !sameName(repo, repoName)
     || !sameCiConfigPath(repo, ciConfigPath)

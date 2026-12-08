@@ -6,7 +6,6 @@ import { Inject, Injectable } from '@nestjs/common'
 import { nexusConfigFactory } from '../../../config/nexus.config'
 import { defaultOrNullish, specificallyEnabled } from '../../core/plugin/plugin-config.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
-import { VaultClientService } from '../vault/vault-client.service'
 import { NexusDatastoreService } from './nexus-datastore.service'
 import { PLUGIN_NAME } from './nexus.constants'
 
@@ -15,7 +14,6 @@ export class NexusPluginService {
   constructor(
     @Inject(nexusConfigFactory.KEY) private readonly nexusConfig: ConfigType<typeof nexusConfigFactory>,
     @Inject(NexusDatastoreService) private readonly datastore: NexusDatastoreService,
-    @Inject(VaultClientService) private readonly vault: VaultClientService,
   ) {}
 
   infos(): ServiceInfos {

@@ -3,7 +3,6 @@ import type { ServiceInfos } from '../../core/plugin/plugin.types'
 import { Inject, Injectable } from '@nestjs/common'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
-import { VaultClientService } from './vault-client.service'
 import { VaultDatastoreService } from './vault-datastore.service'
 
 @Injectable()
@@ -11,7 +10,6 @@ export class VaultPluginService {
   constructor(
     @Inject(vaultConfigFactory.KEY) private readonly vaultConfig: ConfigType<typeof vaultConfigFactory>,
     @Inject(VaultDatastoreService) private readonly datastore: VaultDatastoreService,
-    @Inject(VaultClientService) private readonly client: VaultClientService,
   ) {}
 
   infos(): ServiceInfos {

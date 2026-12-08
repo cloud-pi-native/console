@@ -472,6 +472,9 @@ importers:
       '@cpn-console/test-utils':
         specifier: workspace:^
         version: link:../../packages/test-utils
+      '@cpn-console/ts-config':
+        specifier: workspace:^
+        version: link:../../packages/tsconfig
       '@faker-js/faker':
         specifier: catalog:test
         version: 10.6.0

@@ -165,8 +165,9 @@ describe('sonarqubeService', () => {
       const userToken = makeUserToken({ login: project.slug })
       client.generateUserToken.mockResolvedValue(userToken)
       client.ensureUser.mockResolvedValue(makeSonarqubeUser({ login: 'collided' }))
-      const getRandomValues = vi.spyOn(Crypto.prototype, 'getRandomValues').mockImplementation((array: Uint32Array) => {
-        array.fill(0)
+      const getRandomValues = vi.spyOn(Crypto.prototype, 'getRandomValues').mockImplementation((array: ArrayBufferView) => {
+        const isUint32Array = (value: ArrayBufferView): value is Uint32Array => value instanceof Uint32Array
+        if (isUint32Array(array)) array.fill(0)
         return array
       })
       const password = 'a'.repeat(30)

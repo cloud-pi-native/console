@@ -31,7 +31,7 @@ describe('clusterService', () => {
 
   beforeEach(async () => {
     prisma = mockDeep<PrismaService>()
-    prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
+    prisma.$transaction.mockImplementation(async callback => callback(prisma))
     events = mockDeep<EventEmitter2>()
     baseConfig = mockDeep<ConfigType<typeof baseConfigFactory>>()
     appEvents = mockDeep<AppEventsService>()
