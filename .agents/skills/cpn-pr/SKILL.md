@@ -39,9 +39,10 @@ An unmet requirement is a reported blocker, never a silent scope change.
 
 ## Before opening
 
-- Duplicate/stack check — list open PRs; if one already delivers the change,
-  push there instead of opening a second. If your change depends on an open
-  PR, base your branch on its branch.
+- Duplicate/stack check (MANDATORY) — list open AND recently-closed (~30d)
+  PRs; if one already delivers the change (same files/intent), push there
+  instead of opening a second. If your change depends on an open PR, base
+  your branch on its branch.
 
 ```bash
 gh pr list --state open --json number,title,headRefName \
@@ -50,6 +51,11 @@ gh pr list --state open --json number,title,headRefName \
 
 - Rebase onto `main` first: `git fetch origin && git rebase origin/main`.
   Never push a conflicted branch.
+- Isolation gate (MANDATORY before any push) — the branch carries only
+  the unit's changes: `git status --porcelain --untracked-files=all` is empty
+  and `git diff --stat origin/main...HEAD` names only the unit's files. A
+  stray artifact or another task's file stops the push: remove it, reread the
+  diff, then push.
 - Duplicate work is ruled out and the branch is conflict-free.
 
 ## Resolve conflicts on an existing PR
