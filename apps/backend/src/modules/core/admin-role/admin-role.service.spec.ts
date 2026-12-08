@@ -84,7 +84,7 @@ describe('adminRoleService', () => {
     prisma.adminRole.findMany.mockResolvedValue([roleA, roleB])
     prisma.adminRole.findFirst.mockResolvedValueOnce(roleA).mockResolvedValueOnce(roleB)
     prisma.user.findMany.mockResolvedValue([])
-    prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
+    prisma.$transaction.mockImplementation(async callback => callback(prisma))
 
     const service = new AdminRoleService(prisma, eventEmitter)
     await expect(service.patch([patchedA, patchedB])).resolves.toBeDefined()
@@ -101,7 +101,7 @@ describe('adminRoleService', () => {
       makeUser({ adminRoleIds: [managedRole.id, oidcRole.id] }),
       makeUser({ adminRoleIds: [managedRole.id, otherManagedRole.id] }),
     ])
-    prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
+    prisma.$transaction.mockImplementation(async callback => callback(prisma))
 
     const service = new AdminRoleService(prisma, eventEmitter)
     const counts = await service.memberCounts()

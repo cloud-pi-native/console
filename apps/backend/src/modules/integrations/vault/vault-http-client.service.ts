@@ -104,7 +104,7 @@ export class VaultHttpClientService {
       await this.throwForStatus(response, method, path)
     }
 
-    return await response.json()
+    return JSON.parse(await response.text())
   }
 
   private async throwForStatus(response: Response, method: string, path: string): Promise<never> {

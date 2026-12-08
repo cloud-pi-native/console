@@ -28,7 +28,7 @@ import { generateRobotFullName } from './registry.utils'
 describe('registryService', () => {
   let service: RegistryService
   let client: DeepMockProxy<RegistryClientService>
-  let registryPlugin
+  let registryPlugin: DeepMockProxy<RegistryPluginService>
   let datastore: DeepMockProxy<RegistryDatastoreService>
   let vault: DeepMockProxy<VaultClientService>
   let harborConfig: DeepMockProxy<ConfigType<typeof harborConfigFactory>>

@@ -2,7 +2,6 @@ import type { ConfigType } from '@nestjs/config'
 import type { HeadersInit, RequestInit } from 'undici'
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { Agent, fetch, Headers, Request } from 'undici'
-import { baseConfigFactory } from '../../../config/base.config'
 import { serviceChainConfigFactory } from '../../../config/service-chain.config'
 import { OpenCdsClientError, throwIfNotOk } from './service-chain.utils'
 
@@ -16,7 +15,6 @@ export interface OpenCdsRequestOptions {
 export class OpenCdsClientService {
   constructor(
     @Inject(serviceChainConfigFactory.KEY) private readonly opencdsConfig: ConfigType<typeof serviceChainConfigFactory>,
-    @Inject(baseConfigFactory.KEY) private readonly baseConfig: ConfigType<typeof baseConfigFactory>,
   ) {}
 
   private readonly logger = new Logger(OpenCdsClientService.name)

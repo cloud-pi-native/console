@@ -1,5 +1,4 @@
 import type { OnModuleInit } from '@nestjs/common'
-import type { ConfigType } from '@nestjs/config'
 import type { ProjectEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { SonarqubeUserSecret } from '../vault/vault-client.service'
@@ -8,7 +7,6 @@ import type { ProjectWithDetails } from './sonarqube-datastore.service'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
-import { sonarqubeConfigFactory } from '../../../config/sonarqube.config'
 import { generateProjectKey, generateRandomPassword } from '../../../utils/crypto.utils'
 import { getAll } from '../../../utils/iterable.utils'
 import { capturePluginResult } from '../../core/plugin/plugin.utils'
@@ -62,7 +60,6 @@ export class SonarqubeService implements OnModuleInit {
   constructor(
     @Inject(SonarqubeDatastoreService) private readonly datastore: SonarqubeDatastoreService,
     @Inject(SonarqubeClientService) private readonly client: SonarqubeClientService,
-    @Inject(sonarqubeConfigFactory.KEY) private readonly sonarqubeConfig: ConfigType<typeof sonarqubeConfigFactory>,
     @Inject(VaultClientService) private readonly vault: VaultClientService,
     @Inject(GitlabClientService) private readonly gitlab: GitlabClientService,
   ) {
