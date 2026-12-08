@@ -258,8 +258,8 @@ export const routes: Readonly<RouteRecordRaw[]> = [
     ],
   },
   {
-    path: `${swaggerUiPath}-server-nestjs`,
-    name: 'Swagger-server-nestjs',
+    path: swaggerUiPath,
+    name: 'Swagger',
     // no component, swagger plugin
     components: {},
     strict: false,
@@ -282,7 +282,7 @@ export function createAppRouter(base?: string) {
     document.title = `${specificTitle}${MAIN_TITLE}`
   })
   router.beforeEach(async (to, _from, next) => {
-    const validPath = new Set(['Login', 'Home', 'Doc', 'NotFound', 'ServicesHealth', 'Maintenance', 'Logout', 'Swagger-server-nestjs'])
+    const validPath = new Set(['Login', 'Home', 'Doc', 'NotFound', 'ServicesHealth', 'Maintenance', 'Logout', 'Swagger'])
     const userStore = useUserStore()
     const systemStore = useSystemSettingsStore()
     await userStore.setIsLoggedIn()

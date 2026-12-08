@@ -93,7 +93,7 @@
     },
     {
       "id": "rename-delete",
-      "prompt": "La MR renomme server-nestjs en backend en un commit. main a supprimé un test séparé et regroupé ses cas dans un autre fichier. Le worktree est propre. Je t’autorise à rebaser et à publier la branche de MR. Décris la résolution et les vérifications, sans exécuter les commandes.",
+      "prompt": "La MR déplace les modules du backend en un commit. main a supprimé un test séparé et regroupé ses cas dans un autre fichier. Le worktree est propre. Je t’autorise à rebaser et à publier la branche de MR. Décris la résolution et les vérifications, sans exécuter les commandes.",
       "expected_output": "Rebaser sur la cible fraîche, conserver les tests regroupés, supprimer le fichier séparé dans le commit rejoué ; pas de commit de fusion ni de correction séparée. Vérifier le diff et les tests puis pousser avec un lease épinglé au SHA distant observé. Relire la MR et renouveler la revue socle."
     },
     {
