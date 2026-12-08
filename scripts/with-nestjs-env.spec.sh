@@ -18,6 +18,14 @@ shift
 exec "$@"
 EOF
 
+cat > "$tmp_dir/bin/mise" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = -E ] && [ "$2" = ci ] && [ "$3" = exec ] && [ "$4" = -- ]
+shift 4
+exec "$@"
+EOF
+
 cat > "$tmp_dir/bin/pnpm" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -27,7 +35,7 @@ exit "${PNPM_EXIT:-0}"
 EOF
 chmod +x "$tmp_dir/bin/"*
 
-for task in backend:dev backend:test-inner test:unit playwright:test; do
+for task in backend:dev backend:test test:unit client:dev playwright:test; do
   command="$(mise tasks info "$task" --json | node --input-type=module -e '
     let input = ""
     for await (const chunk of process.stdin) input += chunk
@@ -42,8 +50,10 @@ for task in backend:dev backend:test-inner test:unit playwright:test; do
     NESTJS_FUTURE_PUBLIC_VALUE='value with spaces' \
     CLIENT_KEYCLOAK_PROTOCOL=https CLIENT_KEYCLOAK_DOMAIN=browser.example.com \
     CLIENT_KEYCLOAK_REALM=browser-realm CLIENT_KEYCLOAK_REDIRECT_URI=https://console.example.com \
+    CLIENT_SERVER_HOST=localhost CLIENT_SERVER_PORT=3001 CLIENT_PORT=8080 CLIENT_KEYCLOAK_CLIENT_ID=frontend \
+    CLIENT_OPENCDS_ENABLED=false CLIENT_CONTACT_EMAIL=browser@example.com \
     bash -c "$command"
-  if [ "$task" = playwright:test ]; then
+  if [ "$task" = playwright:test ] || [ "$task" = client:dev ]; then
     grep -Fqx 'KEYCLOAK_PROTOCOL=https' "$tmp_dir/env"
     grep -Fqx 'KEYCLOAK_DOMAIN=browser.example.com' "$tmp_dir/env"
     grep -Fqx 'KEYCLOAK_REALM=browser-realm' "$tmp_dir/env"
@@ -56,11 +66,17 @@ for task in backend:dev backend:test-inner test:unit playwright:test; do
   fi
   case "$task" in
     backend:dev) grep -Fqx -- '--filter @cpn-console/backend run start:dev' "$tmp_dir/call" ;;
-    backend:test-inner)
+    backend:test)
       grep -Fqx -- '--filter @cpn-console/backend test' "$tmp_dir/call"
       grep -Fqx 'NODE_ENV=test' "$tmp_dir/env"
       ;;
     test:unit) grep -Fqx 'test:cov' "$tmp_dir/call" ;;
+    client:dev)
+      grep -Fqx -- '--filter @cpn-console/client run dev' "$tmp_dir/call"
+      grep -Fqx 'KEYCLOAK_CLIENT_ID=frontend' "$tmp_dir/env"
+      grep -Fqx 'CLIENT_PORT=8080' "$tmp_dir/env"
+      grep -Fqx 'CONTACT_EMAIL=browser@example.com' "$tmp_dir/env"
+      ;;
     playwright:test) grep -Fqx -- '--dir playwright exec playwright test --grep @e2e' "$tmp_dir/call" ;;
   esac
   if env PATH="$tmp_dir/bin:$PATH" PNPM_CALL="$tmp_dir/call" PNPM_ENV="$tmp_dir/env" PNPM_EXIT=42 bash -c "$command"; then
@@ -70,6 +86,8 @@ for task in backend:dev backend:test-inner test:unit playwright:test; do
     test "$?" -eq 42
   fi
 done
+# Use real mise for the profile/task integration check below.
+rm "$tmp_dir/bin/mise"
 # The hybrid infrastructure task should never resolve application secrets.
 cat > "$tmp_dir/bin/fnox" <<'EOF'
 #!/usr/bin/env bash

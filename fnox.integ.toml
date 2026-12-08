@@ -1,12 +1,16 @@
+[providers.pass]
+type = "password-store"
+prefix = "fnox/console/"
+
 [secrets]
 KEYCLOAK_CLIENT_SECRET = { provider = "pass", value = "integ/KEYCLOAK_CLIENT_SECRET" }
 KEYCLOAK_ADMIN = { provider = "pass", value = "integ/KEYCLOAK_ADMIN" }
 KEYCLOAK_ADMIN_PASSWORD = { provider = "pass", value = "integ/KEYCLOAK_ADMIN_PASSWORD" }
 OPENCDS_API_TOKEN = { provider = "pass", value = "integ/OPENCDS_API_TOKEN" }
-GITLAB_TOKEN = { provider = "pass", value = "integ/GITLAB_TOKEN" }
-HARBOR_ADMIN = { provider = "pass", value = "integ/HARBOR_ADMIN" }
-HARBOR_ADMIN_PASSWORD = { provider = "pass", value = "integ/HARBOR_ADMIN_PASSWORD" }
-NEXUS_ADMIN = { provider = "pass", value = "integ/NEXUS_ADMIN" }
-NEXUS_ADMIN_PASSWORD = { provider = "pass", value = "integ/NEXUS_ADMIN_PASSWORD" }
-SONAR_API_TOKEN = { provider = "pass", value = "integ/SONAR_API_TOKEN" }
-VAULT_TOKEN = { provider = "pass", value = "integ/VAULT_TOKEN" }
+NESTJS_GITLAB_TOKEN = { provider = "pass", value = "integ/GITLAB_TOKEN" }
+NESTJS_HARBOR_ADMIN = { provider = "pass", value = "integ/HARBOR_ADMIN" }
+NESTJS_HARBOR_ADMIN_PASSWORD = { provider = "pass", value = "integ/HARBOR_ADMIN_PASSWORD" }
+NESTJS_NEXUS_ADMIN = { provider = "pass", value = "integ/NEXUS_ADMIN" }
+NESTJS_NEXUS_ADMIN_PASSWORD = { provider = "pass", value = "integ/NEXUS_ADMIN_PASSWORD" }
+NESTJS_SONAR_API_TOKEN = { provider = "pass", value = "integ/SONAR_API_TOKEN" }
+NESTJS_VAULT_TOKEN = { provider = "pass", value = "integ/VAULT_TOKEN" }

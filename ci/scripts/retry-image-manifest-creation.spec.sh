@@ -32,7 +32,7 @@ run_manifest() {
   export DOCKER_CALLS="$tmp_dir/docker-$failures.calls"
   export SLEEP_CALLS="$tmp_dir/sleep-$failures.calls"
 
-  "$project_dir/ci/scripts/create-image-manifest.sh" docker buildx imagetools create image:tag image@sha256:digest
+  "$project_dir/ci/scripts/retry-image-manifest-creation.sh" docker buildx imagetools create image:tag image@sha256:digest
 }
 
 run_manifest 3

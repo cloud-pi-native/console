@@ -48,7 +48,7 @@ La décision et le registre de variables sont documentés dans [`docs/adr/0001-m
 | Intégration hybride | `mise run integ` |
 | CI | `mise -E ci run <tâche>` |
 
-Installer les outils avec `mise install`. Après initialisation de `pass` avec une clé GPG, `mise run setup` ajoute les secrets de démonstration manquants sans remplacer les entrées existantes.
+Installer les outils avec `mise install`, puis lancer `mise run setup` pour ajouter les secrets de démonstration manquants sans remplacer les entrées existantes.
 
 ## Configuration pour le développement entièrement en local
 
@@ -76,7 +76,7 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.local.yml`](docker/docker-compose.local.yml) (infrastructure uniquement : Keycloak, PostgreSQL, pgAdmin, OpenCDS mock et Jaeger)
 
-Configuration : `mise.toml` pour les valeurs publiques ; `fnox.toml` et `pass` pour les secrets. Les valeurs locales peuvent être surchargées dans `mise.local.toml` (ignoré par Git).
+Configuration : `mise.toml` pour les valeurs publiques et `fnox.toml` pour les références aux secrets. `mise run setup` initialise les secrets de démonstration dans le trousseau natif sous macOS, ou dans `pass` sous Linux. Pour utiliser un trousseau compatible Secret Service sous Linux, exportez `FNOX_PROFILE=keychain` dans les terminaux concernés avant de lancer `mise run setup` et les tâches de développement.
 
 **Commandes de lancement :**
 
@@ -347,7 +347,7 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.integ.yml`](docker/docker-compose.integ.yml) (sans Keycloak, branché sur l'environnement d'intégration distant)
 
-Le profil `integ` utilise un Keycloak distant. Renseigner ses paramètres publics `CLIENT_KEYCLOAK_*` et `NESTJS_KEYCLOAK_*` dans `mise.integ.local.toml`, ignoré par Git. Renseigner également les adresses publiques des intégrations activées et `KUBECONFIG_HOST_PATH` si le backend est conteneurisé. Les références `pass` des secrets d’intégration se trouvent dans `fnox.integ.toml`. Configurer les identifiants propres à l’environnement ; ne pas réutiliser les secrets de démonstration pour un service distant.
+Le profil `integ` utilise un Keycloak distant. Renseigner ses paramètres publics `CLIENT_KEYCLOAK_*` et `NESTJS_KEYCLOAK_*` dans `mise.integ.local.toml`, ignoré par Git. Renseigner également les adresses publiques des intégrations activées sous leur nom préfixé `NESTJS_` (par exemple `NESTJS_HARBOR_URL`), ainsi que `KUBECONFIG_HOST_PATH` si le backend est conteneurisé. Les secrets distants du profil `integ` restent dans `pass` sur toutes les plateformes. Leurs références figurent dans `fnox.integ.toml` ; les chemins des entrées dans `pass` sont inchangés. Configurer les identifiants propres à l’environnement ; ne pas réutiliser les secrets de démonstration pour un service distant.
 
 **Commandes de lancement :**
 

@@ -32,14 +32,14 @@ and requires the CI stack and its fixtures. `docker:dev` does not provide
 E2E fixtures.
 
 Install the pinned tools with `mise install`. The Compose runner selects the `ci` configuration and fixture secrets automatically.
-Stop any active development stack with `pnpm docker:dev:clean` before E2E.
+Stop any active development stack with `mise run docker:dev:clean` before E2E.
 
-Use `pnpm docker:e2e-ci`, the only Docker E2E runner, to start the CI stack
-and run the full suite. Clean up with `pnpm docker:e2e-ci:delete` after the
+Use `mise run docker:e2e-ci`, the only Docker E2E runner, to start the CI stack
+and run the full suite. Clean up with `mise run docker:e2e-ci:delete` after the
 suite, including failed runs.
 
 For one-spec manual debugging only:
 
-1. Start the CI stack: `pnpm docker:ci`.
+1. Start the CI stack: `mise run docker:ci`.
 2. Run `mise -E ci run playwright:test -- e2e-tests/dashboard.spec.ts`.
-3. Stop the stack: `pnpm docker:ci:clean`.
+3. Stop the stack: `mise run docker:ci:clean`.

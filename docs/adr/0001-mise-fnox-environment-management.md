@@ -10,13 +10,13 @@ La Console mélange configuration et secrets dans des fichiers `.env*` lus par l
 
 ## Décision
 
-`mise` est l’unique point d’entrée supporté et fournit les outils, tâches et variables publiques. `fnox` injecte les secrets uniquement dans le processus enfant de `fnox exec`. Le fournisseur local par défaut est `pass`, sous `fnox/console/`. Les profils CI lisent uniquement les secrets nécessaires au processus qui les reçoit depuis GitHub Actions et n’installent pas `pass`.
+`mise` est l’unique point d’entrée supporté et fournit les outils, tâches et variables publiques. `fnox` injecte les secrets uniquement dans le processus enfant de `fnox exec`. Les secrets locaux utilisent le trousseau natif sous macOS et `pass` sous `fnox/console/` sous Linux, où le profil `keychain` permet aussi d’utiliser Secret Service. Le profil CI fournit les valeurs de démonstration nécessaires aux tests sans dépendre de ces fournisseurs locaux.
 
 Les applications client et backend ne chargent pas de fichiers `.env*` ; les variables sont injectées par les tâches ou par la plateforme de déploiement.
 
 ## Conséquences
 
-Les commandes documentées qui démarrent les applications passent par `mise`, directement ou via un raccourci `pnpm`. Le client ne reçoit qu’une liste blanche de variables publiques. Un changement de fournisseur fnox reste localisé aux profils fnox et ne change pas les tâches applicatives.
+Les commandes documentées qui démarrent les applications passent par `mise`, qui appelle `pnpm` lorsque nécessaire ; les scripts `pnpm` ne rappellent pas `mise`. Le client ne reçoit qu’une liste blanche de variables publiques. Un changement de fournisseur fnox reste localisé aux profils fnox et ne change pas les tâches applicatives.
 
 ## Alternatives écartées
 

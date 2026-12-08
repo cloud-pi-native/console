@@ -2,17 +2,24 @@
 
 set -euo pipefail
 
-if ! command -v pass >/dev/null 2>&1; then
-  printf 'pass is required; install and initialize it with your GPG identity before running this command.\n' >&2
-  exit 1
-fi
+case "${FNOX_PROFILE:-default}" in
+  default)
+    store=pass
+    if ! command -v pass >/dev/null 2>&1; then
+      printf 'Install and initialize pass with your GPG identity, or select the fnox keychain profile.\n' >&2
+      exit 1
+    fi
+    ;;
+  keychain) store='OS keychain' ;;
+  *) printf 'Only the default and keychain profiles support demonstration secrets.\n' >&2; exit 1 ;;
+esac
 
 if ! command -v fnox >/dev/null 2>&1; then
   printf 'fnox is required; run mise install before running this command.\n' >&2
   exit 1
 fi
 
-printf 'Initialize missing local demonstration secrets in pass? [y/N] '
+printf 'Initialize missing local demonstration secrets in %s? [y/N] ' "$store"
 read -r confirmation
 if [ "$confirmation" != "y" ] && [ "$confirmation" != "Y" ]; then
   printf 'Secret initialization cancelled.\n'
@@ -28,7 +35,9 @@ cp "$project_dir/fnox.toml" "$tmp_dir/fnox.toml"
 
 while IFS='|' read -r name value; do
   [ -n "$name" ] || continue
-  fnox get "$name" >/dev/null 2>&1 || printf '%s' "$value" | fnox --config "$tmp_dir/fnox.toml" set "$name" --provider pass
+  if ! fnox get "$name" >/dev/null 2>&1; then
+    printf '%s' "$value" | fnox --config "$tmp_dir/fnox.toml" set "$name" --provider development --key-name "local/$name"
+  fi
 done <<'SECRETS'
 SESSION_SECRET|a-very-strong-secret-with-more-than-32-char
 DB_URL|postgresql://admin:admin@localhost:5432/dso-console-db?schema=public

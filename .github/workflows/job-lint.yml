@@ -41,22 +41,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check lint error
-        run: mise -E ci run lint
-
-      - name: Validate commit messages
-        run: ./ci/scripts/run-tests.sh -c
-
-      - name: Check environment-file boundary
-        run: ./ci/scripts/check-environment-files.sh
-
-      - name: Test environment launchers and configuration
-        run: |
-          ./scripts/with-nestjs-env.spec.sh
-          ./scripts/bootstrap-secrets.spec.sh
-          ./ci/scripts/run-unit-tests.spec.sh
-          ./ci/scripts/check-workflow-environment.spec.sh
-          ./ci/scripts/check-compose-environment.spec.sh
-
-      - name: Validate client routing directly to NestJS
-        run: bash ci/scripts/test-client-routing.sh
+      - name: Lint, validate commits and check configuration
+        run: mise -E ci run lint:ci

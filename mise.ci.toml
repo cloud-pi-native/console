@@ -11,3 +11,18 @@ NESTJS_KEYCLOAK_DOMAIN = "keycloak:8080"
 NESTJS_USE_SERVICE_CHAIN = "true"
 NESTJS_OPENCDS_URL = "http://dso-console_opencds-mockoon:3100/api/v1"
 NESTJS_OPENCDS_INTERNAL_URL = "http://dso-console_opencds-mockoon:3100/api/v1/health"
+
+[tasks."lint:ci"]
+run = [
+  { task = "lint" },
+  "git rev-parse --verify -q origin/main >/dev/null || git fetch --no-tags origin main",
+  "pnpm exec commitlint --from origin/main --to HEAD --verbose",
+  "./ci/scripts/check-environment-files.sh",
+  "./scripts/with-nestjs-env.spec.sh",
+  "./scripts/bootstrap-secrets.spec.sh",
+  "./ci/scripts/run-unit-tests.spec.sh",
+  "./ci/scripts/check-workflow-environment.spec.sh",
+  "./ci/scripts/check-compose-environment.spec.sh",
+  "./ci/scripts/retry-image-manifest-creation.spec.sh",
+  "bash ci/scripts/test-client-routing.sh",
+]
