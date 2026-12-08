@@ -62,6 +62,7 @@ export class UserService {
       where: { adminRoleIds: { hasSome: [...impactedRoleIds] } },
       select: { id: true, email: true, firstName: true, lastName: true, adminRoleIds: true },
     })
+    const failedRoleIds: string[] = []
     for (const role of roles) {
       const results = await this.appEvents.emitAdminRoleEvent('adminRole.upsert', {
         id: role.id,
@@ -69,11 +70,14 @@ export class UserService {
         members: members
           .filter(({ adminRoleIds }) => adminRoleIds.includes(role.id))
           .map(({ id, email, firstName, lastName }) => ({ id, email, firstName, lastName })),
-      }, { action: 'Update Users', userId, requestId })
+      }, { action: 'Update Users', userId, requestId }, { id: role.id, oidcGroup: role.oidcGroup })
 
       if (getFailedPlugins(results).length) {
-        throw new UnprocessableEntityException('Echec des services lors de la mise à jour des utilisateurs')
+        failedRoleIds.push(role.id)
       }
+    }
+    if (failedRoleIds.length) {
+      throw new UnprocessableEntityException('Echec des services lors de la mise à jour des utilisateurs')
     }
   }
 }
