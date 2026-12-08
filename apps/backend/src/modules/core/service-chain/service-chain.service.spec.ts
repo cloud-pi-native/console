@@ -4,6 +4,7 @@ import type { MockProxy } from 'vitest-mock-extended'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mock } from 'vitest-mock-extended'
+import { ServiceChainDetailsSchema, ServiceChainFlowsSchema, ServiceChainListSchema } from '@cpn-console/shared'
 import { OpenCdsClientService } from './open-cds-client.service'
 import { ServiceChainService } from './service-chain.service'
 
@@ -72,7 +73,7 @@ describe('serviceChainService', () => {
 
       const result = await service.list()
 
-      expect(openCdsClient.get).toHaveBeenCalledWith('/requests')
+      expect(openCdsClient.get).toHaveBeenCalledWith('/requests', ServiceChainListSchema)
       expect(result).toHaveLength(1)
       expect(result[0].id).toBe(uuid)
     })
@@ -84,7 +85,7 @@ describe('serviceChainService', () => {
 
       const result = await service.getDetails(uuid)
 
-      expect(openCdsClient.get).toHaveBeenCalledWith(`/requests/${uuid}`)
+      expect(openCdsClient.get).toHaveBeenCalledWith(`/requests/${uuid}`, ServiceChainDetailsSchema)
       expect(result.id).toBe(uuid)
       expect(result.location).toBe('SIR')
     })
@@ -116,7 +117,7 @@ describe('serviceChainService', () => {
 
       const result = await service.getFlows(uuid)
 
-      expect(openCdsClient.get).toHaveBeenCalledWith(`/requests/${uuid}/flows`)
+      expect(openCdsClient.get).toHaveBeenCalledWith(`/requests/${uuid}/flows`, ServiceChainFlowsSchema)
       expect(result.reserve_ip.state).toBe('success')
       expect(result.create_cert).toBeNull()
     })
