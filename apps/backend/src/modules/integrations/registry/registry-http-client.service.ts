@@ -1,6 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
+import z from 'zod'
 import { harborConfigFactory } from '../../../config/harbor.config'
 import { encodeBasicAuth } from './registry.utils'
 
@@ -20,6 +21,7 @@ export interface RegistryResponse<T = unknown> {
 
 export type RegistryErrorKind
   = | 'NotConfigured'
+    | 'ParseError'
     | 'Unexpected'
 
 export class RegistryError extends Error {
@@ -58,10 +60,11 @@ export class RegistryHttpClientService {
     return { Accept: 'application/json', Authorization: `Basic ${encodeBasicAuth(this.harborConfig.admin, this.harborConfig.adminPassword)}` }
   }
 
-  async fetch<T = unknown>(
+  async fetch<S extends z.ZodType>(
     path: string,
+    schema: S,
     options: RegistryFetchOptions = {},
-  ): Promise<RegistryResponse<T>> {
+  ): Promise<RegistryResponse<z.infer<S>>> {
     const span = trace.getActiveSpan()
     const method = options.method ?? 'GET'
     span?.setAttribute('registry.method', method)
@@ -76,7 +79,7 @@ export class RegistryHttpClientService {
       )
     })
     span?.setAttribute('registry.http.status', response.status)
-    return await handleResponse<T>(response)
+    return await handleResponse(response, schema, { method, path })
   }
 
   private createRequest(path: string, method: string, options: RegistryFetchOptions): Request {
@@ -99,11 +102,20 @@ export class RegistryHttpClientService {
   }
 }
 
-async function handleResponse<T>(response: Response): Promise<RegistryResponse<T>> {
+async function handleResponse<S extends z.ZodType>(response: Response, schema: S, context: { method: string, path: string }): Promise<RegistryResponse<z.infer<S>>> {
   if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
-  const parsed = contentType.includes('application/json')
-    ? await response.json()
-    : await response.text()
-  return { status: response.status, data: parsed as T }
+  if (!contentType.includes('application/json')) {
+    return { status: response.status, data: await response.text() as z.infer<S> }
+  }
+  const parsed = schema.safeParse(await response.json())
+  if (!parsed.success) {
+    throw new RegistryError('ParseError', 'Registry response failed schema validation', {
+      status: response.status,
+      method: context.method,
+      path: context.path,
+      statusText: response.statusText,
+    })
+  }
+  return { status: response.status, data: parsed.data }
 }
