@@ -131,7 +131,11 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
   if (!contentType.includes('application/json')) {
     return { status: response.status, data: await response.text() as z.infer<S> }
   }
-  const parsed = schema.safeParse(await response.json())
+  const body: unknown = await response.json()
+  // Error bodies follow a different shape than the success schema: fetch
+  // turns them into HttpError right after, so they are never validated.
+  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
+  const parsed = schema.safeParse(body)
   if (!parsed.success) {
     throw new NexusError('ParseError', 'Nexus response failed schema validation', {
       method: context.method,

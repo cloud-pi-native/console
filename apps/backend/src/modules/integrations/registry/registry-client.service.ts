@@ -72,6 +72,10 @@ export const harborRepositorySchema = z.object({
 }).passthrough()
 export type HarborRepository = z.infer<typeof harborRepositorySchema>
 
+export const harborRetentionCreatedSchema = z.object({
+  id: z.number().optional(),
+}).passthrough()
+
 export const harborProjectQuotaSchema = z.object({
   ref: z.object({ id: z.number().optional() }).passthrough().optional(),
   hard: z.object({ storage: z.number().optional() }).passthrough().optional(),
@@ -286,7 +290,7 @@ export class RegistryClientService {
   }
 
   async createRetention(body: HarborRetentionPolicy) {
-    return this.http.fetch('retentions', z.number(), {
+    return this.http.fetch('retentions', harborRetentionCreatedSchema, {
       method: 'POST',
       body,
     })
