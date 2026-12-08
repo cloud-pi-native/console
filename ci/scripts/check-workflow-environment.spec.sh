@@ -28,6 +28,17 @@ if grep -nE '\[tasks\..*-inner' mise*.toml; then
   exit 1
 fi
 grep -Fq 'run: mise -E ci run lint:ci' .github/workflows/job-lint.yml
-[ "$(FNOX_PROFILE=keychain mise -E integ exec -- printenv FNOX_PROFILE)" = keychain,integ ]
-[ "$(FNOX_PROFILE=keychain mise -E ci exec -- printenv FNOX_PROFILE)" = ci ]
+# Model a fresh terminal: mise can restore the caller's original environment
+# for nested invocations, including a previous FNOX_PROFILE from lint:ci.
+check_profile() {
+  local profile="$1" expected="$2" actual
+  actual="$(env -i HOME="$HOME" PATH="$PATH" MISE_TRUSTED_CONFIG_PATHS="$PWD" \
+    FNOX_PROFILE=keychain mise -E "$profile" exec -- printenv FNOX_PROFILE)"
+  if [ "$actual" != "$expected" ]; then
+    printf 'Expected FNOX_PROFILE=%s for mise -E %s, got %s.\n' "$expected" "$profile" "$actual" >&2
+    return 1
+  fi
+}
+check_profile integ keychain,integ
+check_profile ci ci
 printf 'Workflow environment regression tests passed.\n'
