@@ -11,6 +11,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { LogService } from '../log/log.service'
 import { makeProject } from '../project/project-testing.utils'
+import { makeAdminRoleEventPayload } from './app-events-testing.utils'
 import { AppEventsService } from './app-events.service'
 
 describe('appEventsService', () => {
@@ -203,6 +204,45 @@ describe('appEventsService', () => {
         results: { vault: expect.objectContaining({ status: expect.objectContaining({ result: 'KO' }) }) },
         messageResume: expect.stringContaining('vault'),
       }),
+    }))
+  })
+
+  it('emits and logs adminRole events with the merged listener results and no project id', async () => {
+    eventEmitter.emitAsync.mockResolvedValue([
+      { keycloak: { status: 'OK', message: 'Synced', executionTime: 10 } },
+      { gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') } },
+    ])
+
+    const results = await service.emitAdminRoleEvent('adminRole.upsert', makeAdminRoleEventPayload({ id: 'role-id' }), { action: 'Create Admin Role', userId: 'user-id', requestId: 'request-id' })
+
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.upsert', { id: 'role-id' })
+    expect(results).toEqual({
+      keycloak: expect.objectContaining({ status: 'OK' }),
+      gitlab: expect.objectContaining({ status: 'KO' }),
+    })
+    expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'Create Admin Role',
+      userId: 'user-id',
+      requestId: 'request-id',
+      projectId: null,
+      data: expect.objectContaining({
+        args: { id: 'role-id' },
+        failed: ['gitlab'],
+        messageResume: expect.stringContaining('gitlab'),
+      }),
+    }))
+  })
+
+  it('emits and logs adminRole.delete the same way', async () => {
+    eventEmitter.emitAsync.mockResolvedValue([])
+
+    const results = await service.emitAdminRoleEvent('adminRole.delete', { id: 'role-id' }, { action: 'Delete Admin Role' })
+
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.delete', { id: 'role-id' })
+    expect(results).toEqual({})
+    expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'Delete Admin Role',
+      projectId: null,
     }))
   })
 })
