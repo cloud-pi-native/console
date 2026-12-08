@@ -6,6 +6,7 @@ node = "26.12.1"
 fnox = "1.36.0"
 
 [env]
+FNOX_PROFILE = '{% if env.FNOX_PROFILE is defined %}{{ env.FNOX_PROFILE }}{% elif os() == "macos" %}keychain{% else %}default{% endif %}'
 NODE_ENV = "development"
 CLIENT_SERVER_HOST = "localhost"
 CLIENT_SERVER_PORT = "3001"
@@ -54,21 +55,13 @@ run = "docker compose -f docker/docker-compose.local.yml up -d --remove-orphans"
 run = "./scripts/with-nestjs-env.sh pnpm --filter @cpn-console/backend run start:dev"
 
 [tasks."backend:test"]
-run = "mise -E ci run backend:test-inner"
-
-[tasks."backend:test-inner"]
-hide = true
-run = "NODE_ENV=test ./scripts/with-nestjs-env.sh pnpm --filter @cpn-console/backend test"
+run = "mise -E ci exec -- env NODE_ENV=test ./scripts/with-nestjs-env.sh pnpm --filter @cpn-console/backend test"
 
 [tasks."client:dev"]
-run = "SERVER_HOST=$CLIENT_SERVER_HOST SERVER_PORT=$CLIENT_SERVER_PORT CLIENT_PORT=$CLIENT_PORT KEYCLOAK_PROTOCOL=$CLIENT_KEYCLOAK_PROTOCOL KEYCLOAK_DOMAIN=$CLIENT_KEYCLOAK_DOMAIN KEYCLOAK_REALM=$CLIENT_KEYCLOAK_REALM KEYCLOAK_CLIENT_ID=$CLIENT_KEYCLOAK_CLIENT_ID KEYCLOAK_REDIRECT_URI=$CLIENT_KEYCLOAK_REDIRECT_URI OPENCDS_ENABLED=$CLIENT_OPENCDS_ENABLED CONTACT_EMAIL=$CLIENT_CONTACT_EMAIL pnpm --filter @cpn-console/client run dev"
+run = "bash scripts/with-client-env.sh pnpm --filter @cpn-console/client run dev"
 
 [tasks."client:build"]
-run = "mise -E ci run client:build-inner"
-
-[tasks."client:build-inner"]
-hide = true
-run = "APP_VERSION=${APP_VERSION:-dev} pnpm --filter @cpn-console/client run build"
+run = "mise -E ci exec -- env APP_VERSION=${APP_VERSION:-dev} pnpm --filter @cpn-console/client run build"
 
 [tasks.format]
 run = "pnpm format"
@@ -80,25 +73,67 @@ run = "pnpm lint"
 run = "./ci/scripts/run-unit-tests.sh"
 
 [tasks."playwright:test"]
-run = "KEYCLOAK_PROTOCOL=$CLIENT_KEYCLOAK_PROTOCOL KEYCLOAK_DOMAIN=$CLIENT_KEYCLOAK_DOMAIN KEYCLOAK_REALM=$CLIENT_KEYCLOAK_REALM KEYCLOAK_REDIRECT_URI=$CLIENT_KEYCLOAK_REDIRECT_URI fnox -P ci exec -- pnpm --dir playwright exec playwright test --grep @e2e"
+run = "mise -E ci exec -- bash scripts/with-playwright-env.sh pnpm --dir playwright exec playwright test --grep @e2e"
+
+[tasks."dev:clean"]
+alias = ["integ:clean"]
+run = "docker compose -f docker/docker-compose.local.yml down --remove-orphans"
+
+[tasks."dev:delete"]
+alias = ["integ:delete"]
+run = "docker compose -f docker/docker-compose.local.yml down -v --remove-orphans"
 
 [tasks."docker:dev"]
-run = "mise -E docker run docker:dev-inner"
+run = "mise -E docker exec -- fnox exec -- docker compose -f docker/docker-compose.dev.yml up -d --remove-orphans"
 
-[tasks."docker:dev-inner"]
-hide = true
-run = "fnox exec -- docker compose -f docker/docker-compose.dev.yml up -d --remove-orphans"
+[tasks."docker:dev:build"]
+run = "mise -E docker exec -- fnox exec -- env COMPOSE_FILE=docker/docker-compose.dev.yml ./scripts/run-build.sh"
+
+[tasks."docker:dev:clean"]
+run = "mise -E docker exec -- fnox exec -- docker compose -f docker/docker-compose.dev.yml down --remove-orphans"
+
+[tasks."docker:dev:delete"]
+run = "docker rmi -f $(docker images --filter=reference='dso-console/*:dev' -q) || true"
 
 [tasks.integ]
-run = "mise -E integ run integ-inner"
-
-[tasks."integ-inner"]
-hide = true
-run = "docker compose -f docker/docker-compose.local.yml up -d --remove-orphans postgres pgadmin"
+run = "mise -E integ exec -- docker compose -f docker/docker-compose.local.yml up -d --remove-orphans postgres pgadmin"
 
 [tasks."docker:integ"]
-run = "mise -E integ run docker:integ-inner"
+run = "mise -E integ exec -- fnox exec -- docker compose -f docker/docker-compose.integ.yml up -d --remove-orphans"
 
-[tasks."docker:integ-inner"]
-hide = true
-run = "fnox -P integ exec -- docker compose -f docker/docker-compose.integ.yml up -d --remove-orphans"
+[tasks."docker:integ:build"]
+run = "mise -E integ exec -- fnox exec -- docker compose -f docker/docker-compose.integ.yml build"
+
+[tasks."docker:integ:clean"]
+run = "mise -E integ exec -- fnox exec -- docker compose -f docker/docker-compose.integ.yml down --remove-orphans"
+
+[tasks."docker:integ:delete"]
+run = "docker rmi -f $(docker images --filter=reference='dso-console/*:integ' -q) || true"
+
+[tasks."docker:ci"]
+run = "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml up -d"
+
+[tasks."docker:ci:build"]
+run = "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml build"
+
+[tasks."docker:ci:clean"]
+run = "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml down --remove-orphans"
+
+[tasks."docker:ci:delete"]
+run = "docker rmi -f $(docker images --filter=reference='dso-console/*:ci' -q) || true"
+
+[tasks."docker:e2e-ci"]
+run = [
+  "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml build fixtures",
+  "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml up ${TAG:+--no-build} -d --remove-orphans",
+  { task = "playwright:test" },
+]
+
+[tasks."docker:e2e-ci:delete"]
+run = "mise -E ci exec -- fnox exec -- docker compose -f docker/docker-compose.ci.yml down -v --remove-orphans"
+
+[tasks.fullsetup]
+run = "bash ci/scripts/setup.sh"
+
+[tasks.fullclean]
+run = "bash ci/scripts/cleanup.sh"

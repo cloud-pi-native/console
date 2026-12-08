@@ -47,6 +47,7 @@ services:
       target: dev
     image: dso-console/backend:integ
     container_name: dso-console_backend
+    entrypoint: [bash, /usr/local/bin/exec-with-nestjs-aliases.sh, pnpm, --filter, backend, run]
     command: [start:dev]
     depends_on:
       postgres:
@@ -57,40 +58,41 @@ services:
       - 3001:3001
     volumes:
       - ${KUBECONFIG_HOST_PATH}:${KUBECONFIG_PATH:-/home/node/.kube/config}
+      - ../scripts/exec-with-nestjs-aliases.sh:/usr/local/bin/exec-with-nestjs-aliases.sh:ro
     environment:
       NODE_ENV: ${NODE_ENV:?NODE_ENV is required}
       INTEGRATION: 'true'
       KUBECONFIG: ${KUBECONFIG_PATH:-/home/node/.kube/config}
       KUBECONFIG_PATH: ${KUBECONFIG_PATH:-/home/node/.kube/config}
-      KUBECONFIG_CTX:
-      ARGO_NAMESPACE:
-      ARGOCD_URL:
-      ARGOCD_INTERNAL_URL:
-      ARGOCD_SHARED_SOURCE_REPOSITORIES:
-      GITLAB_TOKEN:
-      GITLAB_URL:
-      GITLAB_INTERNAL_URL:
-      GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS:
-      GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS:
-      HARBOR_ADMIN:
-      HARBOR_ADMIN_PASSWORD:
-      HARBOR_URL:
-      HARBOR_INTERNAL_URL:
-      HARBOR_ROBOT_EXPIRATION_RO_DAYS:
-      HARBOR_ROBOT_EXPIRATION_RW_DAYS:
-      HARBOR_ROBOT_EXPIRATION_PROJECT_DAYS:
-      HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS:
-      KEYCLOAK_URL:
-      NEXUS_ADMIN:
-      NEXUS_ADMIN_PASSWORD:
-      NEXUS_URL:
-      NEXUS_INTERNAL_URL:
-      SONAR_API_TOKEN:
-      SONARQUBE_URL:
-      SONARQUBE_INTERNAL_URL:
-      VAULT_TOKEN:
-      VAULT_URL:
-      VAULT_INTERNAL_URL:
+      # Keep optional inputs unset rather than injecting empty strings that hide backend defaults.
+      # Only scoped mise/fnox inputs enter the container; unrelated host variables are not inherited.
+      NESTJS_ARGO_NAMESPACE:
+      NESTJS_ARGOCD_URL:
+      NESTJS_ARGOCD_INTERNAL_URL:
+      NESTJS_ARGOCD_SHARED_SOURCE_REPOSITORIES:
+      NESTJS_GITLAB_TOKEN:
+      NESTJS_GITLAB_URL:
+      NESTJS_GITLAB_INTERNAL_URL:
+      NESTJS_GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS:
+      NESTJS_GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS:
+      NESTJS_HARBOR_ADMIN:
+      NESTJS_HARBOR_ADMIN_PASSWORD:
+      NESTJS_HARBOR_URL:
+      NESTJS_HARBOR_INTERNAL_URL:
+      NESTJS_HARBOR_ROBOT_EXPIRATION_RO_DAYS:
+      NESTJS_HARBOR_ROBOT_EXPIRATION_RW_DAYS:
+      NESTJS_HARBOR_ROBOT_EXPIRATION_PROJECT_DAYS:
+      NESTJS_HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS:
+      NESTJS_NEXUS_ADMIN:
+      NESTJS_NEXUS_ADMIN_PASSWORD:
+      NESTJS_NEXUS_URL:
+      NESTJS_NEXUS_INTERNAL_URL:
+      NESTJS_SONAR_API_TOKEN:
+      NESTJS_SONARQUBE_URL:
+      NESTJS_SONARQUBE_INTERNAL_URL:
+      NESTJS_VAULT_TOKEN:
+      NESTJS_VAULT_URL:
+      NESTJS_VAULT_INTERNAL_URL:
       KEYCLOAK_ADMIN_CLIENT_ID: ${NESTJS_KEYCLOAK_ADMIN_CLIENT_ID:-admin-cli}
       KEYCLOAK_JWKS_CACHE_TTL_MS: ${NESTJS_KEYCLOAK_JWKS_CACHE_TTL_MS:-300000}
       KEYCLOAK_JWKS_TIMEOUT_MS: ${NESTJS_KEYCLOAK_JWKS_TIMEOUT_MS:-1000}

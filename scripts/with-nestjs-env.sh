@@ -2,8 +2,4 @@
 
 set -euo pipefail
 
-for name in "${!NESTJS_@}"; do
-  export "${name#NESTJS_}=${!name}"
-done
-
-exec fnox exec -- "$@"
+exec fnox exec -- bash "$(dirname "${BASH_SOURCE[0]}")/exec-with-nestjs-aliases.sh" "$@"

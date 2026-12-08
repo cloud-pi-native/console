@@ -102,15 +102,15 @@ Run the full Playwright E2E suite when the change affects browser flows, API dat
 authentication, or E2E fixtures. The suite requires the CI stack and its seeded data; never run it
 against `docker:dev`.
 
-If a development stack is active, stop it with `pnpm docker:dev:clean` before starting CI because
+If a development stack is active, stop it with `mise run docker:dev:clean` before starting CI because
 both Compose configurations share container names and ports. Install the pinned tools with
 `mise install`; the E2E runner loads the `ci` profile without local `.env` files.
 
 Use the single E2E runner, then clean up even when the tests fail:
 
 ```bash
-pnpm docker:e2e-ci
-pnpm docker:e2e-ci:delete
+mise run docker:e2e-ci
+mise run docker:e2e-ci:delete
 ```
 
 ## Pitfalls

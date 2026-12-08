@@ -45,7 +45,7 @@ Cet outillage est exclu de la compilation de production ; le démarrage normal d
 
 La stack CI utilise le service ponctuel `fixtures`, construit depuis la cible Docker de test
 homonyme, avant de démarrer le backend. Il applique les migrations NestJS puis importe les
-données. `pnpm docker:e2e-ci` construit cette cible même lorsque les images applicatives sont
+données. `mise run docker:e2e-ci` construit cette cible même lorsque les images applicatives sont
 fournies par `TAG`. Cette image de test n’est pas publiée.
 
 Pour rejouer les tests PostgreSQL sur une base jetable où les migrations ont été appliquées :

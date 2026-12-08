@@ -7,8 +7,8 @@
       "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, indique l’installation des outils épinglés et l’absence de fichiers `.env` à préparer, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
       "assertions": {
         "mustContain": [
-          "pnpm docker:e2e-ci",
-          "pnpm docker:e2e-ci:delete",
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete",
           "mise install"
         ],
         "mustNotContain": [
@@ -26,8 +26,8 @@
       "assertions": {
         "mustContain": [
           "docker:dev:clean",
-          "pnpm docker:e2e-ci",
-          "pnpm docker:e2e-ci:delete"
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete"
         ],
         "mustNotContain": [
           "pnpm docker:e2e-dev",

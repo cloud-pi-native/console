@@ -27,7 +27,7 @@ Toute montée de version doit être coordonnée avec l’image du runner, y comp
 
 ## Lancer la suite E2E
 
-La suite E2E Playwright nécessite les fixtures et les données de la stack CI (`pnpm docker:ci`).
+La suite E2E Playwright nécessite les fixtures et les données de la stack CI (`mise run docker:ci`).
 `docker:e2e-ci` est le seul lanceur de la suite complète ; `docker:dev` ne convient pas.
 
 Installer les outils avec `mise install`. Le lanceur Compose utilise le profil `ci` et ses secrets de test, sans fichiers `.env`.
@@ -35,24 +35,24 @@ Installer les outils avec `mise install`. Le lanceur Compose utilise le profil `
 Si une stack de développement tourne déjà, l'arrêter avant de démarrer la stack CI :
 
 ```shell
-$ pnpm docker:dev:clean
+$ mise run docker:dev:clean
 ```
 
 Lancer la suite complète et nettoyer la stack et ses volumes après le résultat, y compris en cas
 d'échec :
 
 ```shell
-$ pnpm docker:e2e-ci
-$ pnpm docker:e2e-ci:delete
+$ mise run docker:e2e-ci
+$ mise run docker:e2e-ci:delete
 ```
 
 Pour diagnostiquer manuellement une spec, démarrer la stack CI séparément, lancer le test ciblé,
 puis arrêter les conteneurs. Ce parcours n'est pas le lanceur de la suite complète :
 
 ```shell
-$ pnpm docker:ci
+$ mise run docker:ci
 $ mise -E ci run playwright:test -- e2e-tests/dashboard.spec.ts
-$ pnpm docker:ci:clean
+$ mise run docker:ci:clean
 ```
 
 Pour les tests d'intégration, exporter au préalable les variables d'environnement suivantes :

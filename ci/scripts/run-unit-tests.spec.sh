@@ -12,6 +12,7 @@ cat > "$tmp_dir/bin/fnox" <<'EOF'
 set -euo pipefail
 [ "$1" = "exec" ]
 shift
+export NESTJS_GITLAB_TOKEN=scoped-fake
 exec "$@"
 EOF
 
@@ -54,3 +55,4 @@ grep -Fqx 'CONTACT_EMAIL=cloudpinative-relations@interieur.gouv.fr' "$PNPM_ENV"
 grep -Fqx 'GRAFANA_URL=https://grafana.example.com' "$PNPM_ENV"
 grep -Fqx 'DSO_OBSERVABILITY_CHART_VERSION=dso-observability-0.1.7' "$PNPM_ENV"
 grep -Fqx 'FUTURE_PUBLIC_VALUE=available' "$PNPM_ENV"
+grep -Fqx 'GITLAB_TOKEN=scoped-fake' "$PNPM_ENV"

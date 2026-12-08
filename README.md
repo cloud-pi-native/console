@@ -28,7 +28,7 @@ cd console
   - [Plugin compose >= v2.35](https://github.com/docker/compose) (attention à ne pas avoir une vieille version qui traînerait dans `~/.docker/cli-plugins/` !). Permet de composer plusieurs conteneurs Docker
   - [Plugin buildx](https://github.com/docker/buildx) Permet d'étendre les capacités de Docker à l'aide de BuildKit
 - [mise](https://mise.jdx.dev/) pour installer les versions de Node.js, pnpm et fnox fixées par le dépôt.
-- [pass](https://www.passwordstore.org/) initialisé avec une clé GPG pour le développement local ; la CI n'en a pas besoin.
+- Pour les secrets de démonstration : le trousseau natif sous macOS ; sous Linux, [pass](https://www.passwordstore.org/) initialisé avec une clé GPG ou un trousseau compatible Secret Service. La CI n’a besoin ni de l’un ni de l’autre.
 
 #### Prérequis de configuration du projet
 
@@ -116,10 +116,10 @@ mise run client:dev
 # …une fois que vous terminé d'utiliser l'application:
 
 # Supprimer les conteneurs keycloak, postgres et pgadmin
-pnpm run dev:clean
+mise run dev:clean
 
 # Supprimer les conteneurs keycloak, postgres et pgadmin (supprime les volumes docker)
-pnpm run dev:delete
+mise run dev:delete
 ```
 
 __Tout dans des conteneurs :__
@@ -129,10 +129,10 @@ __Tout dans des conteneurs :__
 mise run docker:dev
 
 # Supprimer les conteneurs
-pnpm run docker:dev:clean
+mise run docker:dev:clean
 
 # Supprimer les conteneurs (supprime également les volumes !)
-pnpm run docker:dev:delete
+mise run docker:dev:delete
 ```
 
 > Pour déboguer NestJS dans Docker, utiliser `command: ["start:debug"]` et publier le port Inspector uniquement sur l’interface locale.
@@ -155,10 +155,10 @@ mise -E integ run backend:dev
 mise -E integ run client:dev
 
 # Supprimer les conteneurs postgres et pgadmin
-pnpm run integ:clean
+mise run integ:clean
 
 # Supprimer les conteneurs postgres et pgadmin (supprime les volumes docker)
-pnpm run integ:delete
+mise run integ:delete
 ```
 
 __Tout dans des conteneurs :__
@@ -168,10 +168,10 @@ __Tout dans des conteneurs :__
 mise run docker:integ
 
 # Supprimer les conteneurs
-pnpm run docker:integ:clean
+mise run docker:integ:clean
 
 # Supprimer les conteneurs (supprime les volumes docker)
-pnpm run docker:integ:delete
+mise run docker:integ:delete
 ```
 
 #### Utilitaires
@@ -196,9 +196,9 @@ L'intégralité des commandes est disponibles dans le fichier [package.json](./p
 
 ### Tests Playwright
 
-La suite E2E dépend des fixtures de la stack CI (`pnpm docker:ci`). Lancez-la avec le seul runner
-`pnpm docker:e2e-ci`, pas avec `docker:dev`. Si une stack dev tourne déjà, arrêtez-la avec
-`pnpm docker:dev:clean`. Le [guide Playwright](./playwright/README.md) détaille la préparation et le
+La suite E2E dépend des fixtures de la stack CI (`mise run docker:ci`). Lancez-la avec le seul runner
+`mise run docker:e2e-ci`, pas avec `docker:dev`. Si une stack dev tourne déjà, arrêtez-la avec
+`mise run docker:dev:clean`. Le [guide Playwright](./playwright/README.md) détaille la préparation et le
 nettoyage de l’environnement.
 
 ### Accès aux services
@@ -254,7 +254,7 @@ Rendez-vous dans l'onglet "Run and Debug" (ou `Ctrl+Shift+D`) pour voir les conf
 #### Configurations disponibles
 
 - **Launch Backend (Dev)** et **Launch Backend (Integ)** : Lancent le backend en local (hors Docker) et attachent le débogueur.
-  - *Note : Assurez-vous que les bases de données (Postgres) et Keycloak sont accessibles (ex: lancés via `pnpm run dev` dans un autre terminal pour les dépendances).*
+  - *Note : Assurez-vous que les bases de données (Postgres) et Keycloak sont accessibles (ex: lancés via `mise run dev` dans un autre terminal pour les dépendances).*
 - **Attach Server** : S'attache au processus Node.js du serveur.
   - Utile lorsque le serveur tourne dans un conteneur Docker.
   - Pour que cela fonctionne, le serveur doit être lancé avec le mode debug activé.

@@ -15,4 +15,19 @@ if grep -Rn 'NODE_VERSION' .github/workflows; then
   printf 'Node must be pinned only by mise, not by unused workflow inputs.\n' >&2
   exit 1
 fi
+node --input-type=module -e '
+  import assert from "node:assert/strict"
+  import { readFileSync } from "node:fs"
+  const {scripts} = JSON.parse(readFileSync("package.json", "utf8"))
+  for (const [name, command] of Object.entries(scripts)) {
+    assert.doesNotMatch(command, /\bmise\b/, `pnpm script ${name} must not call mise`)
+  }
+'
+if grep -nE '\[tasks\..*-inner' mise*.toml; then
+  printf 'Mise tasks should select profiles without hidden inner tasks.\n' >&2
+  exit 1
+fi
+grep -Fq 'run: mise -E ci run lint:ci' .github/workflows/job-lint.yml
+[ "$(FNOX_PROFILE=keychain mise -E integ exec -- printenv FNOX_PROFILE)" = keychain,integ ]
+[ "$(FNOX_PROFILE=keychain mise -E ci exec -- printenv FNOX_PROFILE)" = ci ]
 printf 'Workflow environment regression tests passed.\n'

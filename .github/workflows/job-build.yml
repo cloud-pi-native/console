@@ -247,7 +247,7 @@ jobs:
       - name: Create manifest list and push
         working-directory: /tmp/digests/${{ matrix.images.name }}
         run: |
-          "$GITHUB_WORKSPACE/ci/scripts/create-image-manifest.sh" \
+          "$GITHUB_WORKSPACE/ci/scripts/retry-image-manifest-creation.sh" \
             docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ inputs.REGISTRY }}/${{ inputs.NAMESPACE }}/${{ matrix.images.name }}@sha256:%s ' *)
 
