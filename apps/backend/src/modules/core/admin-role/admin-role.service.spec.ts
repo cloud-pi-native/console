@@ -1,6 +1,7 @@
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import type { AppEventsService } from '../events/app-events.service'
 import { adminRoleContract } from '@cpn-console/shared'
+import { faker } from '@faker-js/faker'
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -23,10 +24,10 @@ describe('adminRoleService', () => {
     appEvents.emitAdminRoleEvent.mockResolvedValue({})
   })
 
-  const context = { userId: 'user-id', requestId: 'request-id' }
-
+  const context = { userId: faker.string.uuid(), requestId: faker.string.uuid() }
 
   it('creates a role at the next position and returns the refreshed role list', async () => {
+    const newRoleName = faker.word.sample()
     const existingRole = makeAdminRole({
       position: 5,
       permissions: 4n,
@@ -35,7 +36,7 @@ describe('adminRoleService', () => {
 
     const createdRole = makeAdminRole({
       ...existingRole,
-      name: 'New role',
+      name: newRoleName,
       position: 6,
       permissions: 0n,
     })
@@ -47,7 +48,7 @@ describe('adminRoleService', () => {
     prisma.user.findMany.mockResolvedValue([])
     prisma.$transaction.mockImplementation(async callback => callback(prisma))
 
-    const createBody = makeCreateAdminRoleBody({ name: 'New role' })
+    const createBody = makeCreateAdminRoleBody({ name: newRoleName })
     const service = new AdminRoleService(prisma, appEvents)
     const result = await service.create(createBody, context.userId, context.requestId)
 
@@ -60,7 +61,7 @@ describe('adminRoleService', () => {
     ])
     expect(prisma.adminRole.create).toHaveBeenCalledWith({
       data: {
-        name: 'New role',
+        name: newRoleName,
         permissions: 0n,
         position: 6,
       },
@@ -80,10 +81,10 @@ describe('adminRoleService', () => {
   })
 
   it('patch does not throw on coherent positions and emits upsert per role', async () => {
-    const roleA = makeAdminRole({ id: 'a', name: 'A', position: 1 })
-    const roleB = makeAdminRole({ id: 'b', name: 'B', position: 2 })
-    const patchedA = makePatchAdminRoleBody(roleA, { name: 'A-renamed' })
-    const patchedB = makePatchAdminRoleBody(roleB, { name: 'B-renamed' })
+    const roleA = makeAdminRole({ position: 1 })
+    const roleB = makeAdminRole({ position: 2 })
+    const patchedA = makePatchAdminRoleBody(roleA, { name: faker.word.sample() })
+    const patchedB = makePatchAdminRoleBody(roleB, { name: faker.word.sample() })
 
     prisma.adminRole.findMany.mockResolvedValue([roleA, roleB])
     prisma.adminRole.findFirst.mockResolvedValueOnce(roleA).mockResolvedValueOnce(roleB)
@@ -93,7 +94,7 @@ describe('adminRoleService', () => {
     const service = new AdminRoleService(prisma, appEvents)
     await expect(service.patch([patchedA, patchedB], context.userId, context.requestId)).resolves.toBeDefined()
     expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
-    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', { id: 'a' }, {
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', { id: roleA.id }, {
       action: 'Update Admin Role',
       ...context,
     })
@@ -102,7 +103,7 @@ describe('adminRoleService', () => {
   it('counts members per managed role, ignoring OIDC role ids', async () => {
     const managedRole = makeAdminRole({ oidcGroup: '' })
     const otherManagedRole = makeAdminRole({ oidcGroup: '' })
-    const oidcRole = makeAdminRole({ oidcGroup: '/console/admin' })
+    const oidcRole = makeAdminRole({ oidcGroup: faker.string.uuid() })
 
     prisma.adminRole.findMany.mockResolvedValue([managedRole, otherManagedRole])
     prisma.user.findMany.mockResolvedValue([
@@ -124,21 +125,22 @@ describe('adminRoleService', () => {
 
     const service = new AdminRoleService(prisma, appEvents)
 
-    await expect(service.delete('missing', context.userId, context.requestId)).rejects.toBeInstanceOf(NotFoundException)
+    await expect(service.delete(faker.string.uuid(), context.userId, context.requestId)).rejects.toBeInstanceOf(NotFoundException)
     expect(appEvents.emitAdminRoleEvent).not.toHaveBeenCalled()
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
   it('delete surfaces a captured KO as 422 and aborts the deletion', async () => {
-    prisma.adminRole.findUnique.mockResolvedValue({ id: 'role-id' })
+    const roleId = faker.string.uuid()
+    prisma.adminRole.findUnique.mockResolvedValue({ id: roleId })
     appEvents.emitAdminRoleEvent.mockResolvedValue({
       gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') },
     })
 
     const service = new AdminRoleService(prisma, appEvents)
 
-    await expect(service.delete('role-id', context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
-    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.delete', { id: 'role-id' }, {
+    await expect(service.delete(roleId, context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.delete', { id: roleId }, {
       action: 'Delete Admin Role',
       ...context,
     })
@@ -155,7 +157,7 @@ describe('adminRoleService', () => {
 
     const service = new AdminRoleService(prisma, appEvents)
 
-    await expect(service.create(makeCreateAdminRoleBody({ name: 'New role' }), context.userId, context.requestId))
+    await expect(service.create(makeCreateAdminRoleBody(), context.userId, context.requestId))
       .rejects.toBeInstanceOf(UnprocessableEntityException)
     expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', expect.objectContaining({ id: expect.any(String) }), {
       action: 'Create Admin Role',
