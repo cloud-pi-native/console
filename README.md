@@ -28,7 +28,7 @@ cd console
   - [Plugin compose >= v2.35](https://github.com/docker/compose) (attention à ne pas avoir une vieille version qui traînerait dans `~/.docker/cli-plugins/` !). Permet de composer plusieurs conteneurs Docker
   - [Plugin buildx](https://github.com/docker/buildx) Permet d'étendre les capacités de Docker à l'aide de BuildKit
 - [mise](https://mise.jdx.dev/) pour installer les versions de Node.js, pnpm et fnox fixées par le dépôt.
-- Pour les secrets de démonstration : le trousseau natif sous macOS ; sous Linux, [pass](https://www.passwordstore.org/) initialisé avec une clé GPG ou un trousseau compatible Secret Service. La CI n’a besoin ni de l’un ni de l’autre.
+- Pour les secrets de démonstration, consulter le [support de fnox par environnement](./ENVIRONMENTS.md#support-de-fnox-par-environnement). Sous Windows, utiliser de préférence WSL 2.
 
 #### Prérequis de configuration du projet
 

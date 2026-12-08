@@ -48,7 +48,26 @@ La décision et le registre de variables sont documentés dans [`docs/adr/0001-m
 | Intégration hybride | `mise run integ` |
 | CI | `mise -E ci run <tâche>` |
 
-Installer les outils avec `mise install`, puis lancer `mise run setup` pour ajouter les secrets de démonstration manquants sans remplacer les entrées existantes.
+### Support de fnox par environnement
+
+Le fournisseur fnox dépend du contexte d’exécution. Pour le développement local, il s’agit de la machine qui lance `mise`, même si le client et le backend tournent ensuite dans Docker.
+
+| Environnement | Stockage des secrets de démonstration | Prérequis et limites |
+| --- | --- | --- |
+| Linux | `pass` par défaut, dans `fnox/console/local/` | Installer [`pass`](https://www.passwordstore.org/) et l’initialiser avec une clé GPG. Pour utiliser le trousseau du bureau à la place, disposer d’un service Secret Service déverrouillé sur D-Bus (par exemple GNOME Keyring ou KWallet) et exporter `FNOX_PROFILE=keychain` dans les terminaux concernés avant de lancer les tâches. Le parcours Secret Service a été testé sous Linux. |
+| macOS | Trousseau natif, profil `keychain` sélectionné automatiquement | Ni `pass` ni GPG ne sont nécessaires pour la démonstration locale. macOS peut demander l’autorisation d’accéder au trousseau. Le parcours reste à confirmer sur une machine Mac. |
+| Windows avec WSL 2 | Comme sur Linux : `pass` par défaut | Utiliser la distribution WSL 2 pour cloner le dépôt, installer `mise` et exécuter les commandes Bash. Pour Docker Desktop, activer [l’intégration WSL 2](https://docs.docker.com/desktop/features/wsl/) pour cette distribution. Fnox utilise le stockage Linux, pas le Gestionnaire d’identifiants Windows. C’est la voie recommandée, mais elle n’a pas encore été testée. |
+| Windows natif | Aucun parcours Console validé | [Fnox prend en charge le Gestionnaire d’identifiants Windows](https://github.com/jdx/fnox/blob/v1.36.0/docs/providers/keychain.md), mais la Console ne le sélectionne pas automatiquement et ses lanceurs utilisent Bash. |
+
+Depuis le terminal choisi, installer les outils avec `mise install`, puis lancer `mise run setup`. Cette tâche ajoute les secrets de démonstration manquants sans remplacer les entrées existantes. Pour vérifier leur injection sans afficher leur valeur :
+
+```bash
+mise exec -- fnox exec -- bash -c 'test -n "$SESSION_SECRET"'
+```
+
+- **Intégration hybride (`integ`)** : les identifiants des services distants restent dans `pass`, y compris sur macOS. Le profil conserve le fournisseur de développement pour les secrets locaux de base. Ne jamais utiliser les identifiants de démonstration pour un service distant.
+- **CI (`ci`)** : fnox injecte les valeurs de démonstration dédiées aux tests. Ni `pass`, ni un trousseau utilisateur ne sont nécessaires. Les secrets GitHub Actions sont fournis séparément aux étapes qui les utilisent.
+- **Déploiement (PAX, OpenShift)** : cette matrice ne qualifie pas les environnements déployés et ne change pas la gestion de leurs secrets.
 
 ## Configuration pour le développement entièrement en local
 
@@ -76,7 +95,7 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.local.yml`](docker/docker-compose.local.yml) (infrastructure uniquement : Keycloak, PostgreSQL, pgAdmin, OpenCDS mock et Jaeger)
 
-Configuration : `mise.toml` pour les valeurs publiques et `fnox.toml` pour les références aux secrets. `mise run setup` initialise les secrets de démonstration dans le trousseau natif sous macOS, ou dans `pass` sous Linux. Pour utiliser un trousseau compatible Secret Service sous Linux, exportez `FNOX_PROFILE=keychain` dans les terminaux concernés avant de lancer `mise run setup` et les tâches de développement.
+Configuration : `mise.toml` pour les valeurs publiques et `fnox.toml` pour les références aux secrets. Voir le [support de fnox par environnement](#support-de-fnox-par-environnement) pour initialiser le stockage local.
 
 **Commandes de lancement :**
 
