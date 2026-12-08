@@ -249,4 +249,18 @@ describe('appEventsService', () => {
       projectId: null,
     }))
   })
+
+  it('journals the log payload instead of the emitted payload when provided', async () => {
+    const payload = makeAdminRoleEventPayload()
+    const logPayload = { id: payload.id }
+    eventEmitter.emitAsync.mockResolvedValue([])
+
+    const results = await service.emitAdminRoleEvent('adminRole.upsert', payload, { action: 'Update Admin Role' }, logPayload)
+
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.upsert', payload)
+    expect(results).toEqual({})
+    expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ args: logPayload }),
+    }))
+  })
 })

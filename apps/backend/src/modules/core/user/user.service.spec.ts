@@ -102,12 +102,12 @@ describe('userService', () => {
       id: roleBefore.id,
       oidcGroup: roleBefore.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId })
+    }, { action: 'Update Users', userId, requestId }, { id: roleBefore.id, oidcGroup: roleBefore.oidcGroup })
     expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
       id: roleAfter.id,
       oidcGroup: roleAfter.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId })
+    }, { action: 'Update Users', userId, requestId }, { id: roleAfter.id, oidcGroup: roleAfter.oidcGroup })
     expect(result).toHaveLength(1)
   })
 
@@ -124,5 +124,24 @@ describe('userService', () => {
     await expect(
       service.patchUsers([{ id: user.id, adminRoleIds: [role.id] }], faker.string.uuid(), faker.string.uuid()),
     ).rejects.toBeInstanceOf(UnprocessableEntityException)
+  })
+
+  it('emits every impacted role before surfacing a captured KO as 422', async () => {
+    const roleBefore = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const roleAfter = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const user = makeUser({ adminRoleIds: [roleBefore.id] })
+    prisma.user.findMany.mockImplementation(async (_args) => {
+      return [_args.select?.adminRoleIds ? { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, adminRoleIds: [roleBefore.id, roleAfter.id] } : user]
+    })
+    prisma.adminRole.findMany.mockResolvedValue([roleBefore, roleAfter])
+    prisma.$transaction.mockImplementation(async cb => cb(mockDeep<Prisma.TransactionClient>()))
+    events.emitAdminRoleEvent
+      .mockResolvedValueOnce({ gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') } })
+      .mockResolvedValueOnce({})
+
+    await expect(
+      service.patchUsers([{ id: user.id, adminRoleIds: [roleAfter.id] }], faker.string.uuid(), faker.string.uuid()),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(events.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
   })
 })
