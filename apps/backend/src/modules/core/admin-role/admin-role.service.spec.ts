@@ -1,7 +1,7 @@
-import type { EventEmitter2 } from '@nestjs/event-emitter'
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
+import type { AppEventsService } from '../events/app-events.service'
 import { adminRoleContract } from '@cpn-console/shared'
-import { NotFoundException } from '@nestjs/common'
+import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import { makeUser } from '../project/project-testing.utils'
@@ -14,14 +14,17 @@ import { AdminRoleService } from './admin-role.service'
 
 describe('adminRoleService', () => {
   let prisma: ReturnType<typeof mockDeep<PrismaService>>
-  let eventEmitter: ReturnType<typeof mockDeep<EventEmitter2>>
+  let appEvents: ReturnType<typeof mockDeep<AppEventsService>>
 
   beforeEach(() => {
     vi.clearAllMocks()
     prisma = mockDeep<PrismaService>()
-    eventEmitter = mockDeep<EventEmitter2>()
-    eventEmitter.emitAsync.mockResolvedValue([])
+    appEvents = mockDeep<AppEventsService>()
+    appEvents.emitAdminRoleEvent.mockResolvedValue({})
   })
+
+  const context = { userId: 'user-id', requestId: 'request-id' }
+
 
   it('creates a role at the next position and returns the refreshed role list', async () => {
     const existingRole = makeAdminRole({
@@ -45,8 +48,8 @@ describe('adminRoleService', () => {
     prisma.$transaction.mockImplementation(async callback => callback(prisma))
 
     const createBody = makeCreateAdminRoleBody({ name: 'New role' })
-    const service = new AdminRoleService(prisma, eventEmitter)
-    const result = await service.create(createBody)
+    const service = new AdminRoleService(prisma, appEvents)
+    const result = await service.create(createBody, context.userId, context.requestId)
 
     expect(result).toEqual([
       expect.objectContaining({
@@ -70,8 +73,9 @@ describe('adminRoleService', () => {
         type: true,
       },
     })
-    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.upsert', {
-      id: existingRole.id,
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', { id: existingRole.id }, {
+      action: 'Create Admin Role',
+      ...context,
     })
   })
 
@@ -86,9 +90,13 @@ describe('adminRoleService', () => {
     prisma.user.findMany.mockResolvedValue([])
     prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
 
-    const service = new AdminRoleService(prisma, eventEmitter)
-    await expect(service.patch([patchedA, patchedB])).resolves.toBeDefined()
-    expect(eventEmitter.emitAsync).toHaveBeenCalledTimes(2)
+    const service = new AdminRoleService(prisma, appEvents)
+    await expect(service.patch([patchedA, patchedB], context.userId, context.requestId)).resolves.toBeDefined()
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', { id: 'a' }, {
+      action: 'Update Admin Role',
+      ...context,
+    })
   })
 
   it('counts members per managed role, ignoring OIDC role ids', async () => {
@@ -103,7 +111,7 @@ describe('adminRoleService', () => {
     ])
     prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(prisma))
 
-    const service = new AdminRoleService(prisma, eventEmitter)
+    const service = new AdminRoleService(prisma, appEvents)
     const counts = await service.memberCounts()
 
     expect(counts).toEqual({ [managedRole.id]: 2, [otherManagedRole.id]: 1 })
@@ -114,10 +122,44 @@ describe('adminRoleService', () => {
   it('delete rejects an unknown role without emitting adminRole.delete', async () => {
     prisma.adminRole.findUnique.mockResolvedValue(null)
 
-    const service = new AdminRoleService(prisma, eventEmitter)
+    const service = new AdminRoleService(prisma, appEvents)
 
-    await expect(service.delete('missing')).rejects.toBeInstanceOf(NotFoundException)
-    expect(eventEmitter.emitAsync).not.toHaveBeenCalled()
+    await expect(service.delete('missing', context.userId, context.requestId)).rejects.toBeInstanceOf(NotFoundException)
+    expect(appEvents.emitAdminRoleEvent).not.toHaveBeenCalled()
     expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('delete surfaces a captured KO as 422 and aborts the deletion', async () => {
+    prisma.adminRole.findUnique.mockResolvedValue({ id: 'role-id' })
+    appEvents.emitAdminRoleEvent.mockResolvedValue({
+      gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') },
+    })
+
+    const service = new AdminRoleService(prisma, appEvents)
+
+    await expect(service.delete('role-id', context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.delete', { id: 'role-id' }, {
+      action: 'Delete Admin Role',
+      ...context,
+    })
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('create surfaces a captured KO on adminRole.upsert as 422', async () => {
+    prisma.adminRole.findFirst.mockResolvedValue(makeAdminRole({ position: 1 }))
+    prisma.adminRole.create.mockResolvedValue(makeAdminRole({ position: 2 }))
+    prisma.$transaction.mockImplementation(async cb => cb(prisma))
+    appEvents.emitAdminRoleEvent.mockResolvedValue({
+      keycloak: { status: 'KO', message: 'Group sync failed', executionTime: 20, error: new Error('boom') },
+    })
+
+    const service = new AdminRoleService(prisma, appEvents)
+
+    await expect(service.create(makeCreateAdminRoleBody({ name: 'New role' }), context.userId, context.requestId))
+      .rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', expect.objectContaining({ id: expect.any(String) }), {
+      action: 'Create Admin Role',
+      ...context,
+    })
   })
 })

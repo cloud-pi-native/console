@@ -1,7 +1,10 @@
 import type { AllUsers, LettersQuery, MatchingUsers, PatchUsers, PatchUsersBody } from '@cpn-console/shared'
+import type { FastifyRequest } from 'fastify'
+import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { z } from 'zod'
 import { AllUsersQuerySchema, MatchingUsersQuerySchema, PatchUsersBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Get, Inject, Patch, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, Inject, Patch, Query, Req, UseGuards } from '@nestjs/common'
+import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
@@ -35,8 +38,10 @@ export class UserController {
   @RequireAdminPermission('ManageUsers')
   async patchUsers(
     @Body(new ZodValidationPipe(PatchUsersBodySchema)) users: PatchUsersBody,
+    @AuthUser() user: UserContext,
+    @Req() request: FastifyRequest,
   ): Promise<PatchUsers> {
-    const updatedUsers = await this.userService.patchUsers(users)
+    const updatedUsers = await this.userService.patchUsers(users, user.userId, request.id)
     return updatedUsers.map(toContractUser)
   }
 }
