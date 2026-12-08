@@ -208,25 +208,28 @@ describe('appEventsService', () => {
   })
 
   it('emits and logs adminRole events with the merged listener results and no project id', async () => {
+    const roleId = faker.string.uuid()
+    const userId = faker.string.uuid()
+    const requestId = faker.string.uuid()
     eventEmitter.emitAsync.mockResolvedValue([
       { keycloak: { status: 'OK', message: 'Synced', executionTime: 10 } },
       { gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') } },
     ])
 
-    const results = await service.emitAdminRoleEvent('adminRole.upsert', makeAdminRoleEventPayload({ id: 'role-id' }), { action: 'Create Admin Role', userId: 'user-id', requestId: 'request-id' })
+    const results = await service.emitAdminRoleEvent('adminRole.upsert', makeAdminRoleEventPayload({ id: roleId }), { action: 'Create Admin Role', userId, requestId })
 
-    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.upsert', { id: 'role-id' })
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.upsert', { id: roleId })
     expect(results).toEqual({
       keycloak: expect.objectContaining({ status: 'OK' }),
       gitlab: expect.objectContaining({ status: 'KO' }),
     })
     expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
       action: 'Create Admin Role',
-      userId: 'user-id',
-      requestId: 'request-id',
+      userId,
+      requestId,
       projectId: null,
       data: expect.objectContaining({
-        args: { id: 'role-id' },
+        args: { id: roleId },
         failed: ['gitlab'],
         messageResume: expect.stringContaining('gitlab'),
       }),
@@ -234,11 +237,12 @@ describe('appEventsService', () => {
   })
 
   it('emits and logs adminRole.delete the same way', async () => {
+    const payload = makeAdminRoleEventPayload()
     eventEmitter.emitAsync.mockResolvedValue([])
 
-    const results = await service.emitAdminRoleEvent('adminRole.delete', { id: 'role-id' }, { action: 'Delete Admin Role' })
+    const results = await service.emitAdminRoleEvent('adminRole.delete', payload, { action: 'Delete Admin Role' })
 
-    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.delete', { id: 'role-id' })
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('adminRole.delete', { id: payload.id })
     expect(results).toEqual({})
     expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
       action: 'Delete Admin Role',

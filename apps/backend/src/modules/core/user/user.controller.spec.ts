@@ -1,8 +1,9 @@
-import type { FastifyRequest } from 'fastify'
 import type { TestingModule } from '@nestjs/testing'
+import type { FastifyRequest } from 'fastify'
 import type { MockProxy } from 'vitest-mock-extended'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { AllUsersQuerySchema } from '@cpn-console/shared'
+import { faker } from '@faker-js/faker'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mock } from 'vitest-mock-extended'
@@ -60,10 +61,10 @@ describe('userController', () => {
     const users = [makeUser()]
     service.patchUsers.mockResolvedValue(users)
     const body = [{ id: users[0].id, adminRoleIds: ['r1'] }]
-    const user = { userId: 'user-id' } as UserContext
-    const request = { id: 'request-id' } as FastifyRequest
+    const user = { userId: faker.string.uuid() } as UserContext
+    const request = { id: faker.string.uuid() } as FastifyRequest
 
     expect(await controller.patchUsers(body, user, request)).toEqual(users.map(toContractUser))
-    expect(service.patchUsers).toHaveBeenCalledWith(body, 'user-id', 'request-id')
+    expect(service.patchUsers).toHaveBeenCalledWith(body, user.userId, request.id)
   })
 })
