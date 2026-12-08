@@ -255,7 +255,7 @@ export class SonarqubeClientService {
   async ensureUserGroup(params: CreateUserGroupParams): Promise<void> {
     await ensure<SonarqubeGroup | undefined>({
       create: async () => {
-        await this.http.fetch('user_groups/create', z.unknown(), { method: 'POST', query: params })
+        await this.http.send('user_groups/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -269,7 +269,7 @@ export class SonarqubeClientService {
   async ensurePermissionTemplate(params: CreatePermissionTemplateParams): Promise<void> {
     await ensure<SonarqubePermissionTemplate | undefined>({
       create: async () => {
-        await this.http.fetch('permissions/create_template', z.unknown(), { method: 'POST', query: params })
+        await this.http.send('permissions/create_template', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -286,27 +286,27 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   async setPermissionDefaultTemplate(params: SetPermissionDefaultTemplateParams) {
-    await this.http.fetch('permissions/set_default_template', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('permissions/set_default_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionProjectCreatorToTemplate(params: AddPermissionProjectCreatorToTemplateParams) {
-    await this.http.fetch('permissions/add_project_creator_to_template', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('permissions/add_project_creator_to_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionGroupToTemplate(params: AddPermissionGroupToTemplateParams) {
-    await this.http.fetch('permissions/add_group_to_template', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('permissions/add_group_to_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionGroup(params: AddPermissionGroupParams) {
-    await this.http.fetch('permissions/add_group', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('permissions/add_group', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionUser(params: AddPermissionUserParams) {
-    await this.http.fetch('permissions/add_user', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('permissions/add_user', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
@@ -321,7 +321,7 @@ export class SonarqubeClientService {
   async ensureUser(params: CreateUserParams): Promise<SonarqubeUser | undefined> {
     return ensure<SonarqubeUser | undefined>({
       create: async () => {
-        await this.http.fetch('users/create', z.unknown(), { method: 'POST', query: params })
+        await this.http.send('users/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -335,17 +335,17 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   async updateUser(params: UpdateUserParams) {
-    await this.http.fetch('users/update', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('users/update', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async deactivateUser(params: DeactivateUserParams) {
-    await this.http.fetch('users/deactivate', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('users/deactivate', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async revokeUserToken(params: RevokeUserTokenParams) {
-    await this.http.fetch('user_tokens/revoke', z.unknown(), { method: 'POST', query: params })
+    await this.http.send('user_tokens/revoke', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
@@ -365,7 +365,7 @@ export class SonarqubeClientService {
   async ensureProject(params: CreateProjectParams): Promise<void> {
     await ensure<SonarqubeProject | undefined>({
       create: async () => {
-        await this.http.fetch('projects/create', z.unknown(), { method: 'POST', query: params })
+        await this.http.send('projects/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -380,7 +380,7 @@ export class SonarqubeClientService {
   @StartActiveSpan()
   async deleteProject(params: DeleteProjectParams) {
     try {
-      await this.http.fetch('projects/delete', z.unknown(), { method: 'POST', query: params })
+      await this.http.send('projects/delete', { method: 'POST', query: params })
     } catch (error) {
       // Deletion must be idempotent: concurrent reconciliations of the same
       // project (hook replay, admin resync) both list the orphan, the first

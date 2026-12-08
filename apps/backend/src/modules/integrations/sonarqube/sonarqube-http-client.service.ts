@@ -72,6 +72,24 @@ export class SonarqubeHttpClientService {
     return result
   }
 
+  async send(path: string, options: SonarqubeFetchOptions = {}): Promise<void> {
+    const span = trace.getActiveSpan()
+    const method = (options.method ?? 'POST').toUpperCase()
+    span?.setAttribute('sonarqube.method', method)
+    span?.setAttribute('sonarqube.path', path)
+
+    const request = this.createRequest(path, method, options)
+    const response = await fetch(request).catch((error) => {
+      throw new SonarqubeError('Unexpected', error instanceof Error ? error.message : String(error), { method, path })
+    })
+    span?.setAttribute('sonarqube.http.status', response.status)
+    if (response.status >= 400) {
+      const kind = response.status >= 500 ? 'ServerError' : 'ClientError'
+      const result = await handleResponse(response, z.unknown(), { method, path })
+      throw new SonarqubeError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
+    }
+  }
+
   private createRequest(path: string, method: string, options: SonarqubeFetchOptions): Request {
     const url = new URL(path, this.apiBaseUrl)
     if (options.query) {
