@@ -70,7 +70,7 @@ export class UserService {
         members: members
           .filter(({ adminRoleIds }) => adminRoleIds.includes(role.id))
           .map(({ id, email, firstName, lastName }) => ({ id, email, firstName, lastName })),
-      }, { action: 'Update Users', userId, requestId }, { id: role.id, oidcGroup: role.oidcGroup })
+      }, { action: 'Update Users', userId, requestId })
 
       if (getFailedPlugins(results).length) {
         failedRoleIds.push(role.id)
