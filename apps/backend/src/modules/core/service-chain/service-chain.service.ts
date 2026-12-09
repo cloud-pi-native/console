@@ -14,16 +14,12 @@ export class ServiceChainService {
 
   @StartActiveSpan()
   async list(): Promise<ServiceChain[]> {
-    return ServiceChainListSchema.parse(
-      await this.openCdsClient.get('/requests'),
-    )
+    return this.openCdsClient.get('/requests', ServiceChainListSchema)
   }
 
   @StartActiveSpan()
   async getDetails(id: string): Promise<ServiceChainDetails> {
-    return ServiceChainDetailsSchema.parse(
-      await this.openCdsClient.get(`/requests/${id}`),
-    )
+    return this.openCdsClient.get(`/requests/${id}`, ServiceChainDetailsSchema)
   }
 
   @StartActiveSpan()
@@ -38,8 +34,6 @@ export class ServiceChainService {
 
   @StartActiveSpan()
   async getFlows(id: string): Promise<ServiceChainFlows> {
-    return ServiceChainFlowsSchema.parse(
-      await this.openCdsClient.get(`/requests/${id}/flows`),
-    )
+    return this.openCdsClient.get(`/requests/${id}/flows`, ServiceChainFlowsSchema)
   }
 }
