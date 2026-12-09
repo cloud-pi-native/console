@@ -8,6 +8,7 @@ import { GitlabHealthService } from '../../integrations/gitlab/gitlab-health.ser
 import { KeycloakHealthService } from '../../integrations/keycloak/keycloak-health.service'
 import { NexusHealthService } from '../../integrations/nexus/nexus-health.service'
 import { RegistryHealthService } from '../../integrations/registry/registry-health.service'
+import { SonarqubeHealthService } from '../../integrations/sonarqube/sonarqube-health.service'
 import { VaultHealthService } from '../../integrations/vault/vault-health.service'
 import { ServiceChainHealthService } from '../service-chain/service-chain-health.service'
 import { HealthzService } from './healthz.service'
@@ -23,6 +24,7 @@ describe('healthzService', () => {
     let vault: ReturnType<typeof mockDeep<VaultHealthService>>
     let nexus: ReturnType<typeof mockDeep<NexusHealthService>>
     let registry: ReturnType<typeof mockDeep<RegistryHealthService>>
+    let sonarqube: ReturnType<typeof mockDeep<SonarqubeHealthService>>
     let argocd: ReturnType<typeof mockDeep<ArgoCDHealthService>>
     let healthService: ReturnType<typeof mockDeep<ServiceChainHealthService>>
     let service: HealthzService
@@ -39,6 +41,7 @@ describe('healthzService', () => {
       vault = mockDeep<VaultHealthService>()
       nexus = mockDeep<NexusHealthService>()
       registry = mockDeep<RegistryHealthService>()
+      sonarqube = mockDeep<SonarqubeHealthService>()
       argocd = mockDeep<ArgoCDHealthService>()
       healthService = mockDeep<ServiceChainHealthService>()
       const moduleRef = await Test.createTestingModule({
@@ -52,6 +55,7 @@ describe('healthzService', () => {
           { provide: VaultHealthService, useValue: vault },
           { provide: NexusHealthService, useValue: nexus },
           { provide: RegistryHealthService, useValue: registry },
+          { provide: SonarqubeHealthService, useValue: sonarqube },
           { provide: ArgoCDHealthService, useValue: argocd },
           { provide: ServiceChainHealthService, useValue: healthService },
         ],
@@ -68,6 +72,7 @@ describe('healthzService', () => {
       expect(vault.check).toHaveBeenCalled()
       expect(nexus.check).toHaveBeenCalled()
       expect(registry.check).toHaveBeenCalled()
+      expect(sonarqube.check).toHaveBeenCalled()
       expect(argocd.check).toHaveBeenCalled()
       expect(healthService.check).toHaveBeenCalled()
     })
