@@ -6,6 +6,7 @@ import { ConfigModule } from '@nestjs/config'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 import { Test } from '@nestjs/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import z from 'zod'
 import { baseConfigFactory } from '../src/config/base.config'
 import { AuthModule } from '../src/modules/infrastructure/auth/auth.module'
 import { DatabaseModule } from '../src/modules/infrastructure/database/database.module'
@@ -143,7 +144,7 @@ describeWithNexus('NexusService (e2e)', () => {
     expect(users.some(u => u.userId === testProjectSlug)).toBe(true)
 
     const vaultPath = generateNexusCredPath(config.projectsRootDir, testProjectSlug)
-    const secret = await vaultService.read(vaultPath)
+    const secret = await vaultService.read(vaultPath, z.record(z.string(), z.string()))
     expect(secret.data?.NEXUS_USERNAME).toBe(testProjectSlug)
     expect(secret.data?.NEXUS_PASSWORD).toBeTruthy()
   }, NEXUS_SYNC_TIMEOUT)
