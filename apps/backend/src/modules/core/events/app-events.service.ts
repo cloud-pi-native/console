@@ -169,9 +169,8 @@ export class AppEventsService {
     event: AdminRoleEventName,
     payload: AdminRoleEventPayload,
     context: EventContext,
-    logPayload?: AdminRoleEventPayload,
   ): Promise<PluginResults> {
-    return this.emitAndLog(event, payload, null, context, logPayload)
+    return this.emitAndLog(event, payload, null, context)
   }
 
   // Emits a zone event. Zones have no project row: the log carries no project id
@@ -190,7 +189,6 @@ export class AppEventsService {
     payload: unknown,
     projectId: string | null,
     context: EventContext,
-    logPayload?: unknown,
   ): Promise<PluginResults> {
     const start = process.hrtime.bigint()
     const responses = await this.eventEmitter.emitAsync(event, payload)
@@ -201,7 +199,7 @@ export class AppEventsService {
 
     await this.logs.addLog({
       action: context.action,
-      data: formatEventLogData(logPayload ?? payload, results, totalExecutionTime),
+      data: formatEventLogData(payload, results, totalExecutionTime),
       userId: context.userId ?? null,
       requestId: context.requestId ?? null,
       projectId,

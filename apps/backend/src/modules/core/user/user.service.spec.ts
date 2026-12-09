@@ -102,12 +102,12 @@ describe('userService', () => {
       id: roleBefore.id,
       oidcGroup: roleBefore.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId }, { id: roleBefore.id, oidcGroup: roleBefore.oidcGroup })
+    }, { action: 'Update Users', userId, requestId })
     expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
       id: roleAfter.id,
       oidcGroup: roleAfter.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId }, { id: roleAfter.id, oidcGroup: roleAfter.oidcGroup })
+    }, { action: 'Update Users', userId, requestId })
     expect(result).toHaveLength(1)
   })
 
