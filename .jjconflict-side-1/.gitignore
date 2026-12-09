@@ -1,0 +1,79 @@
+# code
+.vscode/*
+!.vscode/vue-dsfr.code-snippets
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+
+# modules
+node_modules
+**/node_modules
+
+# env
+.env
+.env.ci
+.env.test
+.env.prod
+.env.int
+.env.integ
+.env.codespace
+.env.docker
+
+# local mise/fnox overrides
+mise.local.toml
+mise.*.local.toml
+fnox.local.toml
+.fnox.local.toml
+
+# act
+**/act/artifacts
+**/act/docker/registry/auth
+**/act/docker/registry/data
+
+# vitest
+coverage
+apps/client/vite.config.*.timestamp-*.mjs
+
+# sonarqube
+.scannerwork
+
+# keycloak
+keycloak/data
+
+# turbo
+.turbo
+
+# kube config
+.kubeconfig
+
+# dist
+dist
+build
+components.d.ts
+*.tsbuildinfo
+
+# types
+types/
+
+# helm
+charts/
+
+# integration helm values
+**/env/dso-values-integ.yaml
+**/env/kind-values.yml
+
+# tmp dev files
+.eslintcache
+ci/kind/configs/rendered
+
+# Playwright
+playwright/test-results/
+playwright/playwright-report/
+playwright/blob-report/
+playwright/playwright/.cache/
+
+# local worktrees, tasks, etc.
+.worktrees/
+tasks/

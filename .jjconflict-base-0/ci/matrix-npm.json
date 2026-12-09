@@ -1,0 +1,34 @@
+{
+  "apps": [
+    {
+      "name": "@cpn-console/backend",
+      "path": "./apps/backend"
+    },
+    {
+      "name": "@cpn-console/client",
+      "path": "./apps/client"
+    }
+  ],
+  "packages": [
+    {
+      "name": "@cpn-console/shared",
+      "path": "./packages/shared"
+    },
+    {
+      "name": "@cpn-console/logger",
+      "path": "./packages/logger"
+    },
+    {
+      "name": "@cpn-console/test-utils",
+      "path": "./packages/test-utils"
+    },
+    {
+      "name": "@cpn-console/eslint-config",
+      "path": "./packages/eslintconfig"
+    },
+    {
+      "name": "@cpn-console/ts-config",
+      "path": "./packages/tsconfig"
+    }
+  ]
+}

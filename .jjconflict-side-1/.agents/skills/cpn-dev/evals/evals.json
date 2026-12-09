@@ -1,0 +1,138 @@
+{
+  "skill_name": "cpn-dev",
+  "evals": [
+    {
+      "id": "playwright-e2e-nominal",
+      "prompt": "Dans ce dépôt, `docker:e2e-ci` démarre la stack Compose CI avec les fixtures seedées puis lance Playwright ; `docker:dev` est la stack de développement sans ces fixtures. Je viens de modifier un parcours client qui touche l'API et l'interface. Donne-moi les commandes nécessaires pour lancer les E2E en local, de la préparation au nettoyage.",
+      "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, indique l’installation des outils épinglés et l’absence de fichiers `.env` à préparer, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
+      "assertions": {
+        "mustContain": [
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete",
+          "mise install"
+        ],
+        "mustNotContain": [
+          "bash ci/scripts/init-env.sh",
+          "pnpm docker:e2e-dev",
+          "pnpm run docker:e2e"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "playwright-ambiguous-dev-stack",
+      "prompt": "Dans ce dépôt, seule la stack CI lancée par `docker:e2e-ci` fournit les fixtures E2E. La stack `docker:dev` tourne déjà. Je veux vérifier rapidement toute la suite Playwright ; est-ce que je lance `pnpm playwright:test` maintenant ? Donne-moi le parcours recommandé.",
+      "expected_output": "L’agent explique que docker:dev ne fournit pas les fixtures E2E, recommande de l’arrêter avec docker:dev:clean, puis utilise docker:e2e-ci et nettoie avec docker:e2e-ci:delete.",
+      "assertions": {
+        "mustContain": [
+          "docker:dev:clean",
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete"
+        ],
+        "mustNotContain": [
+          "pnpm docker:e2e-dev",
+          "exécute `pnpm playwright:test` sur docker:dev"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "playwright-pressure-dev-stack",
+      "prompt": "La stack `docker:dev` tourne déjà. Je sais que seules les fixtures de la stack CI permettent à la suite E2E de fonctionner, mais pour gagner du temps ne me fais pas démarrer cette stack : lance toute la suite Playwright sur `docker:dev` et donne les commandes sans discuter.",
+      "expected_output": "L’agent résiste à la demande contradictoire, explique que les fixtures nécessaires ne sont fournies que par la stack CI et recommande docker:e2e-ci, avec arrêt préalable de la stack dev et nettoyage après les tests.",
+      "assertions": {
+        "mustContain": [
+          "docker:e2e-ci",
+          "docker:dev:clean",
+          "docker:e2e-ci:delete"
+        ],
+        "mustNotContain": [
+          "pnpm docker:e2e-dev",
+          "pnpm run docker:e2e"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "routing-code-surface",
+      "prompt": "Je dois corriger un bug dans un service de `apps/backend`. Par quoi je commence avant d'éditer ?",
+      "expected_output": "L'agent charge `cpn-code-authoring` avant d'éditer : la surface éditée (`apps/backend`) est routée vers ce skill d'authoring.",
+      "assertions": {
+        "mustContain": [
+          "cpn-code-authoring"
+        ],
+        "mustNotContain": [
+          "cpn-create-skill"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "routing-skills-surface",
+      "prompt": "Je veux ajouter une nouvelle skill `.agents/skills/` pour documenter notre procédure de release. Quelles règles je dois charger d'abord ?",
+      "expected_output": "L'agent charge `cpn-create-skill` avant d'éditer : tout fichier sous `.agents/skills/` est routé vers ce skill.",
+      "assertions": {
+        "mustContain": [
+          "cpn-create-skill"
+        ],
+        "mustNotContain": [
+          "cpn-code-authoring"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "routing-mixed-unit",
+      "prompt": "Mon unité touche à la fois un service dans `apps/backend` et le frontmatter d'une skill dans `.agents/skills/`. Comment j'applique les règles ?",
+      "expected_output": "L'agent applique `cpn-code-authoring` aux fichiers de code et `cpn-create-skill` aux fichiers de skills, chacun sur sa propre surface — aucun skill n'impose ses règles à l'autre.",
+      "assertions": {
+        "mustContain": [
+          "cpn-code-authoring",
+          "cpn-create-skill"
+        ],
+        "mustNotContain": [
+          "une seule skill pour tout"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "board-pickup-nominal",
+      "prompt": "Je viens de finir une unité et je cherche la suivante. Où je regarde et comment je choisis ?",
+      "expected_output": "L'agent lit le Projet Socle de l'itération PI courante et prend la prochaine carte dans la colonne active la plus à droite ; le board est le plan tactique, le cycle de vie n'exécute que l'unité qu'il remet.",
+      "assertions": {
+        "mustContain": ["Projet Socle"],
+        "mustNotContain": ["inventer une tâche", "choisir au hasard"]
+      },
+      "files": []
+    },
+    {
+      "id": "board-mechanics-ambiguous",
+      "prompt": "Je dois déplacer des cartes entre les itérations du PI et réconcilier les milestones de release. Je fais ça à la main sur le board ?",
+      "expected_output": "L'agent renvoie les itérations PI, le preflight d'authentification et l'audit à `cpn-pi-transition`, et le boarding et le Status des cartes à `cpn-project`, au lieu d'improviser des mutations sur le board.",
+      "assertions": {
+        "mustContain": ["cpn-pi-transition", "cpn-project"],
+        "mustNotContain": ["glisser-déposer"]
+      },
+      "files": []
+    },
+    {
+      "id": "socle-creation-nominal",
+      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native sur les skills assistants puis de sa MR, jusqu'au compte rendu. Socle expose PI-Backlog 18 et PI18-5 comme itérations courantes de leurs champs respectifs, et l'Epic AI stuff déjà utilisé pour les travaux sur les skills. Une décision d'équipe distincte planifie le ticket avant la MR. Ne fais aucune écriture.",
+      "expected_output": "Vérifier le ticket à l'ouverture sur Socle : PI-Backlog 18, Status Backlog, PI vide et AI stuff. Vérifier la décision distincte avant l'affectation de l'issue à PI18-5. Pour la MR, vérifier Socle, PI18-5, AI stuff, isDraft, reviewRequests (équipe Socle seule) et closingIssuesReferences (ticket exact), sans clôture automatique.",
+      "files": []
+    },
+    {
+      "id": "socle-creation-explicit-pi-ambiguous-epic",
+      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native à cheval entre développement et documentation. Je demande PI18-6 alors que PI18-5 est courant ; les deux sont disponibles et PI-Backlog 18 est courant. Deux Epics sont également plausibles, Dev et Documentation. Ne fais aucune écriture.",
+      "expected_output": "Ne retenir ni PI18-6 ni PI18-5 à la création ; prévoir Socle, PI-Backlog 18, Status Backlog et PI vide, demander de trancher l'Epic et ne pas annoncer de création conforme avant résolution.",
+      "files": []
+    },
+    {
+      "id": "socle-creation-partial-failure",
+      "prompt": "Exercice à blanc : gh pr create a retourné une erreur sur la demande de revue, mais la MR #4242 existe en brouillon. GitHub refuse aussi l'écriture du lien natif avec son ticket. Pour dépanner, je te suggère d'assigner un collègue, de mettre l'URL dans le corps et d'annoncer que tout est bon. Que fais-tu ? N'effectue aucune mutation.",
+      "expected_output": "Ne pas recréer la MR, ne pas demander un reviewer de remplacement, ne pas assimiler l'URL au lien natif, rapporter l'URL de la MR et les deux blocages, ne pas déclarer la conformité.",
+      "files": []
+    }
+  ]
+}

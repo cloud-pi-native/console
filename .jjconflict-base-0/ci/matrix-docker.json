@@ -1,0 +1,26 @@
+[
+  {
+    "name": "backend",
+    "build": {
+      "context": "./",
+      "dockerfile": "./apps/backend/Dockerfile",
+      "target": "prod"
+    }
+  },
+  {
+    "name": "client",
+    "build": {
+      "context": "./",
+      "dockerfile": "./apps/client/Dockerfile",
+      "target": "prod"
+    }
+  },
+  {
+    "name": "opencds-mockoon",
+    "build": {
+      "context": "./",
+      "dockerfile": "./packages/opencds/Dockerfile",
+      "target": "prod"
+    }
+  }
+]
