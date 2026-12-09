@@ -17,7 +17,7 @@ de statut, recommencer. Ce skill possède la boucle, ses conditions d'arrêt
 et le routage — le cycle d'une unité est `cpn-dev`, l'isolation
 `cpn-delegate`, le board `cpn-project` ; aucun n'est restaté ici.
 
-Gate d'entrée : `cpn-plan` a tourné à terme — la boucle consomme un
+Garde-fou d'entrée : `cpn-plan` a tourné à terme — la boucle consomme un
 milestone planifié et boardé. Board vide ou backlog non planifié → retour à
 `cpn-plan`, jamais de tirage improvisé.
 
