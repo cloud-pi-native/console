@@ -326,7 +326,7 @@ describe('registryService', () => {
           const query = new URL(request.url).searchParams
           expect(query.get('q')).toBe('Level=project,ProjectID=123')
           expect(query.get('page')).toBe('1')
-          return HttpResponse.json([{ id: 3, name: 'robot$myproj+ro' }])
+          return HttpResponse.json([{ id: 3, name: 'robot$myproj+ro', duration: null }])
         }),
       )
 
@@ -335,7 +335,7 @@ describe('registryService', () => {
         robots.push(robot)
       }
 
-      expect(robots).toMatchObject([{ id: 3, name: 'robot$myproj+ro' }])
+      expect(robots).toMatchObject([{ id: 3, name: 'robot$myproj+ro', duration: null }])
     })
 
     it('rejects a robot listing Harbor refused', async () => {
