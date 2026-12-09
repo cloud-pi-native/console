@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
+import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { VaultClientService } from './vault-client.service'
@@ -59,11 +60,40 @@ describe('vault', () => {
   afterAll(() => server.close())
 
   describe('read', () => {
+    const secretSchema = z.object({ secret: z.string() })
+
     it('should read secret', async () => {
-      const result = await service.read('path')
+      const result = await service.read('path', secretSchema)
       expect(result).toEqual({
         data: { secret: 'value' },
         metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 },
+      })
+    })
+
+    it('rejects an envelope without secret content', async () => {
+      server.use(
+        http.get(`${vaultUrl}/v1/kv/data/:path`, () => {
+          return HttpResponse.json({ data: { metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+        }),
+      )
+
+      await expect(service.read('path', secretSchema)).rejects.toMatchObject({
+        name: 'VaultError',
+        kind: 'ParseError',
+      })
+    })
+
+    it('rejects a secret that does not match the schema it is read with', async () => {
+      const projectSlug = makeProjectSlug()
+      server.use(
+        http.get(`${vaultUrl}/v1/kv/data/*`, () => {
+          return HttpResponse.json({ data: { data: { SONAR_USERNAME: 'user', SONAR_PASSWORD: 'pw' }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+        }),
+      )
+
+      await expect(service.readSonarqubeUser(projectSlug)).rejects.toMatchObject({
+        name: 'VaultError',
+        kind: 'ParseError',
       })
     })
 
@@ -74,8 +104,8 @@ describe('vault', () => {
         }),
       )
 
-      await expect(service.read('path')).rejects.toBeInstanceOf(VaultError)
-      await expect(service.read('path')).rejects.toMatchObject({ kind: 'NotFound', status: HttpStatus.NOT_FOUND })
+      await expect(service.read('path', secretSchema)).rejects.toBeInstanceOf(VaultError)
+      await expect(service.read('path', secretSchema)).rejects.toMatchObject({ kind: 'NotFound', status: HttpStatus.NOT_FOUND })
     })
   })
 
@@ -248,7 +278,7 @@ describe('vault', () => {
     it('reads mirror creds and returns null when missing', async () => {
       const projectSlug = makeProjectSlug()
       const repoName = makeRepoName()
-      const expected = { username: faker.internet.username(), password: faker.internet.password() }
+      const expected = { GIT_INPUT_URL: faker.internet.url(), GIT_INPUT_PASSWORD: faker.internet.password() }
       server.use(
         http.get(`${vaultUrl}/v1/kv/data/*`, () => {
           return HttpResponse.json({ data: { data: expected, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
@@ -341,7 +371,7 @@ describe('vault', () => {
   describe('sonarqube user credentials', () => {
     it('reads the sonar user and returns null when missing', async () => {
       const projectSlug = makeProjectSlug()
-      const expected = { SONAR_USERNAME: faker.internet.username(), SONAR_PASSWORD: faker.internet.password() }
+      const expected = { SONAR_USERNAME: faker.internet.username(), SONAR_PASSWORD: faker.internet.password(), SONAR_TOKEN: faker.string.alphanumeric(24) }
       server.use(
         http.get(`${vaultUrl}/v1/kv/data/*`, () => {
           return HttpResponse.json({ data: { data: expected, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
@@ -442,7 +472,10 @@ describe('vault', () => {
           return HttpResponse.json({})
         }),
         http.get(`${vaultUrl}/v1/sys/mounts`, () => {
-          return HttpResponse.json({ data: { 'kv/': { type: 'kv', options: { version: '2' } } } })
+          return HttpResponse.json({ data: {
+            'kv/': { type: 'kv', options: { version: '2' } },
+            'identity/': { type: 'oidc', options: null },
+          } })
         }),
         http.delete(`${vaultUrl}/v1/sys/mounts/*`, ({ request }) => {
           calls.push({ path: new URL(request.url).pathname, method: request.method })
@@ -451,7 +484,10 @@ describe('vault', () => {
       )
 
       await service.createSysMount('kv', { type: 'kv', config: { force_no_cache: false }, options: { version: 2 } })
-      await expect(service.listSysMounts()).resolves.toEqual({ 'kv/': { type: 'kv', options: { version: '2' } } })
+      await expect(service.listSysMounts()).resolves.toEqual({
+        'kv/': { type: 'kv', options: { version: '2' } },
+        'identity/': { type: 'oidc', options: null },
+      })
       await service.tuneSysMount('kv', { options: { version: 2 } })
       await service.deleteSysMounts('kv')
 

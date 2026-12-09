@@ -8,7 +8,6 @@ import type {
   HarborMember,
 } from './registry-client.service'
 import type { ProjectWithDetails } from './registry-datastore.service'
-import type { VaultRobotSecret } from './registry.utils'
 import { daysAgo } from '@cpn-console/shared'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
@@ -56,6 +55,7 @@ import {
   getProjectVaultPath,
   parseBytes,
   parseGroupPaths,
+  vaultRobotSecretSchema,
 } from './registry.utils'
 
 @Injectable()
@@ -118,7 +118,7 @@ export class RegistryService {
       'registry.robot.name': robotName,
     })
     const vaultPath = getProjectVaultPath(project, this.baseConfig.projectsRootDir, `REGISTRY/${robotName}`)
-    const vaultRobotSecret = await this.vault.read<VaultRobotSecret>(vaultPath).catch((error) => {
+    const vaultRobotSecret = await this.vault.read(vaultPath, vaultRobotSecretSchema).catch((error) => {
       if (isVaultNotFound(error)) return null
       throw error
     })

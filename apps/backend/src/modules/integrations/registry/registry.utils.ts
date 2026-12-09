@@ -70,12 +70,13 @@ export function encodeBasicAuth(username: string, password: string) {
   return Buffer.from(`${username}:${password}`).toString('base64')
 }
 
-export interface VaultRobotSecret {
-  DOCKER_CONFIG: string
-  HOST: string
-  TOKEN: string
-  USERNAME: string
-}
+export const vaultRobotSecretSchema = z.object({
+  DOCKER_CONFIG: z.string(),
+  HOST: z.string(),
+  TOKEN: z.string(),
+  USERNAME: z.string(),
+})
+export type VaultRobotSecret = z.infer<typeof vaultRobotSecretSchema>
 
 export function generateVaultRobotSecret(host: string, robotName: string, robotSecret: string): VaultRobotSecret {
   const auth = `${robotName}:${robotSecret}`

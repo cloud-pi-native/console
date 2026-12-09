@@ -18,7 +18,7 @@ import { GITLAB_REST_CLIENT, GitlabClientService } from '../src/modules/integrat
 import { projectSelect } from '../src/modules/integrations/gitlab/gitlab-datastore.service'
 import { GITLAB_CI_CONFIG_PATH, INFRA_APPS_REPO_NAME, MIRROR_REPO_NAME, TOPIC_PLUGIN_MANAGED, TOPIC_SYSTEM_MANAGED } from '../src/modules/integrations/gitlab/gitlab.constants'
 import { GitlabModule } from '../src/modules/integrations/gitlab/gitlab.module'
-import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
+import { gitlabMirrorSecretSchema, VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
 import { getAll } from '../src/utils/iterable.utils'
 import { GITLAB_PURGE_SYNC_TIMEOUT, GITLAB_SYNC_TIMEOUT } from './constants'
 
@@ -168,7 +168,7 @@ describeWithGitLab('GitlabService (e2e)', () => {
     expect(isMember).toBe(true)
 
     const repoVaultPath = `${config.projectsRootDir}/${testProjectSlug}/app-mirror`
-    const repoSecret = await vaultService.read(repoVaultPath)
+    const repoSecret = await vaultService.read(repoVaultPath, gitlabMirrorSecretSchema.partial())
     expect(repoSecret?.data?.GIT_OUTPUT_USER).toBeTruthy()
     expect(repoSecret?.data?.GIT_OUTPUT_PASSWORD).toBeTruthy()
   }, GITLAB_SYNC_TIMEOUT)
