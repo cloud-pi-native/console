@@ -114,7 +114,7 @@ export const vaultSysMountSchema = z.object({
     force_no_cache: z.boolean(),
     max_lease_ttl: z.number(),
   }).passthrough().optional(),
-  options: z.record(z.string(), z.string()).optional(),
+  options: z.record(z.string(), z.string()).nullish(),
   local: z.boolean().optional(),
   seal_wrap: z.boolean().optional(),
   external_entropy_access: z.boolean().optional(),

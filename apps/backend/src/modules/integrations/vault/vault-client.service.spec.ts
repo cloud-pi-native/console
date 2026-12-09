@@ -442,7 +442,10 @@ describe('vault', () => {
           return HttpResponse.json({})
         }),
         http.get(`${vaultUrl}/v1/sys/mounts`, () => {
-          return HttpResponse.json({ data: { 'kv/': { type: 'kv', options: { version: '2' } } } })
+          return HttpResponse.json({ data: {
+            'kv/': { type: 'kv', options: { version: '2' } },
+            'identity/': { type: 'oidc', options: null },
+          } })
         }),
         http.delete(`${vaultUrl}/v1/sys/mounts/*`, ({ request }) => {
           calls.push({ path: new URL(request.url).pathname, method: request.method })
@@ -451,7 +454,10 @@ describe('vault', () => {
       )
 
       await service.createSysMount('kv', { type: 'kv', config: { force_no_cache: false }, options: { version: 2 } })
-      await expect(service.listSysMounts()).resolves.toEqual({ 'kv/': { type: 'kv', options: { version: '2' } } })
+      await expect(service.listSysMounts()).resolves.toEqual({
+        'kv/': { type: 'kv', options: { version: '2' } },
+        'identity/': { type: 'oidc', options: null },
+      })
       await service.tuneSysMount('kv', { options: { version: 2 } })
       await service.deleteSysMounts('kv')
 

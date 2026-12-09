@@ -38,9 +38,9 @@ export const harborProjectSchema = z.object({
 export type HarborProject = z.infer<typeof harborProjectSchema>
 
 export const harborRobotSchema = z.object({
-  id: z.number().optional(),
-  name: z.string().optional(),
-  duration: z.number().optional(),
+  id: z.number().nullish(),
+  name: z.string().nullish(),
+  duration: z.number().nullish(),
 }).passthrough()
 export type HarborRobot = z.infer<typeof harborRobotSchema>
 

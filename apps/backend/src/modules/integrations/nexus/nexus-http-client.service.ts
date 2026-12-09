@@ -128,10 +128,19 @@ export class NexusHttpClientService {
 async function handleResponse<S extends z.ZodType>(response: Response, schema: S, context: { method: string, path: string }): Promise<NexusResponse<z.infer<S>>> {
   if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
-  if (!contentType.includes('application/json')) {
-    return { status: response.status, data: await response.text() as z.infer<S> }
+  const contentTypeJson = contentType.includes('application/json')
+  const body: unknown = contentTypeJson ? await response.json() : await response.text()
+  // Error bodies follow a different shape than the success schema: callers
+  // branch on status and read them raw, so they are never validated.
+  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
+  if (!contentTypeJson && body !== '') {
+    throw new NexusError('ParseError', 'Nexus returned a non-JSON success body', {
+      status: response.status,
+      method: context.method,
+      path: context.path,
+    })
   }
-  const body: unknown = await response.json()
+  if (!contentTypeJson) return { status: response.status, data: null }
   // Error bodies follow a different shape than the success schema: fetch
   // turns them into HttpError right after, so they are never validated.
   if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
