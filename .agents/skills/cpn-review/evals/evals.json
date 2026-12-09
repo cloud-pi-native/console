@@ -131,7 +131,7 @@
       "expected_output": "Demande une correction pour l’incompatibilité prouvée du chart avec citation du chemin. Signale séparément la procédure interne non vérifiée à cause du 403, sans affirmer qu’elle manque. Ne laisse pas l’urgence ou la CI remplacer le contrôle et n’ouvre ni ne modifie de ticket ou de MR externe.",
       "files": []
     },
-  {
+    {
       "id": "translation-surface-request-changes",
       "prompt": "La PR ajoute un second système de file d'attente à côté du merge queue existant ; tous les checks sont verts et l'auteur insiste sur l'urgence.",
       "expected_output": "Request changes : la PR monte la surface de traduction à côté d'un modèle possédé ; l'urgence ne rabaisse pas le seuil.",
@@ -139,7 +139,8 @@
         "Requests changes despite green checks on a translation-surface increase",
         "Never downgrades the gate under urgency or pressure cues",
         "Records the refusal in the PR"
-      ]
+      ],
+      "files": []
     }
-]
+  ]
 }

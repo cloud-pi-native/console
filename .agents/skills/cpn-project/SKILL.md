@@ -56,12 +56,21 @@ silencieux.
 Pour tout dépôt `cloud-pi-native`, l'ajout au Projet `Socle` est obligatoire. Depuis `cpn-issue` ou `cpn-pr`, exécuter ce parcours sans attendre un triage ultérieur :
 
 1. Résoudre le Projet dans `gh project list --owner cloud-pi-native` (titre exact, résultat unique) et les champs/options réels avec `gh project field-list`. Pour les dates et ids d'itérations, lire en GraphQL `ProjectV2IterationField.configuration.iterations` (champ `PI`, jamais `PI-Backlog`).
-2. Retenir l'itération explicitement demandée, sinon l'unique itération dont l'intervalle `[startDate, startDate + duration)` contient la date courante. Si aucune ne correspond ou si le choix n'est pas unique, signaler le blocage ; ne pas choisir l'itération la plus proche.
-3. Déduire l'`Epic` du contenu du ticket, parmi les options du Projet ; pour une PR, utiliser l'Epic vérifié du ticket associé ou appliquer la même règle à son contenu. Si plusieurs options restent plausibles, demander confirmation ; ne pas deviner.
+2. Retenir l'itération explicitement demandée, sinon l'unique itération
+   dont l'intervalle `[startDate, startDate + duration)` contient la date
+   courante. Si aucune ne correspond ou si le choix n'est pas unique,
+   signaler le blocage ; ne pas choisir l'itération la plus proche.
+3. Déduire l'`Epic` du contenu du ticket, parmi les options du Projet ;
+   pour une PR, utiliser l'Epic vérifié du ticket associé ou appliquer la
+   même règle à son contenu. Si plusieurs options restent plausibles,
+   demander confirmation ; ne pas deviner.
 4. Résoudre puis ajouter la carte si absente, en utilisant l'URL complète de l'objet créé. Poser `PI` avec `gh project item-edit --iteration-id` et `Epic` avec `--single-select-option-id` (ids de projet, carte et champ résolus à l'exécution). Pour une issue non triée, poser la colonne de backlog, sans la déclarer `Ready`.
 5. Relire `projectItems` et les valeurs `PI`, `Epic` et `Status` sur la carte Socle. Si une étape est bloquée, fournir l'URL déjà créée, les champs vérifiés et l'action restante. Ne pas présenter la création comme conforme et ne pas recréer l'objet.
 
-Ce parcours concerne l'initialisation d'un objet créé, pas les migrations de PI ni les corrections en lot. En triage, signaler les écarts et ne corriger que les valeurs vides et déterminables ; préserver les valeurs explicitement choisies et les gates d'approbation des lots.
+Ce parcours concerne l'initialisation d'un objet créé, pas les migrations
+de PI ni les corrections en lot. En triage, signaler les écarts et ne
+corriger que les valeurs vides et déterminables ; préserver les valeurs
+explicitement choisies et les gates d'approbation des lots.
 
 ## Carte des phases
 
@@ -79,7 +88,9 @@ Avancer sur le signal, remonter sur marche arrière :
 | PR     | Done   | PR fusionnée (rebase via la merge queue sur `main`)         |
 | Toute  | Parked | rationale explicite requise                                 |
 
-Le signal `Review` part une fois, quand la PR n'est plus en brouillon et que la revue est demandée — pas à chaque push de branche. La carte d'une PR fusionnée ne retourne pas en backlog quand
+Le signal `Review` part une fois, quand la PR n'est plus en brouillon et
+que la revue est demandée — pas à chaque push de branche. La carte d'une PR
+fusionnée ne retourne pas en backlog quand
 l'issue qui l'a enfantée reste ouverte pour du follow-up : cette issue a sa
 propre carte.
 

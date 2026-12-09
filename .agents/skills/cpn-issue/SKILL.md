@@ -9,136 +9,105 @@ metadata:
   version: 1.4.2
 ---
 
-# Console issues
+# Issues console
 
-Issue-first repo norm: no PR without an issue behind it (lifecycle in the
-`cpn-dev` skill, link-up in `cpn-pr`).
+Norme issue-first du dépôt : pas de PR sans issue derrière (cycle de vie
+dans le skill `cpn-dev`, liaison dans `cpn-pr`).
 
-## Prerequisites
+## Prérequis
 
-- Issues live on `cloud-pi-native/console`.
-- `gh` authenticated with write access, verified:
+- Les issues vivent sur `cloud-pi-native/console`.
+- `gh` authentifié avec accès en écriture, vérifié :
 
 ```bash
 gh api user --jq .login # authenticated
 gh api repos/cloud-pi-native/console --jq .viewerPermission # write to triage
 ```
 
-An unmet requirement is a reported blocker, never a silent scope change.
+Un prérequis manquant est un blocage signalé, jamais un changement de
+périmètre silencieux.
 
-## Write for everyone interested in the project
+## Écrire pour toute personne intéressée par le projet
 
-Apply these rules when drafting or revising a **title and description**, not only when opening an issue. A drafting request does not authorize publication or metadata changes.
+Appliquer ces règles à la rédaction ou la révision d'un **titre et d'une
+description**, pas seulement à l'ouverture d'une issue. Une demande de
+rédaction n'autorise pas la publication ni les changements de métadonnées.
 
-- Write in French for anyone connected to or interested in the project, including non-developers. Explain the need, who is affected, its impact and the expected outcome. Take a step back from the implementation notes; do not merely translate their jargon.
-- **Before writing, systematically consult the relevant pages of https://cloud-pi-native.fr/** to choose the project's precise terms. Use the available browsing tools or identifiable official excerpts supplied for the task. Record the pages consulted separately from the copy-ready text; add a page to Références only when it helps understand the need, not just to prove a vocabulary lookup.
-- Preserve documented project terms and exact interface labels. Documentation guides vocabulary, but an old description does not prove current behavior. Check the reported facts separately. If a term is absent from the consulted pages, ambiguous or contradicted by current evidence, state the gap and scope of the lookup separately; use a plain description without inventing an official name. If the documentation cannot be reached, report it and mark the wording as provisional rather than claiming it is verified.
-- Make the title name the problem or expected outcome, not a component or proposed implementation. Keep the repository's title markers. For example: « 🐛 [BUG] - Préserver la configuration des déploiements lors du reprovisionnement », not « Corriger le fallback du mapper ».
-- Keep the description focused on the need and observable acceptance criteria. Leave hypotheses, component names and implementation proposals in analysis comments; detailed technical explanations belong with the code and its documentation. Do not copy an undefined internal name into the context just because it appeared in the notes. Explain an indispensable technical term briefly, without replacing precise project vocabulary with vague wording.
-- Reread the title and body together: can someone unfamiliar with the code explain why this work matters and what result is expected? Remove repetitions and details that do not help answer that question. Do not impose an arbitrary word count or fill missing facts with invented detail.
+- Écrire en français pour quiconque est connecté au projet ou s'y
+  intéresse, y compris les non-développeurs. Expliquer le besoin, qui est
+  affecté, son impact et le résultat attendu. Prendre du recul sur les
+  notes d'implémentation ; ne pas se contenter de traduire leur jargon.
+- **Avant d'écrire, consulter systématiquement les pages pertinentes de
+  https://cloud-pi-native.fr/** pour choisir les termes précis du projet.
+  Utiliser les outils de navigation disponibles ou des extraits officiels
+  identifiables fournis pour la tâche. Consigner les pages consultées
+  séparément du texte prêt à copier ; n'ajouter une page aux Références que
+  si elle aide à comprendre le besoin, pas seulement pour prouver une
+  recherche de vocabulaire.
+- Préserver les termes documentés du projet et les libellés exacts des
+  interfaces. La documentation guide le vocabulaire, mais une ancienne
+  description ne prouve pas le comportement actuel. Vérifier séparément les
+  faits rapportés. Si un terme est absent des pages consultées, ambigu ou
+  contredit par une preuve courante, énoncer l'écart et le périmètre de la
+  recherche séparément ; utiliser une description simple sans inventer de
+  nom officiel. Si la documentation est inaccessible, le signaler et marquer
+  la formulation comme provisoire au lieu de la prétendre vérifiée.
+- Faire du titre le nom du problème ou du résultat attendu, pas d'un
+  composant ni d'une implémentation proposée. Garder les marqueurs de titre
+  du dépôt. Par exemple : « 🐛 [BUG] - Préserver la configuration des
+  déploiements lors du reprovisionnement », pas « Corriger le fallback du
+  mapper ».
+- Garder la description centrée sur le besoin et les critères
+  d'acceptation observables. Laisser hypothèses, noms de composants et
+  propositions d'implémentation dans les commentaires d'analyse ; les
+  explications techniques détaillées appartiennent au code et à sa
+  documentation. Ne pas recopier un nom interne non défini dans le contexte
+  juste parce qu'il est apparu dans les notes. Expliquer brièvement un
+  terme technique indispensable, sans remplacer le vocabulaire précis du
+  projet par une formulation vague.
+- Relire titre et corps ensemble : une personne non familière du code
+  peut-elle expliquer pourquoi ce travail compte et quel résultat est
+  attendu ? Retirer les répétitions et les détails qui n'aident pas à
+  répondre à cette question. Ne pas imposer un comptage de mots arbitraire
+  ni combler les faits manquants par du détail inventé.
 
-## Open
+## Ouverture
 
-1. Search before creating — reuse a matching open issue instead of a
-   duplicate: `gh issue list --repo cloud-pi-native/console --state open
-   --search "<keywords>"`.
-2. Title `🐛 [BUG] - <summary>` or `💡 [REQUEST] - <summary>`, via
-   `.github/ISSUE_TEMPLATE/`; label `bug` / `enhancement`. For a parent
-   issue, use the dedicated Épic convention below.
-3. Body in **French**, from the template: problem statement (need, scope,
-   impact) plus a `- [ ]` **Définition du fini** acceptance tasklist as the
-   work ledger — never the solution; findings and analysis go in comments.
-4. Free-text rules: terse — one statement per fact, no rephrasing (full
-   discipline in `cpn-dev`); natural paragraphs, no hard wrapping,
-   never run a formatter over a body; a literal `@` in prose triggers a
-   user/team mention — wrap it in a code span.
+1. Chercher avant de créer — réutiliser une issue ouverte correspondante
+   au lieu d'un doublon : `gh issue list --repo cloud-pi-native/console
+   --state open --search "<keywords>"`.
+2. Titre `🐛 [BUG] - <summary>` ou `💡 [REQUEST] - <summary>`, via
+   `.github/ISSUE_TEMPLATE/` ; label `bug` / `enhancement`. Pour une issue
+   parente, utiliser la convention Épic dédiée ci-dessous.
+3. Corps en **français**, depuis le template : énoncé du problème (besoin,
+   périmètre, impact) plus une tasklist d'acceptation `- [ ]`
+   **Définition du fini** comme ledger de travail — jamais la solution ; les
+   constats et l'analyse vont en commentaires.
+4. Règles de texte libre : laconique — un énoncé par fait, pas de
+   reformulation (discipline complète dans `cpn-dev`) ; paragraphes
+   naturels, pas de retour à la ligne dur, jamais passer un formateur sur
+   un corps ; un `@` littéral dans la prose déclenche une mention
+   utilisateur/équipe — l'envelopper dans un span de code.
 
 ```bash
 gh issue create --repo cloud-pi-native/console \
   --title "💡 [REQUEST] - <summary>" --label enhancement --body-file <file>
 ```
 
-After opening, run the creation procedure in `cpn-project`: add the issue to
-Socle and verify its `PI` and `Epic`. Apply `cpn-triage` immediately to set
-and reread `Assignee` and `Milestone`. Report missing values with the issue URL.
+Après l'ouverture, exécuter la procédure de création dans `cpn-project` :
+ajouter l'issue à Socle et vérifier ses `PI` et `Epic`. Appliquer
+`cpn-triage` immédiatement pour poser et relire `Assignee` et `Milestone`.
+Rapporter les valeurs manquantes avec l'URL de l'issue.
 
 ## Épic / issue parente
 
-Ouvrir une Épic seulement si plusieurs tickets livrables séparément
-concourent à un résultat commun qui mérite son propre suivi. Un ticket
-ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
-champ `Epic` de Socle ne créent la relation parent–enfant.
-
-1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
-   triage). Indiquer le formulaire dédié [`EPIC.yml`](../../../.github/ISSUE_TEMPLATE/EPIC.yml)
-   dans toute proposition de création d’Épic, avec le titre
-   `🌈 [EPIC] - <résultat>` et le label `epic` (le passer
-   explicitement à `gh issue create --label epic` si le corps est fourni
-   avec `--body-file`). Décrire le contexte, le besoin, le périmètre et la
-   **Définition du fini** du résultat global. Garder les références utiles
-   sans recopier les sous-issues en checklist. L’Épic n’est pas une unité
-   exécutable à placer en `Ready` pour `cpn-iterate`. Le milestone d’un
-   enfant n’est pas repris automatiquement sur l’Épic.
-2. **Cadrage.** Selon le besoin, lier une décision d’architecture (ADR),
-   des exigences produit (PRD) ou une réflexion de fond. Si ce cadrage
-   demande du travail, le suivre dans un ticket enfant et y lier le
-   livrable ; si le livrable existe déjà, le référencer dans l’Épic. Ne
-   pas imposer les trois ni ouvrir le lot d’implémentation avant la
-   décision sur la direction à suivre.
-3. **Tickets de travail.** Ouvrir ou réutiliser les tickets nécessaires
-   d’implémentation, de documentation et de campagne de recette (nouveauté
-   ou non-régression). Les rattacher comme sous-issues natives GitHub ;
-   poser séparément les dépendances (bloqueurs). Vérifier le parent de
-   chaque ticket avant écriture : ne rien changer s’il est déjà rattaché
-   à l’Épic, demander confirmation s’il a un autre parent, signaler un
-   accès ou un état non vérifiable au lieu de forcer le rattachement.
-4. **MR.** Rattacher la MR au ticket qu’elle réalise via `cpn-pr`, pas
-   seulement à l’Épic. Si une campagne de recette ne change aucun fichier
-   du dépôt, consigner sa preuve dans le ticket ou un compte rendu lié,
-   sans créer de MR pour la forme.
-5. **Clôture.** Appliquer la clôture délibérée ci-dessous à la définition
-   du fini globale et citer les preuves. La fermeture de la dernière
-   sous-issue ne suffit pas. Prendre [#3103 comme modèle](https://github.com/cloud-pi-native/console/issues/3103) :
-   l’étude et la décision y sont le résultat attendu, pas la migration.
-
-### Vérifier les rattachements GitHub
-
-Relire le parent de l’enfant et la liste paginée de l’Épic. Utiliser
-l’ID numérique de l’issue enfant, pas son numéro affiché ni son ID GraphQL.
-Vérifier d’abord que l’enfant existe et est accessible : une erreur de
-lecture ne prouve pas l’absence de parent. N’interpréter comme absence
-que le `404` « No parent issue found » de l’endpoint `parent` pour un
-enfant dont la lecture a réussi.
-
-```bash
-repo=cloud-pi-native/console
-child_id=$(gh api "repos/$repo/issues/$child" --jq .id) # arrêter si échec
-gh api "repos/$repo/issues/$child/parent" --jq .html_url
-# Arrêter si la lecture est ambiguë ou si le parent diffère de l’Épic.
-# Si le rattachement est autorisé et l’enfant n’a pas déjà un parent :
-gh api --method POST "repos/$repo/issues/$epic/sub_issues" -F sub_issue_id="$child_id"
-gh api "repos/$repo/issues/$epic/sub_issues" --paginate --jq '.[].html_url'
-gh api "repos/$repo/issues/$child/parent" --jq .html_url
-```
-
-Comparer les URL complètes attendues à la relecture. Si l’enfant vit
-ailleurs, utiliser son dépôt pour les lectures de l’enfant et de son
-parent ; l’écriture reste sur le dépôt de l’Épic.
-
-### Aligner des Épics existantes
-
-Pour une passe de reprise, recenser les issues ouvertes et fermées dont
-le titre contient `Epic` ou `Épic` sans distinction de casse. Ne pas
-déduire le statut d’Épic du titre seul : lire le périmètre, les labels et
-les relations natives. Soumettre le lot motivé (titre, label, corps,
-relations ; cas inchangés ou ambigus) avant toute écriture. Préserver
-l’état et les décisions historiques, puis relire chaque changement.
+Charger `references/epics.md` quand le travail se structure en Épic et sous-issues natives (ouverture, rattachements, alignement d'Épics existantes), puis y appliquer la procédure.
 
 ## Triage
 
-Fill each empty, determinable field, additively (`--add-label` /
-`--add-assignee`, never `--label`); never invent a value the repo doesn't
-have — filter labels against `gh label list`:
+Remplir chaque champ vide et déterminable, de façon additive (`--add-label`
+/ `--add-assignee`, jamais `--label`) ; ne jamais inventer une valeur que le
+dépôt n'a pas — filtrer les labels contre `gh label list` :
 
 ```bash
 gh issue edit <N> --repo cloud-pi-native/console \
@@ -146,62 +115,66 @@ gh issue edit <N> --repo cloud-pi-native/console \
   --milestone "<milestone>"
 ```
 
-- **labels** — from `gh label list`, seeded by the title marker.
-- **assignee and milestone** — resolve and verify via `cpn-triage`.
-- **Socle, PI and Epic** — mandatory; delegate discovery and verification to
-  `cpn-project`.
+- **labels** — depuis `gh label list`, amorcés par le marqueur du titre.
+- **assignee et milestone** — résoudre et vérifier via `cpn-triage`.
+- **Socle, PI et Epic** — obligatoires ; déléguer la découverte et la
+  vérification à `cpn-project`.
 
-The issue clearly belongs to another `cloud-pi-native/*` repo? Transfer
-instead of re-triaging: `gh issue transfer <N> <OWNER/REPO>` — do not edit or
-close the source first.
+L'issue appartient clairement à un autre dépôt `cloud-pi-native/*` ?
+La transférer au lieu de re-trier : `gh issue transfer <N> <OWNER/REPO>`
+— ne pas éditer ni fermer la source d'abord.
 
-An already-triaged issue re-enters triage when its evidence moved: body
-edited after triage, comments stating facts the metadata predates, a linked
-PR's diff outgrowing its labels. Re-derive from current evidence, change
-only the fields whose derivation changed. Every changed field posts a trail
-comment on the issue — field, old → new, the evidence that forced it. A
-silent metadata edit is the defect this rule prevents.
+Une issue déjà triée reprend le triage quand sa preuve a bougé : corps
+édité après triage, commentaires énonçant des faits postérieurs aux
+métadonnées, diff d'une PR liée sortant de ses labels. Re-dériver depuis la
+preuve courante, ne changer que les champs dont la dérivation a changé.
+Chaque champ changé publie un commentaire de piste sur l'issue — champ,
+ancien → nouveau, la preuve qui l'a forcé. Une édition de métadonnées
+silencieuse est le défaut que cette règle prévient.
 
 ## Milestones
 
-- Addressed by **title**. `--milestone 12` fails: the number is not an
-  identifier.
-- Closing a milestone leaves its items open with the milestone greyed —
-  sweep the remaining items before closing it.
-- Creating one needs `due_on` as a full ISO timestamp with timezone
-  (`2030-01-01T00:00:00Z`); a bare date is rejected. A due date comes from
-  the release calendar only — never invent one.
+- Ciblé par **titre**. `--milestone 12` échoue : le numéro n'est pas un
+  identifiant.
+- Fermer un milestone laisse ses items ouverts avec le milestone grisé —
+  balayer les items restants avant de le fermer.
+- En créer un exige `due_on` en horodatage ISO complet avec fuseau
+  (`2030-01-01T00:00:00Z`) ; une date nue est rejetée. Une échéance vient
+  du calendrier de release seulement — jamais en inventer une.
 
-## Iterate & close
+## Itérer et clore
 
-- The body stays the stable problem statement; decisions go to the comment
-  thread via `gh issue comment <N> --body-file <file>`, one line per decision;
-  lasting references are appended to the body's Références section.
+- Le corps reste l'énoncé stable du problème ; les décisions vont dans le
+  fil de commentaires via `gh issue comment <N> --body-file <file>`, une
+  ligne par décision ; les références durables sont ajoutées à la section
+  Références du corps.
 
-- Closure is deliberate: verify every `- [ ]` box against evidence, then
-  `gh issue close <N> --comment "<evidence>"`. Never rely on PR-merge
-  auto-close, never close silently — state why. A duplicate links the
-  canonical issue and closes **as duplicate**, never as `not planned` —
-  whatever the canonical's own state: a closed canonical stays the reference
-  readers are sent to, so the reason is still `duplicate`, not `completed`.
+- La clôture est délibérée : vérifier chaque case `- [ ]` contre la
+  preuve, puis `gh issue close <N> --comment "<evidence>"`. Ne jamais
+  compter sur l'auto-fermeture à la fusion de PR, jamais fermer en silence
+  — énoncer pourquoi. Un doublon lie l'issue canonique et se ferme **comme
+  duplicate**, jamais comme `not planned` — quel que soit l'état propre de
+  la canonique : une canonique fermée reste la référence vers laquelle on
+  renvoie les lecteurs, donc la raison reste `duplicate`, pas
+  `completed`.
 
-  **Check the capability first** — the flag is recent: an older `gh` (at
-  least up to 2.86.0) neither knows `--duplicate-of` nor accepts
-  `--reason duplicate` and fails on a live issue:
+  **Vérifier la capacité d'abord** — le flag est récent : un `gh` plus
+  ancien (jusqu'à 2.86.0 au moins) ne connaît ni `--duplicate-of` ni
+  `--reason duplicate` et échoue sur une issue réelle :
 
   ```bash
   gh issue close --help | grep -q -- '--duplicate-of' && echo supported
   ```
 
-  Supported:
+  Si supporté :
 
   ```bash
   gh issue close <N> --repo cloud-pi-native/console \
     --reason duplicate --duplicate-of <M> --comment "<evidence>"
   ```
 
-  Absent, the verified API path — same closure, same link to the canonical
-  issue:
+  Absent, la voie API vérifiée — même clôture, même lien vers l'issue
+  canonique :
 
   ```bash
   gh api graphql -f query='
@@ -214,12 +187,13 @@ silent metadata edit is the defect this rule prevents.
   gh issue comment <N> --repo cloud-pi-native/console --body "<evidence>"
   ```
 
-  Read the link back **on the canonical issue**, never on the duplicate:
-  its timeline carries a `MarkedAsDuplicateEvent`; the duplicate's own
-  timeline shows only the `ClosedEvent`. The canonical's number alone
-  proves nothing: it is the same for every duplicate, so an old link
-  would vouch for a closure that never happened. Select the duplicate
-  too, filter on the event type, and page while `hasNextPage` is true:
+  Relire le lien **sur l'issue canonique**, jamais sur le doublon : sa
+  timeline porte un `MarkedAsDuplicateEvent` ; la timeline du doublon
+  n'affiche que le `ClosedEvent`. Le numéro de la canonique seul ne prouve
+  rien : il est identique pour chaque doublon, donc un vieux lien pourrait
+  cautionner une clôture qui n'a jamais eu lieu. Sélectionner aussi le
+  doublon, filtrer sur le type d'événement, et paginer tant que
+  `hasNextPage` est vrai :
 
   ```bash
   gh api graphql -f query='
@@ -235,43 +209,50 @@ silent metadata edit is the defect this rule prevents.
       --jq '.data.repository.issue.timelineItems'
   ```
 
-  `<M>` is the canonical, `<N>` the duplicate just closed. The link holds
-  only when one event has `canonical.number == <M>` and
-  `duplicate.number == <N>`, both in this repository; follow `endCursor`
-  while `hasNextPage` is true and read every page. A missing event is a
-  failed closure to report, never a success. The same query with `-F m=<N>`
-  must return `totalCount: 0`: the duplicate's timeline carries only the
-  `ClosedEvent`, so the link is never read there.
+  `<M>` est la canonique, `<N>` le doublon tout juste fermé. Le lien ne
+  tient que si un événement porte `canonical.number == <M>` et
+  `duplicate.number == <N>`, tous deux dans ce dépôt ; suivre `endCursor`
+  tant que `hasNextPage` est vrai et lire chaque page. Un événement absent
+  est une clôture en échec à rapporter, jamais un succès. La même requête
+  avec `-F m=<N>` doit rendre `totalCount: 0` : la timeline du doublon ne
+  porte que le `ClosedEvent`, donc le lien ne s'y lit jamais.
 
-### Issue statuses
+### Statuts d'issue
 
-Every issue carries a planning status beside `state`/`state_reason`:
-`Backlog`, `Todo`, `In progress`, `In review` (open) and `Done`,
-`Not planned`, `Duplicate` (closed). A closing status sets state and reason
-together; `gh issue close` sets only the reason — the status itself moves
-through the API, and its ids are per repository, so never hardcode one:
+Chaque issue porte un statut de planification à côté de
+`state`/`state_reason` : `Backlog`, `Todo`, `In progress`, `In review`
+(ouvertes) et `Done`, `Not planned`, `Duplicate` (fermées). Un statut de
+clôture pose état et raison ensemble ; `gh issue close` ne pose que la
+raison — le statut lui-même se déplace via l'API, et ses ids sont
+par-dépôt, jamais en coder un en dur :
 
 ```bash
-# list status ids — per repository
+# lister les ids de statut — par dépôt
 gh api graphql -f query='{ repository(owner:"cloud-pi-native", name:"console")
   { planningStatuses(first:10) { nodes { id name category { key } } } } }'
-# set (a REST PATCH with the status name also works)
+# poser (un PATCH REST avec le nom du statut convient aussi)
 gh api graphql -f query='mutation($i:ID!,$s:ID!){ setIssueStatus(input:
   {issueId:$i,statusId:$s}){ issue { number state stateReason
   status { name } } } }' -f i=<node-id> -f s=<status-id>
-# read-back: the status and the close reason agree
+# relecture : le statut et la raison de clôture concordent
 gh api repos/cloud-pi-native/console/issues/<N> --jq '{state, state_reason, status}'
 ```
 
 ## Pitfalls
 
-- French prose is not necessarily accessible: « spike », internal component names or unexplained acronyms can still obscure the need.
-- A well-structured issue can still be an implementation plan. Keep its acceptance criteria about the expected result, not the proposed code changes.
-- A documentation link is not proof that its terms were checked; read the relevant content and report unavailable or missing definitions honestly.
+- La prose française n'est pas forcément accessible : « spike », noms de
+  composants internes ou acronymes inexpliqués peuvent encore obscurcir le
+  besoin.
+- Une issue bien structurée peut encore être un plan d'implémentation.
+  Garder ses critères d'acceptation sur le résultat attendu, pas sur les
+  changements de code proposés.
+- Un lien de documentation n'est pas la preuve que ses termes ont été lus ;
+  lire le contenu pertinent et rapporter honnêtement les définitions
+  indisponibles ou manquantes.
 
-## Verify
+## Vérification
 
-Verify Socle membership, `PI` and `Epic` via `cpn-project`, in addition to:
+Vérifier l'appartenance Socle, `PI` et `Epic` via `cpn-project`, en plus de :
 
 ```bash
 gh issue view <N> --repo cloud-pi-native/console \
