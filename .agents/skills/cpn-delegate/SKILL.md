@@ -19,7 +19,6 @@ unrelated work in progress is never the editing surface.
    inside it:
 
 ```bash
-cd ~/Source/Repos/github.com/cloud-pi-native/console
 git worktree add ../console.<topic> -b <branch> origin/main
 cd ../console.<topic>
 ```
@@ -31,7 +30,10 @@ cd ../console.<topic>
 
 2. Implement, commit per `cpn-commit` — one logical change.
 
-3. Push, then hand off to `cpn-pr` (draft, French body, issue linked):
+3. Run the isolation gate before any push: `git status --porcelain
+   --untracked-files=all` is empty and `git diff --stat origin/main...HEAD`
+   names only this unit's files. A stray file stops the push. Then push
+   and hand off to `cpn-pr` (draft, French body, issue linked):
 
 ```bash
 git push -u origin <branch>
@@ -39,8 +41,9 @@ git push -u origin <branch>
 
 ## After landing
 
+From the original repo root:
+
 ```bash
-cd ~/Source/Repos/github.com/cloud-pi-native/console
 git worktree remove ../console.<topic>
 git branch -d <branch>
 git fetch --prune
