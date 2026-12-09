@@ -47,6 +47,9 @@ An unmet requirement is a reported blocker, never a silent scope change.
 ```bash
 gh pr list --state open --json number,title,headRefName \
   --jq '.[] | "\(.number)\t\(.title)\t\(.headRefName)"'
+gh pr list --state closed --search "updated:>=$(date -d '30 days ago' +%F)" \
+  --json number,title,state \
+  --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
 
 - Rebase onto `main` first: `git fetch origin && git rebase origin/main`.
