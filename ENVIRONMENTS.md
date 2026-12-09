@@ -36,7 +36,7 @@ Maintenant que ces définitions sont établies, passons à la configuration pour
 
 Le client et le backend utilisent `mise` pour la configuration publique et `fnox` pour les secrets : leurs commandes ne génèrent pas de fichier `.env`.
 
-La décision et le registre de variables sont documentés dans [`docs/adr/0001-mise-fnox-environment-management.md`](docs/adr/0001-mise-fnox-environment-management.md) et [`docs/environment-variables.md`](docs/environment-variables.md).
+La proposition de décision est suivie dans le [ticket de validation de l’ADR](https://github.com/cloud-pi-native/console/issues/3120). Le registre des variables est documenté dans [`docs/environment-variables.md`](docs/environment-variables.md).
 
 | Cas | Commande |
 | --- | --- |
