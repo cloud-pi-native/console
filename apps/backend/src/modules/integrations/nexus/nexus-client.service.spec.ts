@@ -63,6 +63,22 @@ describe('nexusClientService', () => {
     await expect(service.getRepositoriesMavenHosted('missing')).resolves.toBeNull()
   })
 
+  it('should read a maven hosted repository without a cleanup policy (cleanup absent or null)', async () => {
+    const base = {
+      name: 'proj-hosted',
+      online: true,
+      storage: { blobStoreName: 'default', strictContentTypeValidation: true, writePolicy: 'ALLOW' },
+      component: { proprietaryComponents: true },
+      maven: { versionPolicy: 'MIXED', layoutPolicy: 'STRICT', contentDisposition: 'ATTACHMENT' },
+    }
+    for (const repo of [{ ...base }, { ...base, cleanup: null }, { ...base, cleanup: { policyNames: [] } }]) {
+      server.use(
+        http.get(`${nexusUrl}/service/rest/v1/repositories/maven/hosted/:name`, () => HttpResponse.json(repo)),
+      )
+      await expect(service.getRepositoriesMavenHosted('proj-hosted')).resolves.toEqual(repo)
+    }
+  })
+
   it('should send basic auth and plain text body on change-password', async () => {
     server.use(
       http.put(`${nexusUrl}/service/rest/v1/security/users/:userId/change-password`, async ({ request, params }) => {

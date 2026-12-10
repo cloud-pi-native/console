@@ -26,7 +26,7 @@ export const nexusMavenHostedRepositorySchema = z.object({
   name: z.string(),
   online: z.boolean(),
   storage: nexusRepositoryStorageSchema.extend({ writePolicy: z.string() }),
-  cleanup: nexusRepositoryCleanupSchema.optional(),
+  cleanup: nexusRepositoryCleanupSchema.nullish(),
   component: nexusRepositoryComponentSchema,
   maven: z.object({
     versionPolicy: z.string(),
@@ -52,7 +52,7 @@ export const nexusNpmHostedRepositorySchema = z.object({
   name: z.string(),
   online: z.boolean(),
   storage: nexusRepositoryStorageSchema.extend({ writePolicy: z.string() }),
-  cleanup: nexusRepositoryCleanupSchema.optional(),
+  cleanup: nexusRepositoryCleanupSchema.nullish(),
   component: nexusRepositoryComponentSchema,
 }).passthrough()
 export type NexusNpmHostedRepository = z.infer<typeof nexusNpmHostedRepositorySchema>
