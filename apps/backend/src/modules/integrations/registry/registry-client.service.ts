@@ -32,7 +32,7 @@ export interface HarborAccess {
 export const harborProjectSchema = z.object({
   project_id: z.number().optional(),
   metadata: z.object({
-    retention_id: z.union([z.number(), z.string()]).optional(),
+    retention_id: z.union([z.number(), z.string()]).nullish(),
   }).passthrough().optional(),
 }).passthrough()
 export type HarborProject = z.infer<typeof harborProjectSchema>
@@ -82,6 +82,8 @@ export const harborProjectQuotaSchema = z.object({
   hard: z.object({ storage: z.number().optional() }).passthrough().optional(),
 }).passthrough()
 export type HarborProjectQuota = z.infer<typeof harborProjectQuotaSchema>
+
+export const emptyResponseSchema = z.null()
 
 export interface HarborRobotPermission {
   namespace: string
@@ -155,7 +157,7 @@ export class RegistryClientService {
   }
 
   async deleteProjectByName(projectName: string) {
-    return this.http.fetch(`projects/${encodeURIComponent(projectName)}`, z.unknown(), {
+    return this.http.fetch(`projects/${encodeURIComponent(projectName)}`, emptyResponseSchema, {
       method: 'DELETE',
       headers: { 'X-Is-Resource-Name': 'true' },
     })
@@ -166,7 +168,7 @@ export class RegistryClientService {
   }
 
   async deleteRepository(projectName: string, repositoryName: string) {
-    return this.http.fetch(`projects/${encodeURIComponent(projectName)}/repositories/${encodeURIComponent(repositoryName)}`, z.unknown(), {
+    return this.http.fetch(`projects/${encodeURIComponent(projectName)}/repositories/${encodeURIComponent(repositoryName)}`, emptyResponseSchema, {
       method: 'DELETE',
     })
   }
@@ -178,7 +180,7 @@ export class RegistryClientService {
   }
 
   async updateQuota(projectId: number, storageLimit: number) {
-    return this.http.fetch(`quotas/${encodeURIComponent(String(projectId))}`, z.unknown(), {
+    return this.http.fetch(`quotas/${encodeURIComponent(String(projectId))}`, harborProjectQuotaSchema.nullish(), {
       method: 'PUT',
       body: {
         hard: {
@@ -197,7 +199,7 @@ export class RegistryClientService {
 
   async ensureGroupMember(projectName: string, body: HarborGroupMemberRequest) {
     await ensure({
-      create: () => this.http.fetch(`projects/${encodeURIComponent(projectName)}/members`, z.unknown(), {
+      create: () => this.http.fetch(`projects/${encodeURIComponent(projectName)}/members`, harborMemberSchema.nullish(), {
         method: 'POST',
         headers: { 'X-Is-Resource-Name': 'true' },
         body,
@@ -212,7 +214,7 @@ export class RegistryClientService {
   }
 
   async removeGroupMember(projectName: string, memberId: number) {
-    return this.http.fetch(`projects/${encodeURIComponent(projectName)}/members/${encodeURIComponent(String(memberId))}`, z.unknown(), {
+    return this.http.fetch(`projects/${encodeURIComponent(projectName)}/members/${encodeURIComponent(String(memberId))}`, emptyResponseSchema, {
       method: 'DELETE',
       headers: { 'X-Is-Resource-Name': 'true' },
     })
@@ -241,7 +243,7 @@ export class RegistryClientService {
   }
 
   async updateRobot(robotId: number, body: HarborRobotCreateRequest): Promise<RegistryResponse> {
-    const updated = await this.http.fetch(`robots/${encodeURIComponent(String(robotId))}`, z.unknown(), {
+    const updated = await this.http.fetch(`robots/${encodeURIComponent(String(robotId))}`, harborRobotSchema.nullish(), {
       method: 'PUT',
       body,
     })
@@ -252,7 +254,7 @@ export class RegistryClientService {
   }
 
   async deleteRobot(robotId: number): Promise<RegistryResponse> {
-    const deleted = await this.http.fetch(`robots/${encodeURIComponent(String(robotId))}`, z.unknown(), {
+    const deleted = await this.http.fetch(`robots/${encodeURIComponent(String(robotId))}`, emptyResponseSchema, {
       method: 'DELETE',
     })
     // A 404 proves the robot is gone; anything else >= 300 must not look like a
@@ -266,7 +268,9 @@ export class RegistryClientService {
   async getRetentionId(projectName: string): Promise<number | null> {
     const project = await this.getProjectByName(projectName)
     if (project.status !== 200 || !project.data) return null
-    const retentionId = Number(project.data?.metadata?.retention_id)
+    const raw = project.data?.metadata?.retention_id
+    if (raw == null) return null
+    const retentionId = Number(raw)
     return Number.isFinite(retentionId) ? retentionId : null
   }
 
@@ -298,7 +302,7 @@ export class RegistryClientService {
   }
 
   async updateRetention(retentionId: number, body: HarborRetentionPolicy) {
-    return this.http.fetch(`retentions/${encodeURIComponent(String(retentionId))}`, z.unknown(), {
+    return this.http.fetch(`retentions/${encodeURIComponent(String(retentionId))}`, emptyResponseSchema, {
       method: 'PUT',
       body,
     })
