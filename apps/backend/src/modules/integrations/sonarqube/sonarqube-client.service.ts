@@ -36,7 +36,7 @@ export const sonarqubeUserSchema = z.object({
   login: z.string(),
   name: z.string(),
   active: z.boolean(),
-  email: z.string(),
+  email: z.string().optional(),
   groups: z.array(z.string()),
   tokensCount: z.number(),
   local: z.boolean(),
