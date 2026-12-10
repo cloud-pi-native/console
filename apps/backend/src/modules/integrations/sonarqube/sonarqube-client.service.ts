@@ -171,6 +171,10 @@ export interface DeleteProjectParams extends BaseParams {
   project: string
 }
 
+export interface DeleteAuthorizationsGroupParams extends BaseParams {
+  name: string
+}
+
 export interface SearchAuthorizationsGroupsResponse {
   paging: SonarqubePaging
   groups: SonarqubeGroup[]
@@ -374,5 +378,18 @@ export class SonarqubeClientService {
       }
       throw error
     }
+  }
+
+  @StartActiveSpan()
+  async deleteAuthorizationsGroup(params: DeleteAuthorizationsGroupParams): Promise<void> {
+    const { groups } = await this.searchAuthorizationsGroups({ q: params.name })
+    const group = groups.find(g => g.name === params.name)
+    // Deletion must be idempotent: the project DELETE is replayable after a failed
+    // cleanup, and the replay finds the groups already removed by the first pass.
+    if (!group) {
+      this.logger.warn(`SonarQube group already absent, skipping deletion (name=${params.name})`)
+      return
+    }
+    await this.http.fetch(`v2/authorizations/groups/${group.id}`, { method: 'DELETE' })
   }
 }
