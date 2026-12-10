@@ -236,6 +236,28 @@ describe('gitlabService', () => {
       expect(gitlab.removeGroupMember).toHaveBeenCalledWith(group, 777)
     })
 
+    it('should keep an email-less member when the managed-id attribute read fails, even with purge enabled', async () => {
+      const project = makeProjectWithDetails({
+        members: [{ user: { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Member', adminRoleIds: [] }, roleIds: [] }],
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'marie_1', email: undefined })])
+      // Read failure (not a 404 absence): the purge must not remove the member.
+      gitlab.getUserManagedUserId.mockRejectedValue(new Error('gitlab read failure'))
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.getUserManagedUserId).toHaveBeenCalledWith(777)
+      expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
+    })
+
     it('should not remove orphan member if purge disabled', async () => {
       const project = makeProjectWithDetails()
       const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
