@@ -191,6 +191,26 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
     expect(repoVars.find(v => v.key === 'SONAR_TOKEN')?.value).toBe(vaultSecret?.data?.SONAR_TOKEN)
   }, SONARQUBE_PROJECT_TIMEOUT)
 
+  it('should update a robot user through the v2 users API (PATCH by resolved id)', async () => {
+    const login = faker.helpers.slugify(`test-sonar-upd-${faker.string.alphanumeric(6).toLowerCase()}`)
+    const email = `${login}@cloud-pi-native.fr`
+    await sonarqubeClient.ensureUser({ email, login, name: login, password: faker.internet.password() })
+
+    const usersAfterCreate = await getAll(sonarqubeClient.searchUsers({ q: login }))
+    const created = usersAfterCreate.find(u => u.login === login)
+    if (!created) throw new Error('user should exist after create')
+
+    const updatedEmail = `${login}@updated.cloud-pi-native.fr`
+    await sonarqubeClient.updateUser(created.id, { email: updatedEmail })
+
+    const users = await getAll(sonarqubeClient.searchUsers({ q: login }))
+    const user = users.find(u => u.login === login)
+    expect(user, 'user should still exist after PATCH').toBeTruthy()
+    expect(user?.email).toBe(updatedEmail)
+
+    await sonarqubeClient.deactivateUser({ login })
+  }, SONARQUBE_PROJECT_TIMEOUT)
+
   it('should delete the project from SonarQube and remove vault credentials', async () => {
     const project = await prisma.project.findUniqueOrThrow({
       where: { id: testProjectId },
