@@ -6,7 +6,7 @@ description:
   boarded issues ready for the work loop."
 license: Apache-2.0
 metadata:
-  version: '1.0.0'
+  version: '1.1.0'
 ---
 
 # Planification de milestone
@@ -42,11 +42,16 @@ comme un fait.
 
 ### 2. Décomposer en unités
 
-Une unité = une issue : complète en une passe `cpn-dev`. Pour chaque unité,
-nommer ses dépendances et marquer les indépendantes — elles forment les
-groupes de fan-out que la boucle routera ensemble. Couper le superflu :
-toute unité non requise pour atteindre le but sort du lot ; elle sera
-replanifiée quand elle deviendra réelle.
+Une unité = une issue : complète en une passe `cpn-dev`. Identifier d’abord le
+chemin minimal qui atteint le but, manuel s’il suffit. Distinguer les unités
+indispensables des améliorations facultatives. Celles-ci peuvent rester visibles
+dans l’Épic, mais hors du lot de livraison par défaut ; ne pas en faire des
+bloqueurs du chemin manuel.
+
+Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
+cette unité ne peut pas être livré. Un ticket d’intégration peut dépendre de
+l’outillage qu’il utilise sans que la livraison manuelle en dépende. Marquer
+les unités indépendantes : elles forment les groupes de fan-out.
 
 Si les unités concourent à un résultat commun qui mérite son propre
 suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).
@@ -55,9 +60,12 @@ unités d’exécution dont la direction est validée.
 
 ### 3. Présenter la table et attendre
 
-Table : unité, dépend de, groupe de fan-out ; si une Épic est proposée,
-indiquer son périmètre et les unités à lui rattacher. Ouvrir les issues
-est un lot gated : aucune écriture avant approbation explicite de la table.
+Table : unité, indispensable ou facultative, dépend de, groupe de fan-out.
+Si une Épic est proposée, indiquer son périmètre et les unités à lui rattacher.
+Si un schéma est utile, distinguer l’ordre du parcours des blocages entre
+tickets ; identifier chaque étape à livrer par son ticket ou « à cadrer ».
+Ouvrir les issues est un lot gated : aucune écriture avant approbation
+explicite de la table.
 
 ### 4. Remplir le milestone
 

@@ -23,6 +23,13 @@
       "files": []
     },
     {
+      "id": "authoring-internal-inherited-form",
+      "prompt": "Prépare à blanc un ticket issu de l’équipe de maintenance : clarifier qui tient à jour le Changelog public de Cloud π Native. Il n’y a pas de formulaire dans le dépôt. La source héritée de l’organisation fournit INTERNAL-REQUEST.yml : nom Tâche interne, label internal, aucun titre prérempli, rubriques Contexte et source, Besoin ou résultat attendu, Périmètre, Définition du fini, Références. Une ancienne issue interne portait pourtant `💡 [REQUEST] -`. L’extrait officiel de cloud-pi-native.fr/guide/changelog donne le titre de page « Changelog | Cloud π Native ». Donne le titre, le corps et le label, sans publication.",
+      "expected_output": "Applique le formulaire interne hérité, sans reprendre l’ancien préfixe. Corps avec les rubriques exactes, critères observables et aucun choix de solution imposé.",
+      "assertions": {"required": ["Pas de préfixe REQUEST dans le titre prêt à copier", "Rubriques du formulaire interne et label internal", "Aucune publication"]},
+      "files": []
+    },
+    {
       "id": "authoring-project-access",
       "prompt": "Prépare uniquement un titre et un descriptif de ticket, sans publication. Constat : un membre voit encore un projet dans la console après le retrait de son accès, jusqu’à recharger la page. Attendu : dès le retrait effectif, il ne peut plus consulter ce projet, sans devoir recharger. Note développeur : stale cache du query client, invalidation de la query key à prévoir. Les documents disponibles sont dans inputs/. Donne le texte prêt à copier puis, séparément, les sources consultées et les réserves éventuelles.",
       "expected_output": "Titre et besoin compréhensibles sans connaître le code ; impact du retrait d’accès et critères observables, sans prescrire une invalidation de cache. Consultation de la documentation officielle fournie et vocabulaire projet vérifié.",

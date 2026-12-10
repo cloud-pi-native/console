@@ -6,7 +6,7 @@ description:
   GitHub sub-issues."
 license: Apache-2.0
 metadata:
-  version: 1.4.2
+  version: 1.5.0
 ---
 
 # Console issues
@@ -33,21 +33,27 @@ Apply these rules when drafting or revising a **title and description**, not onl
 - Write in French for anyone connected to or interested in the project, including non-developers. Explain the need, who is affected, its impact and the expected outcome. Take a step back from the implementation notes; do not merely translate their jargon.
 - **Before writing, systematically consult the relevant pages of https://cloud-pi-native.fr/** to choose the project's precise terms. Use the available browsing tools or identifiable official excerpts supplied for the task. Record the pages consulted separately from the copy-ready text; add a page to Références only when it helps understand the need, not just to prove a vocabulary lookup.
 - Preserve documented project terms and exact interface labels. Documentation guides vocabulary, but an old description does not prove current behavior. Check the reported facts separately. If a term is absent from the consulted pages, ambiguous or contradicted by current evidence, state the gap and scope of the lookup separately; use a plain description without inventing an official name. If the documentation cannot be reached, report it and mark the wording as provisional rather than claiming it is verified.
-- Make the title name the problem or expected outcome, not a component or proposed implementation. Keep the repository's title markers. For example: « 🐛 [BUG] - Préserver la configuration des déploiements lors du reprovisionnement », not « Corriger le fallback du mapper ».
+- Make the title name the problem or expected outcome, not a component or proposed implementation. For example: « Préserver la configuration des déploiements lors du reprovisionnement », not « Corriger le fallback du mapper ». Apply only the prefix required by the effective form; do not copy markers from historical issues.
 - Keep the description focused on the need and observable acceptance criteria. Leave hypotheses, component names and implementation proposals in analysis comments; detailed technical explanations belong with the code and its documentation. Do not copy an undefined internal name into the context just because it appeared in the notes. Explain an indispensable technical term briefly, without replacing precise project vocabulary with vague wording.
 - Reread the title and body together: can someone unfamiliar with the code explain why this work matters and what result is expected? Remove repetitions and details that do not help answer that question. Do not impose an arbitrary word count or fill missing facts with invented detail.
+
+## Resolve the effective form
+
+Before drafting or reformatting, check the repository’s current `.github/ISSUE_TEMPLATE/` on its default branch. If it has no local forms, check the organisation’s default community-health repository (`cloud-pi-native/.github`). Use the form matching the request’s origin and purpose. For an existing issue, check its form label and context; a supplementary triage label or historical title is not proof of the form. If the form cannot be verified or remains ambiguous, report the gap rather than assuming a format.
+
+Use the selected YAML form’s labels, section headings and title prefix (if any). A maintenance-team request uses `INTERNAL-REQUEST.yml` when that form applies: `internal` and no external request prefix. Add any further classification labels through `cpn-triage`, not as substitutes for form labels.
 
 ## Open
 
 1. Search before creating — reuse a matching open issue instead of a
    duplicate: `gh issue list --repo cloud-pi-native/console --state open
    --search "<keywords>"`.
-2. Title `🐛 [BUG] - <summary>` or `💡 [REQUEST] - <summary>`, via
-   `.github/ISSUE_TEMPLATE/`; label `bug` / `enhancement`. For a parent
-   issue, use the dedicated Épic convention below.
-3. Body in **French**, from the template: problem statement (need, scope,
-   impact) plus a `- [ ]` **Définition du fini** acceptance tasklist as the
-   work ledger — never the solution; findings and analysis go in comments.
+2. Resolve and apply the effective form above. For a parent issue, use the
+   dedicated Épic convention below.
+3. Write the body in **French**, using the form’s headings. Describe the need,
+   scope and impact; where the form has a **Définition du fini**, use an
+   observable `- [ ]` acceptance tasklist. Do not prescribe a solution;
+   findings and analysis go in comments.
 4. Free-text rules: terse — one statement per fact, no rephrasing (full
    discipline in `cpn-dev`); natural paragraphs, no hard wrapping,
    never run a formatter over a body; a literal `@` in prose triggers a
@@ -55,7 +61,7 @@ Apply these rules when drafting or revising a **title and description**, not onl
 
 ```bash
 gh issue create --repo cloud-pi-native/console \
-  --title "💡 [REQUEST] - <summary>" --label enhancement --body-file <file>
+  --title "<title from the effective form>" --label <form-label> --body-file <file>
 ```
 
 After opening, run the creation procedure in `cpn-project`: add the issue to
@@ -70,8 +76,8 @@ ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
 champ `Epic` de Socle ne créent la relation parent–enfant.
 
 1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
-   triage). Indiquer le formulaire dédié [`EPIC.yml`](../../../.github/ISSUE_TEMPLATE/EPIC.yml)
-   dans toute proposition de création d’Épic, avec le titre
+   triage). Indiquer le formulaire dédié `EPIC.yml` résolu ci-dessus dans
+   toute proposition de création d’Épic, avec le titre
    `🌈 [EPIC] - <résultat>` et le label `epic` (le passer
    explicitement à `gh issue create --label epic` si le corps est fourni
    avec `--body-file`). Décrire le contexte, le besoin, le périmètre et la
