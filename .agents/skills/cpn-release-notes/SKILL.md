@@ -3,7 +3,7 @@ name: cpn-release-notes
 description: Use when preparing, updating, or reviewing a human-readable dso-console release note for an RC or stable release.
 license: Apache-2.0
 metadata:
-  version: '2.2.0'
+  version: '3.0.0'
 ---
 
 # Console release notes
@@ -146,7 +146,8 @@ for an RC and `published` for the stable note. If any evidence changes before
 the merge, recompute it and request approval again; do not reuse an old preview.
 
 After the tag, verify the description and copy-paste artifact produced by the
-release workflow from the tagged note. For a local preview, run
+release workflow from the tagged note, and the link to that exact Release in
+the milestone description. For a local preview, run
 `bash ci/scripts/release-notes.sh render <tag>` to print the public body from
 the exact tag. Never edit the tagged material,
 publish the Release or send the Mattermost message; the public renderings omit

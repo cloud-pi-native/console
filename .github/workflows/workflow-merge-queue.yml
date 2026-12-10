@@ -154,7 +154,7 @@ jobs:
           ref: ${{ github.event.merge_group.head_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify the frozen notes, audit and Helm draft
+      - name: Verify the release note and audit against the candidate
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
           CANDIDATE_SHA: ${{ github.event.merge_group.head_sha }}
@@ -176,7 +176,14 @@ jobs:
       - verify-release-candidate
     steps:
       - name: Check status of all required jobs
+        env:
+          RELEASE_QUEUE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/releases' }}
+          NOTES_CHECK: ${{ needs.verify-release-candidate.result }}
         run: |-
+          if [[ "$RELEASE_QUEUE" == true && "$NOTES_CHECK" != success ]]; then
+            echo 'The release note and audit check must pass on releases.' >&2
+            exit 1
+          fi
           NEEDS_CONTEXT='${{ toJson(needs) }}'
           JOB_IDS=$(echo "$NEEDS_CONTEXT" | jq -r 'keys[]')
           for JOB_ID in $JOB_IDS; do
