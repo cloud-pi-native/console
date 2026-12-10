@@ -8,7 +8,6 @@ import { GitlabModule } from '../../integrations/gitlab/gitlab.module'
 import { KeycloakModule } from '../../integrations/keycloak/keycloak.module'
 import { NexusModule } from '../../integrations/nexus/nexus.module'
 import { RegistryModule } from '../../integrations/registry/registry.module'
-import { SonarqubeModule } from '../../integrations/sonarqube/sonarqube.module'
 import { VaultModule } from '../../integrations/vault/vault.module'
 import { ServiceChainModule } from '../service-chain/service-chain.module'
 import { HealthzController } from './healthz.controller'
@@ -23,7 +22,6 @@ import { HealthzService } from './healthz.service'
     ConditionalModule.registerWhen(GitlabModule, 'USE_GITLAB'),
     ConditionalModule.registerWhen(NexusModule, 'USE_NEXUS'),
     ConditionalModule.registerWhen(RegistryModule, 'USE_HARBOR'),
-    ConditionalModule.registerWhen(SonarqubeModule, 'USE_SONARQUBE'),
     ConditionalModule.registerWhen(ServiceChainModule, optIn('USE_SERVICE_CHAIN')),
     ConditionalModule.registerWhen(VaultModule, 'USE_VAULT'),
   ],
