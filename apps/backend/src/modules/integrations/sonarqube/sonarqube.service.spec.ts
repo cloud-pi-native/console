@@ -32,8 +32,8 @@ describe('sonarqubeService', () => {
 
   beforeEach(async () => {
     client = mockDeep<SonarqubeClientService>({
-      searchUserGroup: vi.fn().mockResolvedValue(makeEmptyGroupsResponse()),
-      ensureUserGroup: vi.fn().mockResolvedValue(undefined),
+      searchAuthorizationsGroups: vi.fn().mockResolvedValue(makeEmptyGroupsResponse()),
+      ensureAuthorizationsGroups: vi.fn().mockResolvedValue(undefined),
       ensurePermissionTemplate: vi.fn().mockResolvedValue(undefined),
       searchPermissionTemplates: vi.fn().mockResolvedValue({ permissionTemplates: [] }),
       setPermissionDefaultTemplate: vi.fn().mockResolvedValue(undefined),
@@ -102,23 +102,23 @@ describe('sonarqubeService', () => {
 
     it('should create /console/admin group with global permissions when it does not exist', async () => {
       await service.init()
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/admin' }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/admin' }))
       expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: '/console/admin' }))
     })
 
     it('should create /console/readonly and /console/security platform groups', async () => {
       await service.init()
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/readonly' }))
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/security' }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/readonly' }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: '/console/security' }))
     })
 
     it('should not create groups that already exist', async () => {
-      client.searchUserGroup.mockResolvedValue({
+      client.searchAuthorizationsGroups.mockResolvedValue({
         paging: makeSonarqubePaging({ total: 1 }),
         groups: [{ id: '1', name: '/console/admin', description: '', membersCount: 1, default: false }],
       })
       await service.init()
-      expect(client.ensureUserGroup).not.toHaveBeenCalledWith(expect.objectContaining({ name: '/console/admin' }))
+      expect(client.ensureAuthorizationsGroups).not.toHaveBeenCalledWith(expect.objectContaining({ name: '/console/admin' }))
     })
 
     it('should use custom group paths from admin plugin config', async () => {
@@ -127,7 +127,7 @@ describe('sonarqubeService', () => {
         return Promise.resolve(null)
       })
       await service.init()
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '/custom/admin' }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: '/custom/admin' }))
       expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: '/custom/admin' }))
     })
   })
@@ -140,11 +140,11 @@ describe('sonarqubeService', () => {
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/admin` }))
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/devops` }))
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/developer` }))
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/security` }))
-      expect(client.ensureUserGroup).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/readonly` }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/admin` }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/devops` }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/developer` }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/security` }))
+      expect(client.ensureAuthorizationsGroups).toHaveBeenCalledWith(expect.objectContaining({ name: `/${project.slug}/console/readonly` }))
     })
 
     it('should create a new user and write vault credentials', async () => {
@@ -164,7 +164,8 @@ describe('sonarqubeService', () => {
       const project = makeProjectWithDetails({ slug: 'collided', repositories: [] })
       const userToken = makeUserToken({ login: project.slug })
       client.generateUserToken.mockResolvedValue(userToken)
-      client.ensureUser.mockResolvedValue(makeSonarqubeUser({ login: 'collided' }))
+      const adoptedUser = makeSonarqubeUser({ login: 'collided' })
+      client.ensureUser.mockResolvedValue(adoptedUser)
       const getRandomValues = vi.spyOn(Crypto.prototype, 'getRandomValues').mockImplementation((array: ArrayBufferView) => {
         const isUint32Array = (value: ArrayBufferView): value is Uint32Array => value instanceof Uint32Array
         if (isUint32Array(array)) array.fill(0)
@@ -177,7 +178,7 @@ describe('sonarqubeService', () => {
       getRandomValues.mockRestore()
 
       expect(client.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ login: 'collided', password }))
-      expect(client.updateUser).toHaveBeenCalledWith({ login: 'collided', password })
+      expect(client.updateUser).toHaveBeenCalledWith(adoptedUser.id, { password })
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith('collided', expect.objectContaining({
         SONAR_USERNAME: 'collided',
         SONAR_PASSWORD: password,
@@ -212,7 +213,7 @@ describe('sonarqubeService', () => {
       expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: '/console/readonly' }))
       expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: '/console/security' }))
       expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: `/${project.slug}/console/developer`, permission: 'issueadmin' }))
-      expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: `/${project.slug}/console/developer`, permission: 'securityhotspotadmin' }))
+      expect(client.addPermissionGroup).toHaveBeenCalledWith(expect.objectContaining({ groupName: `/${project.slug}/console/admin`, permission: 'scan' }))
     })
 
     it('should provision GitLab CI variables for each repository and the shared group token', async () => {
@@ -249,13 +250,14 @@ describe('sonarqubeService', () => {
     it('should regenerate password and rotate token when user exists but vault secret is missing', async () => {
       const project = makeProjectWithDetails({ repositories: [] })
       client.generateUserToken.mockResolvedValue(makeUserToken({ login: project.slug }))
-      client.searchUsers.mockImplementation(async function* () { yield makeSonarqubeUser({ login: project.slug }) })
+      const existingUser = makeSonarqubeUser({ login: project.slug })
+      client.searchUsers.mockImplementation(async function* () { yield existingUser })
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(expect.objectContaining({ login: project.slug, password: expect.any(String) }))
+      expect(client.updateUser).toHaveBeenCalledWith(existingUser.id, expect.objectContaining({ password: expect.any(String) }))
       expect(client.generateUserToken).toHaveBeenCalledWith(expect.objectContaining({ login: project.slug }))
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith(project.slug, expect.objectContaining({ SONAR_USERNAME: project.slug, SONAR_PASSWORD: expect.any(String), SONAR_TOKEN: expect.any(String) }))
     })
@@ -264,19 +266,19 @@ describe('sonarqubeService', () => {
       const project = makeProjectWithDetails({ slug: 'with-owner', owner: { email: 'owner@example.com' } as any })
       vault.readSonarqubeUser.mockResolvedValue(makeVaultSecret({ data: { SONAR_USERNAME: 'with-owner', SONAR_PASSWORD: 'old', SONAR_TOKEN: 'old' } }))
       client.generateUserToken.mockResolvedValue(makeUserToken({ login: project.slug }))
+      const staleUser = makeSonarqubeUser({ login: 'with-owner', email: 'owner@example.com' })
       client.searchUsers.mockImplementation(async function* () {
-        yield makeSonarqubeUser({ login: 'with-owner', email: 'owner@example.com' })
+        yield staleUser
       })
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(expect.objectContaining({
-        login: 'with-owner',
+      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, expect.objectContaining({
         email: 'with-owner@cloud-pi-native.fr',
       }))
-      expect(client.updateUser).not.toHaveBeenCalledWith(expect.objectContaining({ password: expect.any(String) }))
+      expect(client.updateUser).not.toHaveBeenCalledWith(staleUser.id, expect.objectContaining({ password: expect.any(String) }))
     })
 
     it('should not call updateUser when an existing robot account already has the cloud-pi-native.fr email', async () => {
@@ -297,16 +299,16 @@ describe('sonarqubeService', () => {
       const project = makeProjectWithDetails({ slug: 'stale', owner: { email: 'owner@example.com' } as any })
       vault.readSonarqubeUser.mockResolvedValue(null)
       client.generateUserToken.mockResolvedValue(makeUserToken({ login: project.slug }))
+      const staleUser = makeSonarqubeUser({ login: 'stale', email: 'owner@example.com' })
       client.searchUsers.mockImplementation(async function* () {
-        yield makeSonarqubeUser({ login: 'stale', email: 'owner@example.com' })
+        yield staleUser
       })
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(expect.objectContaining({
-        login: 'stale',
+      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, expect.objectContaining({
         email: 'stale@cloud-pi-native.fr',
         password: expect.any(String),
       }))
@@ -378,7 +380,7 @@ describe('sonarqubeService', () => {
       await service.handleDelete({ projectId: project.id })
 
       expect(client.deleteProject).toHaveBeenCalledWith({ project: doomedKey })
-      expect(client.deactivateUser).toHaveBeenCalledWith({ login: 'doomed', anonymize: true })
+      expect(client.deactivateUser).toHaveBeenCalledWith({ login: 'doomed' })
       expect(vault.deleteSonarqubeUser).toHaveBeenCalledWith('doomed')
     })
 

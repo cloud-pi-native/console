@@ -183,8 +183,8 @@ export class SonarqubeService implements OnModuleInit {
 
     const user = await this.findUser(project.slug)
     if (user) {
-      await this.client.deactivateUser({ login: project.slug, anonymize: true })
-      this.logger.log(`Anonymized SonarQube user (login=${project.slug})`)
+      await this.client.deactivateUser({ login: project.slug })
+      this.logger.log(`Deactivated SonarQube user (login=${project.slug})`)
     } else {
       this.logger.verbose(`SonarQube user not found, skipping anonymization (login=${project.slug})`)
     }
@@ -223,20 +223,20 @@ export class SonarqubeService implements OnModuleInit {
     if (!user) {
       this.logger.log(`Creating SonarQube user (login=${project.slug}, email=${email})`)
       const password = generateRandomPassword(30)
-      const adopted = await this.client.ensureUser({ email, local: 'true', login: project.slug, name: project.slug, password })
+      const adopted = await this.client.ensureUser({ email, login: project.slug, name: project.slug, password })
       if (adopted) {
         this.logger.warn(`SonarQube user already exists, applying generated password to adopted account (login=${project.slug})`)
-        await this.client.updateUser({ login: project.slug, password })
+        await this.client.updateUser(adopted.id, { password })
       }
       const token = await this.rotateToken(project.slug)
       newSecret = { SONAR_USERNAME: project.slug, SONAR_PASSWORD: password, SONAR_TOKEN: token }
     } else {
-      const updateParams: UpdateUserParams = { login: project.slug }
+      const updateParams: UpdateUserParams = {}
       // Existing robot accounts created before the per-project email fix still carry the owner's real
       // email, which collides with the owner's SSO login ("already associated with another
       // authentication method", see #2510). Rewrite it to the per-project email on every reconcile.
       // SonarqubeUser.email is derived from the API and can be blank on a collision account; never
-      // push a blank email into users/update, which would erase the value instead of fixing it.
+      // push a blank email into the v2 users PATCH, which would erase the value instead of fixing it.
       if (user.email !== email && user.email) {
         updateParams.email = email
         this.logger.log(`Reconciling SonarQube user email to ${email} (login=${project.slug})`)
@@ -251,7 +251,7 @@ export class SonarqubeService implements OnModuleInit {
         newSecret = { SONAR_USERNAME: project.slug, SONAR_PASSWORD: updateParams.password, SONAR_TOKEN: token }
       }
       if (updateParams.email || updateParams.password) {
-        await this.client.updateUser(updateParams)
+        await this.client.updateUser(user.id, updateParams)
       }
     }
 
@@ -376,11 +376,11 @@ export class SonarqubeService implements OnModuleInit {
   }
 
   private async ensureGroup(groupName: string): Promise<void> {
-    const result = await this.client.searchUserGroup({ q: groupName })
+    const result = await this.client.searchAuthorizationsGroups({ q: groupName })
     if (result.groups.some(g => g.name === groupName)) {
       this.logger.verbose(`SonarQube group already exists (name=${groupName})`)
     } else {
-      await this.client.ensureUserGroup({ name: groupName })
+      await this.client.ensureAuthorizationsGroups({ name: groupName })
       this.logger.log(`Created SonarQube group (name=${groupName})`)
     }
   }
