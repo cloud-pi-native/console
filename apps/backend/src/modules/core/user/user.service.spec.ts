@@ -98,16 +98,17 @@ describe('userService', () => {
       where: { id: user.id },
       data: { adminRoleIds: [roleAfter.id] },
     })
+    // The admin journal keeps a trimmed log payload (id + member count), not the full member profiles.
     expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
       id: roleBefore.id,
       oidcGroup: roleBefore.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId })
+    }, { action: 'Update Users', userId, requestId }, { id: roleBefore.id, memberCount: 1 })
     expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
       id: roleAfter.id,
       oidcGroup: roleAfter.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    }, { action: 'Update Users', userId, requestId })
+    }, { action: 'Update Users', userId, requestId }, { id: roleAfter.id, memberCount: 1 })
     expect(result).toHaveLength(1)
   })
 

@@ -172,6 +172,17 @@ describe('appEventsService', () => {
     expect(results).toEqual({})
   })
 
+  it('logs the trimmed logPayload instead of the full payload when provided', async () => {
+    eventEmitter.emitAsync.mockResolvedValue([])
+    await service.emitAdminRoleEvent('adminRole.upsert', { id: 'role-id', members: [{ id: 'u1', email: 'a@b.c', firstName: 'A', lastName: 'B' }] } as never, { action: 'Update Users' }, { id: 'role-id', memberCount: 1 })
+
+    expect(logs.addLog).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ args: { id: 'role-id', memberCount: 1 } }),
+    }))
+    const logged = (logs.addLog as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(JSON.stringify(logged.data)).not.toContain('a@b.c')
+  })
+
   it('emits and logs project member events with their payload as args', async () => {
     const payload = { projectId: 'project-id', userId: 'user-id' }
 
