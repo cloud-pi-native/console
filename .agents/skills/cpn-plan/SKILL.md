@@ -42,6 +42,16 @@ comme un fait.
 
 ### 2. Décomposer en unités
 
+Trois règles mesurables lient le garde-fou : (a) plafond de matrice de
+traduction — un plan ajoutant une unité que deux unités existantes ou
+plus doivent traduire est redécoupé ; (b) discipline de transition —
+un plan porte au plus UNE transition de paradigme inachevée, ouvrir la
+seconde avant que la première ne soit intégrée est refusé ; (c)
+garde-fou anti cercle vicieux — avant de planifier du nettoyage, lire
+le milestone et le board pour un nettoyage antérieur de la même zone :
+s'il existe inachevé, le plan l'ACHÈVE (périmètre frontal) au lieu
+d'ouvrir un passage parallèle.
+
 Une unité = une issue : complète en une passe `cpn-dev`. Pour chaque unité,
 nommer ses dépendances et marquer les indépendantes — elles forment les
 groupes de fan-out que la boucle routera ensemble. Couper le superflu :
