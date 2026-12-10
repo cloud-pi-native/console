@@ -32,7 +32,7 @@ export interface HarborAccess {
 export const harborProjectSchema = z.object({
   project_id: z.number().optional(),
   metadata: z.object({
-    retention_id: z.union([z.number(), z.string()]).optional(),
+    retention_id: z.union([z.number(), z.string()]).nullish(),
   }).passthrough().optional(),
 }).passthrough()
 export type HarborProject = z.infer<typeof harborProjectSchema>
@@ -265,7 +265,9 @@ export class RegistryClientService {
   async getRetentionId(projectName: string): Promise<number | null> {
     const project = await this.getProjectByName(projectName)
     if (project.status !== 200 || !project.data) return null
-    const retentionId = Number(project.data?.metadata?.retention_id)
+    const raw = project.data?.metadata?.retention_id
+    if (raw == null) return null
+    const retentionId = Number(raw)
     return Number.isFinite(retentionId) ? retentionId : null
   }
 

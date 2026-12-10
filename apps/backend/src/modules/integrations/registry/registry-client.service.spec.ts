@@ -463,6 +463,15 @@ describe('registryService', () => {
       await expect(service.ensureRetention('myproj', policy)).rejects.toThrow('Harbor retention policy failed (500)')
     })
 
+    it('returns null when Harbor reports a null retention id', async () => {
+      server.use(
+        http.get(`${harborUrl}/api/v2.0/projects/myproj`, () =>
+          HttpResponse.json({ project_id: 123, metadata: { retention_id: null } })),
+      )
+
+      await expect(service.getRetentionId('myproj')).resolves.toBeNull()
+    })
+
     it('returns null when the project is missing so no retention id exists', async () => {
       server.use(
         http.get(`${harborUrl}/api/v2.0/projects/:projectName`, () =>
