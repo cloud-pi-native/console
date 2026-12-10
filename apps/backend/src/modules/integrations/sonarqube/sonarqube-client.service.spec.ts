@@ -86,6 +86,17 @@ describe('sonarqubeClientService', () => {
       expect(result).toHaveLength(1)
       expect(result[0]).toEqual(user)
     })
+
+    it('should accept a page where a user has no email', async () => {
+      const user = makeSonarqubeUser({ login: 'my-emailless-user', email: undefined })
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: 'my-emailless-user' }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
   })
 
   describe('usersCreate', () => {
