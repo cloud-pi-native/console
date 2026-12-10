@@ -11,10 +11,10 @@ on:
     outputs:
       release-created:
         description: Has a new release been created ?
-        value: ${{ jobs.prepare.outputs.releases-created && !contains(jobs.prepare.outputs.tag-name, 'rc') }}
+        value: ${{ jobs.prepare.outputs.releases-created == 'true' && !contains(jobs.prepare.outputs.tag-name, 'rc') }}
       prerelease-created:
         description: Is the new release a prerelease ?
-        value: ${{ jobs.prepare.outputs.releases-created && contains(jobs.prepare.outputs.tag-name, 'rc') }}
+        value: ${{ jobs.prepare.outputs.releases-created == 'true' && contains(jobs.prepare.outputs.tag-name, 'rc') }}
 
       # Complete prerelease tag (e.g: `X.Y.Z-rc.A`) or release (e.g: `X.Y.Z`)
       tag-name:
@@ -67,9 +67,6 @@ jobs:
     name: Handle prerelease/release MR
     runs-on: ubuntu-latest
     needs: [ label-check ]
-    concurrency:
-      group: console-release-please-releases
-      cancel-in-progress: false
     outputs:
       releases-created: ${{ steps.release.outputs.releases_created }}
       tag-name: ${{ steps.release.outputs.tag_name }}
@@ -77,35 +74,7 @@ jobs:
       minor-tag: ${{ steps.release.outputs.minor }}
       patch-tag: ${{ steps.release.outputs.patch }}
     steps:
-      - name: Check out the current release branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: releases
-          fetch-depth: 0
-          persist-credentials: false
-      - id: pre-tag
-        name: Verify the pending merged candidate before allowing a tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          pending=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=releases&per_page=100" |
-            jq '[.[][] | select(.merged_at and any(.labels[]; .name == "autorelease: pending"))]')
-          case $(jq 'length' <<< "$pending") in
-            0) echo 'tag=' >> "$GITHUB_OUTPUT"; exit 0 ;;
-            1) ;;
-            *) echo 'Multiple merged Release Please PRs are pending; reconcile them before tagging.' >&2; exit 1 ;;
-          esac
-          candidate=$(jq -er '.[0].merge_commit_sha | select(test("^[0-9a-f]{40}$"))' <<< "$pending")
-          base=$(jq -er '.[0].base.sha | select(test("^[0-9a-f]{40}$"))' <<< "$pending")
-          git merge-base --is-ancestor "$base" "$candidate"
-          git merge-base --is-ancestor "$candidate" HEAD
-          tag=$(bash ci/scripts/release-notes.sh check "$base" "$candidate")
-          title=$(jq -er '.[0].title' <<< "$pending")
-          if [[ -z "$tag" || "$title" != "chore(releases): release $tag" ]]; then
-            echo 'Pending Release Please PR does not match the candidate version.' >&2
-            exit 1
-          fi
-          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+      # The required merge queue check on releases validates the candidate before merge.
       - id: release
         name: Run release-please
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -113,17 +82,6 @@ jobs:
           config-file: ".github/prerelease-please-config.json"
           manifest-file: ".github/prerelease-please-manifest.json"
           target-branch: releases
-          skip-github-release: ${{ steps.pre-tag.outputs.tag == '' }}
-      - name: Confirm the tag matches the verified candidate
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        env:
-          EXPECTED_TAG: ${{ steps.pre-tag.outputs.tag }}
-          CREATED_TAG: ${{ steps.release.outputs.tag_name }}
-        run: |
-          if [[ -z "$EXPECTED_TAG" || "$CREATED_TAG" != "$EXPECTED_TAG" ]]; then
-            printf 'Unexpected release tag: expected %s, got %s. Stopping downstream jobs.\n' "$EXPECTED_TAG" "$CREATED_TAG" >&2
-            exit 1
-          fi
 
   # This job only runs when a prerelease has just been created and thus,
   # will create/updade a subsequent "stable" release MR with the changelog incorporating the prereleases
@@ -154,7 +112,7 @@ jobs:
     needs: [ label-check, prepare ]
     if: ${{ needs.prepare.outputs.releases-created == 'true' && !contains(needs.prepare.outputs.tag-name, 'rc') }}
     steps:
-      - name: Checkout the verified stable tag
+      - name: Check out the stable tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ needs.prepare.outputs.tag-name }}
@@ -163,7 +121,6 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git remote add gh-token "https://${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git tag -d v${{ needs.prepare.outputs.major-tag }} || true
           git tag -d v${{ needs.prepare.outputs.major-tag }}.${{ needs.prepare.outputs.minor-tag }} || true
           git push origin :v${{ needs.prepare.outputs.major-tag }} || true

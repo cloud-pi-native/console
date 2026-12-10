@@ -74,15 +74,17 @@ L’historique généré avant cette bascule est conservé, sans modification, d
 
 À partir de `10.0.0`, appliquer cette procédure aux RC et aux stables. Ne pas republier `9.29.0`. Aucun tag existant ni aucune MR Helm n’est nécessaire pour préparer la note. Les correctifs d’urgence gardent leur flux habituel.
 
+Pour le passage à `10.0.0`, vérifier que la première MR RC cible `v10.0.0-rc` : la configuration de préversion s’appuie sur les changements de rupture pour passer à une majeure. Le générateur stable suit par défaut `always-bump-minor` ; sur la branche `releases` de cette qualification uniquement, renseigner `"release-as": "10.0.0"` dans le paquet `"."` de `.github/release-please-config.json` avant de préparer la MR stable. Vérifier son tag prévu et ses manifestes avant de rédiger la note. Ne pas reporter cette surcharge ponctuelle sur `main`.
+
 ### Avant le tag (RC et stable)
 
-1. Relever le tag prévu (`v10.0.0-rc`, `v10.0.0-rc.N` ou `v10.0.0`), le SHA candidat et le milestone exact. Préparer localement la note et l’audit avec le guide ci-dessus ; après relecture, les committer dans `CHANGELOGS/` sur la branche de la MR Release Please et pousser le commit. L’automatisation de cette préparation reste facultative.
-2. Renseigner `candidateTree` avec `bash ci/scripts/release-notes.sh fingerprint <réf-candidate> <tag-prévu>` et `auditSha256` avec `sha256sum CHANGELOGS/<version-stable>.anomalies.md`. Ces preuves lient la note au contenu du candidat et à l’audit relu.
-3. Mettre la MR en file de fusion avec `Check jobs status` requis sur `releases`. Si le candidat, le tag prévu ou l’audit change, actualiser les documents et les faire relire. Le workflow vérifie aussi le commit fusionné avant de taguer ; si la vérification échoue, ne pas forcer le tag.
+1. Relever le tag prévu (`v10.0.0-rc`, `v10.0.0-rc.N` ou `v10.0.0`), le SHA candidat et le milestone exact. Préparer localement la note et l’audit avec le guide ci-dessus. L’automatisation de cette préparation reste facultative.
+2. Renseigner `candidateTree` avec `bash ci/scripts/release-notes.sh fingerprint <réf-candidate> <tag-prévu>` et `auditSha256` avec `sha256sum CHANGELOGS/<version-stable>.anomalies.md`. Ces preuves lient la note au contenu du candidat et à l’audit relu. Après relecture, committer les deux fichiers dans `CHANGELOGS/` sur la branche de la MR Release Please, puis pousser le commit.
+3. Mettre la MR en file de fusion : `Check jobs status` doit être requis sur `releases` et le contrôle de la note et de l’audit doit réussir sur le candidat de la file. Ne pas fusionner en contournant la file, même si les droits le permettent. Si le candidat, le tag prévu ou l’audit change, actualiser les documents et les faire relire avant la fusion ; ne pas forcer le tag.
 
 ### Après le tag (RC et stable)
 
-Vérifier que le tag exact contient le code, la note et l’audit relus. Le workflow met à jour la description de la Release GitHub sans changer son statut et produit l’artefact `console-mattermost-<tag>` à relire et copier manuellement. Aucun envoi automatique. L’audit et les métadonnées internes ne figurent pas dans les rendus publics.
+Vérifier que le tag exact contient le code, la note et l’audit relus. Le workflow met à jour la description de la Release GitHub sans changer son statut, puis ajoute à la description du milestone de la version stable un lien vers cette note de RC ou de stable, sans clore le milestone. Télécharger l’artefact `console-mattermost-<tag>` pour relire et copier le texte manuellement. Aucun envoi automatique. L’audit et les métadonnées internes ne figurent pas dans les rendus publics.
 
 Lorsqu'une préversion ou une version stable est créée, les images de conteneur des applications (`client`, `backend`, etc.) sont publiées dans la [registry GitHub du dépôt](https://github.com/orgs/cloud-pi-native/packages?repo_name=console) avec le tag complet correspondant. Une version stable met aussi à jour les tags partiels `vX` et `vX.Y` ; ⚠️ Les RC ne touchent **jamais** à ces tags "mouvants". Ils sont là explicitement pour traquer la dernière version stable, majeure ou mineure.
 
