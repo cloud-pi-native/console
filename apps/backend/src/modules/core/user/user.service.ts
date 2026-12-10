@@ -64,13 +64,14 @@ export class UserService {
     })
     const failedRoleIds: string[] = []
     for (const role of roles) {
+      const roleMembers = members
+        .filter(({ adminRoleIds }) => adminRoleIds.includes(role.id))
+        .map(({ id, email, firstName, lastName }) => ({ id, email, firstName, lastName }))
       const results = await this.appEvents.emitAdminRoleEvent('adminRole.upsert', {
         id: role.id,
         oidcGroup: role.oidcGroup,
-        members: members
-          .filter(({ adminRoleIds }) => adminRoleIds.includes(role.id))
-          .map(({ id, email, firstName, lastName }) => ({ id, email, firstName, lastName })),
-      }, { action: 'Update Users', userId, requestId })
+        members: roleMembers,
+      }, { action: 'Update Users', userId, requestId }, { id: role.id, memberCount: roleMembers.length })
 
       if (getFailedPlugins(results).length) {
         failedRoleIds.push(role.id)
