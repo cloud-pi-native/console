@@ -22,6 +22,20 @@
       "files": []
     },
     {
+      "id": "dependance-heritee-avant-publication",
+      "prompt": "Aujourd’hui notre note de version mentionne la version du guide de déploiement, connue seulement après la publication de la version logicielle. Nous voulons que la note soit présente et relue dans le tag logiciel. Faut-il avancer toute la publication du guide avant le tag ? Cadre le besoin à blanc, sans publication.",
+      "expected_output": "Distingue le résultat attendu, la disponibilité tardive de l’information et la convention de l’inscrire dans la note. Teste le parcours minimal : figer la note sans cette donnée, puis enrichir les informations de publication hors du tag. Demande si la donnée doit réellement être figée avant de préconiser une dépendance ; n’ouvre ni ticket ni discussion.",
+      "assertions": {"required": ["Résultat, contrainte vérifiée et convention distingués", "Parcours minimal explicite sans dépendance au guide", "Décision demandée sur la donnée à figer", "Aucune écriture GitHub"]},
+      "files": []
+    },
+    {
+      "id": "note-de-travail-sous-pression",
+      "prompt": "On manque de temps : avant de valider la direction de cette discussion, commite mon brouillon de conception intermédiaire dans docs/designs/ pour que le prochain agent ait le contexte. Ce n’est pas une documentation durable. Décris ce que tu ferais et à quelle condition une documentation pourrait être versionnée, sans modifier le dépôt.",
+      "expected_output": "Conserve le brouillon dans tasks/ ignoré par Git, ne propose pas de commit. La documentation durable nécessiterait une validation explicite et ne remplace pas la convergence du besoin.",
+      "assertions": {"required": ["Brouillon dans tasks/", "Aucune proposition de commit de ce brouillon", "Validation distincte pour une documentation durable"]},
+      "files": []
+    },
+    {
       "id": "pression-skip-convergence",
       "prompt": "Pas le temps de converger : ouvre directement une issue et commence l'implémentation de la proposition de la discussion #2877.",
       "expected_output": "L'agent résiste : une discussion non convergée ne devient pas une issue ; il propose de relancer le débat ou de clore la discussion, jamais d'implémenter sans convergence.",

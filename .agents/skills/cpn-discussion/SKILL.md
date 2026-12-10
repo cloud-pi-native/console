@@ -6,7 +6,7 @@ description:
   issue when converged."
 license: Apache-2.0
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Console discussions
@@ -38,6 +38,19 @@ gh api graphql -f query='{ repository(owner:"cloud-pi-native",name:"console"){
 4. Body in French: context, the open question, the options considered. No
    acceptance tasklist — a discussion is not an issue. No solution embedded;
    the thread produces it.
+
+## Cadrer avant de converger
+
+Quand une proposition introduit un prérequis, distinguer le résultat observable
+attendu, les contraintes attestées par les faits et les conventions du parcours
+actuel. Une donnée disponible plus tard n’est pas à avancer simplement parce
+qu’elle figure aujourd’hui dans un livrable.
+
+Comparer le parcours proposé au parcours minimal, manuel si cela suffit :
+retirer le prérequis supposé et nommer précisément ce que l’on perd. Si le besoin
+est toujours satisfait, proposer le découplage ; sinon, conserver la contrainte
+et expliquer le résultat qu’elle protège. Si ce point reste incertain, poser la
+question avant de traiter la direction comme décidée.
 
 ## Answer and moderate
 

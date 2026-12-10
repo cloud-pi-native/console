@@ -7,6 +7,10 @@ Cloud Pi Native Console is a pnpm monorepo with a Vue client, a NestJS backend, 
 - Client typecheck: `pnpm --filter @cpn-console/client type-check`; `pnpm lint:ts` runs ESLint, not the TypeScript compiler.
 - `apps/backend` is the only modifiable backend target; legacy `apps/server`, `apps/nginx-strangler` and `plugins/` were removed. Use Git history for legacy comparisons.
 
+## Working notes and durable documentation
+
+Keep intermediate design notes and plans in `tasks/`, which Git ignores. Do not stage them, even if a generic skill suggests a path under `docs/`. Version a durable design document only after explicit approval to add it to the repository.
+
 ## Pull request reviews
 
 Use [cpn-review](.agents/skills/cpn-review/SKILL.md) before publishing a verdict. Every review checks the PR against its ticket, parent/Epic and relevant references, then traces material impacts on documentation and downstream Cloud Pi Native repositories. Explicitly report checks that could not be completed; green CI does not replace them.

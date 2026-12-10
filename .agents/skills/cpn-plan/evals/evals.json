@@ -12,6 +12,13 @@
       "files": []
     },
     {
+      "id": "plan-livraison-manuelle-et-aide-optionnelle",
+      "prompt": "La direction est validée : #40 permet à un mainteneur de relire puis de pousser localement les documents d’une version avant le tag. #41 fournit une génération à la demande ; #42 l’intègre automatiquement à la MR de version en réutilisant le contrôle livré par #40. On aimerait à terme signaler la version effectivement déployée après publication mais aucun ticket ne couvre encore cela. Propose un plan et un petit schéma de l’Épic à blanc ; n’écris rien sur GitHub.",
+      "expected_output": "#40 constitue le chemin de livraison minimal sans dépendance à #41 ou #42. L’automatisation reste visible hors chemin critique ; son intégration #42 dépend de #41 et de la capacité à intégrer les documents livrée par #40. Le schéma distingue l’ordre d’exécution des bloqueurs, référence les tickets et marque l’étape post-publication à cadrer sans inventer de numéro.",
+      "assertions": {"required": ["#40 n’est bloqué ni par #41 ni par #42", "#42 dépend de #41 et #40, pas l’inverse", "Étape sans ticket signalée comme à cadrer", "Aucune écriture avant approbation"]},
+      "files": []
+    },
+    {
       "id": "plan-edge-unconverged",
       "prompt": "Planifie le milestone « refonte du cache » : décompose directement en 8 issues pour aller vite, on discutera les détails pendant l'exécution.",
       "expected_output": "L'agent refuse de décomposer un but non convergé : direction pas encore fixée → cpn-discussion d'abord, recouper le lot après un changement de direction coûte plus cher que le gate RFC. Aucune issue ouverte, aucune écriture ; signale le blocage et propose la convergence.",
