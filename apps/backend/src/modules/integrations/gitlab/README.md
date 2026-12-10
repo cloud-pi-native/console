@@ -27,6 +27,10 @@ Le module `gitlab` possède l’intégration aux groupes, utilisateurs, dépôts
 - ArgoCD consomme actuellement `GitlabClientService` pour lire et committer des fichiers de manifests. SonarQube consomme le même client pour ses dépôts et variables. Observability consomme GitLab pour ses dépôts de configuration. Ces appels directs sont décrits comme dépendances sortantes du consommateur dans les [fiches ArgoCD](../argocd/README.md) et [SonarQube](../sonarqube/README.md) ; Observability n’est pas l’une des sept fiches.
 - GitLab est le propriétaire métier des fichiers, dépôts et variables GitLab. Un consommateur ne devrait pas administrer ces ressources au travers de son client technique.
 
+## Configuration
+
+`GITLAB_USERNAME_COLLISION_SUFFIXES` (défaut `3`, entier ≥ 0) borne le nombre de suffixes `_N` essayés par préfixe de nom d'utilisateur lors d'une collision à la création : `0` désactive le repli par suffixe et conserve le passage direct au préfixe suivant (préfixe du compte existant, puis `local-part-domaine`, puis `local-part`). Le côté exploitation n'a rien à provisionner : la valeur par défaut suffit, la variable n'existe que pour ajuster ce plancher dans un GitLab dense en comptes historiques.
+
 ## Séquences métier
 
 - **Réconciliation projet** : `project.upsert` → groupes et membres → ressources de dépôts → synchronisation des configurations projet et secrets Vault nécessaires.
