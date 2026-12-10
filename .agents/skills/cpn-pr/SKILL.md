@@ -6,7 +6,7 @@ description:
   pull request conflicts in this repo."
 license: Apache-2.0
 metadata:
-  version: 1.5.0
+  version: 1.5.1
 ---
 
 # Console pull requests
@@ -47,6 +47,9 @@ An unmet requirement is a reported blocker, never a silent scope change.
 ```bash
 gh pr list --state open --json number,title,headRefName \
   --jq '.[] | "\(.number)\t\(.title)\t\(.headRefName)"'
+gh pr list --state closed --search "updated:>=$(date -d '30 days ago' +%F)" \
+  --json number,title,state \
+  --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
 
 - Rebase onto `main` first: `git fetch origin && git rebase origin/main`.
@@ -101,8 +104,9 @@ Keep this operation separate from landing (`cpn-merge`).
   branch prefix matches the commit type: `feat/`, `fix/`, `docs/`, ...
 - Open as **draft**, title = conventional commit subject, body =
   `.github/PULL_REQUEST_TEMPLATE.md` in French, with the issue URL under
-  `Références`. Resolve the exact issue (repository and number) before opening.
-  The textual reference does not replace the native link:
+  `Références`. Resolve the exact issue (repository and number) before opening
+  and verify it describes this change; if it does not, the rationale is
+  unrecorded — say so. The textual reference does not replace the native link:
 
 ```bash
 gh pr create --repo cloud-pi-native/console --draft --base main \
@@ -171,6 +175,15 @@ Landing once gates pass (ledger, threads, CI, human approval): `cpn-merge`.
 - Adding a merge commit to resolve PR conflicts — rebase and absorb the resolution into the affected commits instead.
 - Treating all force-pushes as forbidden — `main` is forbidden; an authorized PR-branch rewrite uses a pinned `--force-with-lease`.
 - Squashing independent commits just because conflicts were resolved — preserve their logical boundaries.
+- Verify `mergeable=MERGEABLE` after submit and after each revision with
+  `gh pr view <N> --json mergeable,mergeStateStatus`.
+  `CONFLICTING` means the rebase didn't take; `BEHIND` means `main` moved —
+  rebase again. GitHub computes `mergeable` lazily: a fresh rebase + push
+  forces recompute; don't declare done on a stale state.
+- On revision (new commits pushed): reconcile review threads before
+  re-requesting review — address pertinent remarks in the diff, resolve the
+  others with a one-line justification, never silently. New commits void
+  prior review and CI; re-run the ready gate on the new head.
 
 Conflict-resolution scenarios: [evals/evals.json](evals/evals.json).
 
