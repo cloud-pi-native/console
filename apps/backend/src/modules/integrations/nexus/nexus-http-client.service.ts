@@ -70,6 +70,7 @@ export class NexusHttpClientService {
     const method = options.method ?? 'GET'
     const response = await this.execute(path, method, options)
     if (!response.ok) {
+      await response.text().catch(() => '')
       throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${response.status} ${response.statusText}`, {
         status: response.status,
         method,
@@ -77,6 +78,7 @@ export class NexusHttpClientService {
         statusText: response.statusText,
       })
     }
+    await response.text().catch(() => undefined)
   }
 
   private async execute(path: string, method: string, options: NexusFetchOptions): Promise<Response> {
