@@ -27,7 +27,17 @@ export function isProdStage(stage?: { name?: string } | null): boolean {
   return stage?.name === PROD_ENV
 }
 
-const tenantMapSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
+const jsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
+  ]))
+
+const tenantMapSchema = z.record(z.string(), z.record(z.string(), jsonValueSchema))
 
 const envSchema = z.object({
   groups: z.array(z.string()).optional(),
