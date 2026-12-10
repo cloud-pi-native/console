@@ -124,17 +124,6 @@ export class RegistryService {
     })
     const existing = await this.getRobot(project, harborProjectId, robotName)
 
-    if (this.robotExpirationDays(robotName) <= 0 && vaultRobotSecret?.data?.HOST === this.host) {
-      if (!existing?.id) {
-        const created = await this.ensureProjectRobot(project, robotName, access)
-        const fullName = generateRobotFullName(project, robotName)
-        const secret = generateVaultRobotSecret(this.host, fullName, created.secret)
-        await this.vault.write(secret, vaultPath)
-        span?.setAttribute('vault.secret.written', true)
-        return secret
-      }
-    }
-
     const expiring = this.robotExpirationDays(robotName) > 0
       && !!vaultRobotSecret
       && this.isRobotSecretExpiring(vaultRobotSecret)
