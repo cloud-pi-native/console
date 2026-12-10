@@ -195,6 +195,10 @@ export interface SearchProjectPermissionUsersResponse {
   users: SonarqubePermissionBinding[]
 }
 
+export interface DeleteAuthorizationsGroupParams extends BaseParams {
+  name: string
+}
+
 export interface SearchAuthorizationsGroupsResponse {
   paging: SonarqubePaging
   groups: SonarqubeGroup[]
@@ -410,6 +414,29 @@ export class SonarqubeClientService {
       // delete wins and the second receives a 404 — not a real failure.
       if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
         this.logger.warn(`SonarQube project already absent, skipping deletion (project=${params.project})`)
+        return
+      }
+      throw error
+    }
+  }
+
+  @StartActiveSpan()
+  async deleteAuthorizationsGroup(params: DeleteAuthorizationsGroupParams): Promise<void> {
+    const { groups } = await this.searchAuthorizationsGroups({ q: params.name })
+    const group = groups.find(g => g.name === params.name)
+    // Deletion must be idempotent: the project DELETE is replayable after a failed
+    // cleanup, and the replay finds the groups already removed by the first pass.
+    if (!group) {
+      this.logger.warn(`SonarQube group already absent, skipping deletion (name=${params.name})`)
+      return
+    }
+    try {
+      await this.http.fetch(`v2/authorizations/groups/${group.id}`, { method: 'DELETE' })
+    } catch (error) {
+      // A concurrent cleanup (or two roles configured on the same group) can remove
+      // the group between the search and this DELETE — the 404 is not a real failure.
+      if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
+        this.logger.warn(`SonarQube group already absent, skipping deletion (name=${params.name})`)
         return
       }
       throw error
