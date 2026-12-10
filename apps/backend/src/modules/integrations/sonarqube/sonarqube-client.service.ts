@@ -171,6 +171,30 @@ export interface DeleteProjectParams extends BaseParams {
   project: string
 }
 
+export interface SearchProjectPermissionsParams extends BaseParams {
+  projectKey: string
+  permission?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+export interface SonarqubePermissionBinding {
+  name?: string
+  login?: string
+  permissions?: string[]
+}
+
+export interface SearchProjectPermissionGroupsResponse {
+  paging: SonarqubePaging
+  groups: SonarqubePermissionBinding[]
+}
+
+export interface SearchProjectPermissionUsersResponse {
+  paging: SonarqubePaging
+  users: SonarqubePermissionBinding[]
+}
+
 export interface SearchAuthorizationsGroupsResponse {
   paging: SonarqubePaging
   groups: SonarqubeGroup[]
@@ -290,6 +314,22 @@ export class SonarqubeClientService {
   @StartActiveSpan()
   async addPermissionUser(params: AddPermissionUserParams) {
     await this.http.fetch('permissions/add_user', { method: 'POST', query: params })
+  }
+
+  @StartActiveSpan()
+  async* searchProjectPermissionGroups(params: SearchProjectPermissionsParams): AsyncGenerator<SonarqubePermissionBinding> {
+    yield* this.paginate(async (page, pageSize) => {
+      const res = await this.http.fetch<SearchProjectPermissionGroupsResponse>('permissions/groups', { query: { ...params, p: page, ps: pageSize } })
+      return res.data!.groups
+    })
+  }
+
+  @StartActiveSpan()
+  async* searchProjectPermissionUsers(params: SearchProjectPermissionsParams): AsyncGenerator<SonarqubePermissionBinding> {
+    yield* this.paginate(async (page, pageSize) => {
+      const res = await this.http.fetch<SearchProjectPermissionUsersResponse>('permissions/users', { query: { ...params, p: page, ps: pageSize } })
+      return res.data!.users
+    })
   }
 
   @StartActiveSpan()

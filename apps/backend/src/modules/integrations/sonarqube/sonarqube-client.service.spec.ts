@@ -12,6 +12,7 @@ import { getAll } from '../../../utils/iterable.utils'
 import { SonarqubeClientService } from './sonarqube-client.service'
 import { SonarqubeHttpClientService } from './sonarqube-http-client.service'
 import { makeSonarqubeGeneratedToken, makeSonarqubeGroup, makeSonarqubePaging, makeSonarqubeProject, makeSonarqubeUser } from './sonarqube-testing.utils'
+import { SONARQUBE_PAGE_SIZE } from './sonarqube.constants'
 
 const sonarUrl = 'https://sonarqube.internal'
 const sonarToken = 'my-token'
@@ -345,6 +346,38 @@ describe('sonarqubeClientService', () => {
         }),
       )
       await service.addPermissionGroup({ groupName: '/proj', permission: 'scan', projectKey: 'proj-key' })
+    })
+  })
+
+  describe('projectPermissionsSearch', () => {
+    it('should GET permissions/groups with projectKey and v1 pagination params', async () => {
+      const group = { name: '/proj/console/admin', permissions: ['admin', 'scan'] }
+      server.use(
+        http.get(`${sonarUrl}/api/permissions/groups`, ({ request }) => {
+          const params = new URL(request.url).searchParams
+          expect(params.get('projectKey')).toBe('proj-key')
+          expect(params.get('p')).toBe('1')
+          expect(params.get('ps')).toBe(String(SONARQUBE_PAGE_SIZE))
+          return HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), groups: [group] })
+        }),
+      )
+      const result = await getAll(service.searchProjectPermissionGroups({ projectKey: 'proj-key' }))
+      expect(result).toEqual([group])
+    })
+
+    it('should GET permissions/users with projectKey and v1 pagination params', async () => {
+      const user = { login: 'proj-slug', permissions: ['scan', 'user'] }
+      server.use(
+        http.get(`${sonarUrl}/api/permissions/users`, ({ request }) => {
+          const params = new URL(request.url).searchParams
+          expect(params.get('projectKey')).toBe('proj-key')
+          expect(params.get('p')).toBe('1')
+          expect(params.get('ps')).toBe(String(SONARQUBE_PAGE_SIZE))
+          return HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })
+        }),
+      )
+      const result = await getAll(service.searchProjectPermissionUsers({ projectKey: 'proj-key' }))
+      expect(result).toEqual([user])
     })
   })
 })

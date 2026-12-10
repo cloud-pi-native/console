@@ -97,9 +97,9 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
   it('should create platform groups during initialization', async () => {
     // init() is triggered by moduleRef.init() via onModuleInit — groups must already exist
     const [adminResult, readonlyResult, securityResult] = await Promise.all([
-      sonarqubeClient.searchUserGroup({ q: '/console/admin' }),
-      sonarqubeClient.searchUserGroup({ q: '/console/readonly' }),
-      sonarqubeClient.searchUserGroup({ q: '/console/security' }),
+      sonarqubeClient.searchAuthorizationsGroups({ q: '/console/admin' }),
+      sonarqubeClient.searchAuthorizationsGroups({ q: '/console/readonly' }),
+      sonarqubeClient.searchAuthorizationsGroups({ q: '/console/security' }),
     ])
 
     expect(adminResult.groups.some(g => g.name === '/console/admin')).toBe(true)
@@ -148,7 +148,7 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
       `/${testProjectSlug}/console/readonly`,
     ]
     for (const groupName of projectGroupNames) {
-      const result = await sonarqubeClient.searchUserGroup({ q: groupName })
+      const result = await sonarqubeClient.searchAuthorizationsGroups({ q: groupName })
       expect(result.groups.some(g => g.name === groupName), `group ${groupName} should exist`).toBe(true)
     }
 
@@ -188,6 +188,74 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
     }
     expect(repoVars.find(v => v.key === 'PROJECT_KEY')?.value).toBe(sonarProjectKey)
     expect(repoVars.find(v => v.key === 'SONAR_TOKEN')?.value).toBe(vaultSecret?.data?.SONAR_TOKEN)
+  }, SONARQUBE_PROJECT_TIMEOUT)
+
+  it('should grant project role permissions to the role groups and the robot user', async () => {
+    const projectKey = generateProjectKey(testProjectSlug, testRepoName)
+
+    const permissionGroups = await getAll(sonarqubeClient.searchProjectPermissionGroups({ projectKey }))
+    const roleGroupNames = [
+      `/${testProjectSlug}/console/admin`,
+      `/${testProjectSlug}/console/devops`,
+      `/${testProjectSlug}/console/developer`,
+      `/${testProjectSlug}/console/security`,
+      `/${testProjectSlug}/console/readonly`,
+    ]
+    for (const groupName of roleGroupNames) {
+      expect(permissionGroups.some(g => g.name === groupName), `group ${groupName} should hold permissions on ${projectKey}`).toBe(true)
+    }
+
+    const permissionUsers = await getAll(sonarqubeClient.searchProjectPermissionUsers({ projectKey }))
+    expect(permissionUsers.some(u => u.login === testProjectSlug), `robot user ${testProjectSlug} should hold permissions on ${projectKey}`).toBe(true)
+  }, SONARQUBE_PROJECT_TIMEOUT)
+
+  it('should update a robot user through the v2 users API (PATCH by resolved id)', async () => {
+    const login = faker.helpers.slugify(`test-sonar-upd-${faker.string.alphanumeric(6).toLowerCase()}`)
+    const email = `${login}@cloud-pi-native.fr`
+    await sonarqubeClient.ensureUser({ email, login, name: login, password: faker.internet.password() })
+
+    const usersAfterCreate = await getAll(sonarqubeClient.searchUsers({ q: login }))
+    const created = usersAfterCreate.find(u => u.login === login)
+    if (!created) throw new Error('user should exist after create')
+
+    const updatedEmail = `${login}@updated.cloud-pi-native.fr`
+    await sonarqubeClient.updateUser(created.id, { email: updatedEmail })
+
+    const users = await getAll(sonarqubeClient.searchUsers({ q: login }))
+    const user = users.find(u => u.login === login)
+    expect(user, 'user should still exist after PATCH').toBeTruthy()
+    expect(user?.email).toBe(updatedEmail)
+
+    await sonarqubeClient.deactivateUser({ login })
+  }, SONARQUBE_PROJECT_TIMEOUT)
+
+  it('should rotate the robot token when vault credentials are missing', async () => {
+    const before = await vaultService.readSonarqubeUser(testProjectSlug)
+    expect(before?.data?.SONAR_TOKEN).toBeTruthy()
+    const oldToken = before!.data!.SONAR_TOKEN
+
+    await vaultService.deleteSonarqubeUser(testProjectSlug)
+
+    const project = await prisma.project.findUniqueOrThrow({
+      where: { id: testProjectId },
+      select: projectSelect,
+    })
+    await eventEmitter.emitAsync('project.upsert', project)
+
+    const after = await vaultService.readSonarqubeUser(testProjectSlug)
+    expect(after?.data?.SONAR_TOKEN).toBeTruthy()
+    expect(after!.data!.SONAR_TOKEN).not.toBe(oldToken)
+
+    // The revoked token must no longer authenticate, the fresh one must
+    const sonarApiBase = new URL('api/', process.env.SONARQUBE_INTERNAL_URL ?? process.env.SONARQUBE_URL ?? '')
+    const validateToken = async (token: string) => {
+      const response = await fetch(new URL('authentication/validate', sonarApiBase), {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      return ((await response.json()) as { valid: boolean }).valid
+    }
+    expect(await validateToken(oldToken)).toBe(false)
+    expect(await validateToken(after!.data!.SONAR_TOKEN)).toBe(true)
   }, SONARQUBE_PROJECT_TIMEOUT)
 
   it('should delete the project from SonarQube and remove vault credentials', async () => {
