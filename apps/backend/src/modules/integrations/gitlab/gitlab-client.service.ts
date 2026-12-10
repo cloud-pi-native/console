@@ -21,6 +21,7 @@ import { defaultBranchName } from '@cpn-console/shared'
 import { Gitlab as GitlabRest } from '@gitbeaker/rest'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { gitlabConfigFactory } from '../../../config/gitlab.config'
+import { getErrorResponseStatus } from '../../../utils/http.utils'
 import { find } from '../../../utils/iterable.utils'
 import {
   GITLAB_PAGE_SIZE,
@@ -89,14 +90,17 @@ export class GitlabClientService {
     }
   }
 
-  // Returns the Keycloak id stashed on a managed GitLab user, undefined when the
-  // user carries none (unmanaged account) or the read fails.
+  // Returns the Keycloak id stashed on a managed GitLab user. undefined means the
+  // attribute is absent (404 → unmanaged account); any other read failure is
+  // rethrown so callers (e.g. the purge path) can keep the member instead of
+  // mistaking a failed read for an absent identity.
   async getUserManagedUserId(userId: number): Promise<string | undefined> {
     try {
       const attribute = await this.client.UserCustomAttributes.show(userId, USER_ID_CUSTOM_ATTRIBUTE_KEY)
       return attribute.key === USER_ID_CUSTOM_ATTRIBUTE_KEY ? attribute.value : undefined
-    } catch {
-      return undefined
+    } catch (error) {
+      if (getErrorResponseStatus(error) === 404) return undefined
+      throw error
     }
   }
 

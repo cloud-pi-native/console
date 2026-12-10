@@ -1351,4 +1351,21 @@ describe('gitlab-client', () => {
       expect(gitlabApi.Groups.remove).toHaveBeenCalledTimes(2)
     })
   })
+
+  describe('getUserManagedUserId', () => {
+    it('returns undefined when the attribute is absent (404)', async () => {
+      gitlabApi.UserCustomAttributes.show.mockRejectedValue(Object.assign(new Error('Not Found'), { response: new Response(null, { status: 404 }) }))
+      await expect(service.getUserManagedUserId(1)).resolves.toBeUndefined()
+    })
+
+    it('returns the stashed Keycloak id when the attribute is present', async () => {
+      gitlabApi.UserCustomAttributes.show.mockResolvedValue({ key: USER_ID_CUSTOM_ATTRIBUTE_KEY, value: 'u1' } as never)
+      await expect(service.getUserManagedUserId(1)).resolves.toBe('u1')
+    })
+
+    it('rethrows read failures so the purge path keeps the member', async () => {
+      gitlabApi.UserCustomAttributes.show.mockRejectedValue(Object.assign(new Error('Server Error'), { response: new Response(null, { status: 500 }) }))
+      await expect(service.getUserManagedUserId(1)).rejects.toThrow('Server Error')
+    })
+  })
 })
