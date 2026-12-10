@@ -481,13 +481,15 @@ describe('gitlab-client', () => {
         const result = await service.ensureUser(gitlabUser, { cpnUserId: consoleUser.id })
 
         expect(result).toEqual(expect.objectContaining({ id: 1000, email: consoleUser.email }))
+        // A user found by email keeps its current username: passing the generated
+        // one through the edit path reintroduces the 409 this flow absorbs.
         expect(gitlabApi.Users.edit).toHaveBeenCalledWith(1000, expect.objectContaining({
           email: 'existing@example.com',
-          username: 'existing',
           name: 'Existing User',
           externUid: 'existing@example.com',
           provider: 'openid_connect',
         }))
+        expect(Object.hasOwn(gitlabApi.Users.edit.mock.calls[0]?.[1] ?? {}, 'username')).toBe(false)
         expect(gitlabApi.UserCustomAttributes.set).toHaveBeenCalledWith(1000, USER_ID_CUSTOM_ATTRIBUTE_KEY, consoleUser.id)
         expect(gitlabApi.UserCustomAttributes.set).toHaveBeenCalledWith(1000, MANAGED_BY_CONSOLE_CUSTOM_ATTRIBUTE_KEY, 'true')
         expect(gitlabApi.Users.create).not.toHaveBeenCalled()

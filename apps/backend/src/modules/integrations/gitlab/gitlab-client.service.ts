@@ -89,6 +89,17 @@ export class GitlabClientService {
     }
   }
 
+  // Returns the Keycloak id stashed on a managed GitLab user, undefined when the
+  // user carries none (unmanaged account) or the read fails.
+  async getUserManagedUserId(userId: number): Promise<string | undefined> {
+    try {
+      const attribute = await this.client.UserCustomAttributes.show(userId, USER_ID_CUSTOM_ATTRIBUTE_KEY)
+      return attribute.key === USER_ID_CUSTOM_ATTRIBUTE_KEY ? attribute.value : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   private async setManagedUserAttributes(userId: number, cpnUserId: string) {
     await this.ensureUserCustomAttribute(userId, MANAGED_BY_CONSOLE_CUSTOM_ATTRIBUTE_KEY, 'true')
     await this.ensureUserCustomAttribute(userId, USER_ID_CUSTOM_ATTRIBUTE_KEY, cpnUserId)
@@ -460,12 +471,17 @@ export class GitlabClientService {
     )
 
     if (existing) {
-      const hasDiff = Object.entries(editOptions).some(([key, value]) => {
+      // The generated username is a creation candidate only: a GitLab account
+      // found by email keeps its current username — renaming it through the edit
+      // path would reintroduce the 409 this flow exists to absorb.
+      const renameSafeOptions: EditUserOptions = { ...editOptions }
+      delete renameSafeOptions.username
+      const hasDiff = Object.entries(renameSafeOptions).some(([key, value]) => {
         if (value === undefined) return false
-        return (existing as Record<string, unknown>)[key] !== value
+        return existing[key] !== value
       })
       if (hasDiff) {
-        await this.client.Users.edit(gitlabUser.id, editOptions)
+        await this.client.Users.edit(gitlabUser.id, renameSafeOptions)
       }
     }
     await this.setManagedUserAttributes(gitlabUser.id, options.cpnUserId)

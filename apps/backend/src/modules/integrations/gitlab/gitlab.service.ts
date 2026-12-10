@@ -498,11 +498,30 @@ export class GitlabService {
       project.owner.email.toLowerCase(),
       ...project.members.map(m => m.user.email.toLowerCase()),
     ])
+    // Email-less members keep their access by Keycloak id (managed custom attribute):
+    // usernames diverge from generateUsernameCandidates on legacy _N suffixes or
+    // pre-domain-scheme accounts, so the id is the only stable identity.
+    const managedIds = new Set(
+      [...project.members.map(m => m.user.id), project.owner.id].filter((id): id is string => Boolean(id)),
+    )
+    const emaillessMembers = members.filter(member => member.id !== undefined && !member.email && !isOwnedUser(member))
+    const managedIdLookups = await Promise.all(emaillessMembers.map(async member => {
+      // A failed attribute read keeps the member: purge is destructive, an
+      // ambiguous match resolves toward not removing.
+      const cpnUserId = await this.gitlab.getUserManagedUserId(member.id).catch(() => project.owner.id)
+      return { member, cpnUserId }
+    }))
+    const knownEmaillessIds = new Set(
+      managedIdLookups
+        .filter(({ cpnUserId }) => cpnUserId !== undefined && managedIds.has(cpnUserId))
+        .map(({ member }) => member.id),
+    )
 
     const orphans = members.filter((member) => {
       if (isOwnedUser(member)) return false
       if (usernames.has(member.username)) return false
       if (member.email && emails.has(member.email.toLowerCase())) return false
+      if (!member.email && knownEmaillessIds.has(member.id)) return false
       return true
     })
     span?.setAttribute('orphans.count', orphans.length)
