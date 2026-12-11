@@ -191,6 +191,12 @@ export class SonarqubeService implements OnModuleInit {
 
     await this.vault.deleteSonarqubeUser(project.slug)
     this.logger.verbose(`Deleted SonarQube vault credentials (slug=${project.slug})`)
+
+    // Last: the groups still carry permissions on the repositories deleted above.
+    const rolePaths = await this.getProjectRoleGroupPaths(project)
+    const groups = listRoleGroupPaths(rolePaths)
+    await Promise.all(groups.map(group => this.client.deleteAuthorizationsGroup({ name: group })))
+    this.logger.log(`Deleted ${groups.length} SonarQube groups for project ${project.slug}`)
   }
 
   @StartActiveSpan()
@@ -262,14 +268,7 @@ export class SonarqubeService implements OnModuleInit {
   }
 
   private async ensureProjectSonarGroups(rolePaths: SonarqubeRolePaths): Promise<void> {
-    const allGroups = [
-      ...rolePaths.admin,
-      ...rolePaths.devops,
-      ...rolePaths.developer,
-      ...rolePaths.security,
-      ...rolePaths.readonly,
-    ]
-    await Promise.all(allGroups.map(group => this.ensureGroup(group)))
+    await Promise.all(listRoleGroupPaths(rolePaths).map(group => this.ensureGroup(group)))
   }
 
   @StartActiveSpan()
@@ -476,6 +475,17 @@ export class SonarqubeService implements OnModuleInit {
       yield* filterProjectsOwningSlug([project], projectSlug)
     }
   }
+}
+
+// Every SonarQube group the project owns: each path is prefixed with its slug (#3114).
+function listRoleGroupPaths(rolePaths: SonarqubeRolePaths): string[] {
+  return [
+    ...rolePaths.admin,
+    ...rolePaths.devops,
+    ...rolePaths.developer,
+    ...rolePaths.security,
+    ...rolePaths.readonly,
+  ]
 }
 
 function getProjectPluginConfig(project: ProjectWithDetails, key: string) {

@@ -48,6 +48,7 @@ describe('sonarqubeService', () => {
       searchProject: vi.fn().mockImplementation(async function* () { yield* makeEmptyProjectsResponse().components }),
       ensureProject: vi.fn().mockResolvedValue(undefined),
       deleteProject: vi.fn().mockResolvedValue(undefined),
+      deleteAuthorizationsGroup: vi.fn().mockResolvedValue(undefined),
     })
     datastore = mockDeep<SonarqubeDatastoreService>({
       getAdminPluginConfig: vi.fn().mockResolvedValue(null),
@@ -392,6 +393,41 @@ describe('sonarqubeService', () => {
 
       expect(client.deactivateUser).not.toHaveBeenCalled()
       expect(vault.deleteSonarqubeUser).toHaveBeenCalledWith('no-user')
+    })
+
+    it('should delete one SonarQube group per project role group (#3114)', async () => {
+      const project = makeProjectWithDetails({ slug: 'doomed' })
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleDelete({ projectId: project.id })
+
+      expect(client.deleteAuthorizationsGroup.mock.calls.map(([params]) => params.name)).toEqual([
+        '/doomed/console/admin',
+        '/doomed/console/devops',
+        '/doomed/console/developer',
+        '/doomed/console/security',
+        '/doomed/console/readonly',
+      ])
+    })
+
+    it('should never delete the platform groups, whatever the configured role suffixes (#3114)', async () => {
+      const project = makeProjectWithDetails({
+        slug: 'owned',
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'projectAdminSuffix', value: '/console/admin,/console/owner' }],
+      })
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleDelete({ projectId: project.id })
+
+      const deleted = client.deleteAuthorizationsGroup.mock.calls.map(([params]) => params.name)
+      expect(deleted).toEqual([
+        '/owned/console/admin',
+        '/owned/console/owner',
+        '/owned/console/devops',
+        '/owned/console/developer',
+        '/owned/console/security',
+        '/owned/console/readonly',
+      ])
     })
 
     it('should use a per-project cloud-pi-native.fr email (never the owner real email) when creating user', async () => {
