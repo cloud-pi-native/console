@@ -6,7 +6,7 @@ description:
   pull request conflicts in this repo."
 license: Apache-2.0
 metadata:
-  version: 1.5.0
+  version: 1.6.0
 ---
 
 # Console pull requests
@@ -39,17 +39,26 @@ An unmet requirement is a reported blocker, never a silent scope change.
 
 ## Before opening
 
-- Duplicate/stack check — list open PRs; if one already delivers the change,
-  push there instead of opening a second. If your change depends on an open
-  PR, base your branch on its branch.
+- Duplicate/stack check (MANDATORY) — list open AND recently-closed (~30d)
+  PRs; if one already delivers the change (same files/intent), push there
+  instead of opening a second. If your change depends on an open PR, base
+  your branch on its branch.
 
 ```bash
 gh pr list --state open --json number,title,headRefName \
   --jq '.[] | "\(.number)\t\(.title)\t\(.headRefName)"'
+gh pr list --state closed --search "updated:>=$(date -d '30 days ago' +%F)" \
+  --json number,title,state \
+  --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
 
 - Rebase onto `main` first: `git fetch origin && git rebase origin/main`.
   Never push a conflicted branch.
+- Isolation gate (MANDATORY before any push) — the branch carries only
+  the unit's changes: `git status --porcelain --untracked-files=all` is empty
+  and `git diff --stat origin/main...HEAD` names only the unit's files. A
+  stray artifact or another task's file stops the push: remove it, reread the
+  diff, then push.
 - Duplicate work is ruled out and the branch is conflict-free.
 
 ## Resolve conflicts on an existing PR
@@ -95,8 +104,9 @@ Keep this operation separate from landing (`cpn-merge`).
   branch prefix matches the commit type: `feat/`, `fix/`, `docs/`, ...
 - Open as **draft**, title = conventional commit subject, body =
   `.github/PULL_REQUEST_TEMPLATE.md` in French, with the issue URL under
-  `Références`. Resolve the exact issue (repository and number) before opening.
-  The textual reference does not replace the native link:
+  `Références`. Resolve the exact issue (repository and number) before opening
+  and verify it describes this change; if it does not, the rationale is
+  unrecorded — say so. The textual reference does not replace the native link:
 
 ```bash
 gh pr create --repo cloud-pi-native/console --draft --base main \
@@ -148,6 +158,15 @@ Set each empty, determinable field, additively (`--add-label` /
 
 - Keep it draft until the ready gate below. A human approval is required for
   landing — never self-merge.
+- Verify `mergeable=MERGEABLE` after submit and after each revision with
+  `gh pr view <N> --json mergeable,mergeStateStatus`.
+  `CONFLICTING` means the rebase didn't take; `BEHIND` means `main` moved —
+  rebase again. GitHub computes `mergeable` lazily: a fresh rebase + push
+  forces recompute; don't declare done on a stale state.
+- On revision (new commits pushed): reconcile review threads before
+  re-requesting review — address pertinent remarks in the diff, resolve the
+  others with a one-line justification, never silently. New commits void
+  prior review and CI; re-run the ready gate on the new head.
 - **Flip to ready only at the gate:** CI green on the pushed head, body
   reconciled with the diff, then `gh pr ready <N> --repo cloud-pi-native/console`.
   Verify with `gh pr view <N> --json isDraft` → `false`.
