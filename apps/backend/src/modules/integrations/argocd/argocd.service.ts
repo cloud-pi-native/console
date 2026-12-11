@@ -1,10 +1,11 @@
+import type { EnvironmentLabels } from '@cpn-console/shared'
 import type { CommitAction, CondensedProjectSchema, ProjectSchema, SimpleProjectSchema } from '@gitbeaker/core'
 import type { ConfigType } from '@nestjs/config'
 import type { ClusterEventPayload, ProjectEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { ProjectWithDetails } from './argocd-datastore.service'
 import { createHmac } from 'node:crypto'
-import { generateNamespaceName, inClusterLabel, KubeconfigSchema } from '@cpn-console/shared'
+import { EnvironmentLabelsSchema, generateNamespaceName, inClusterLabel, KubeconfigSchema } from '@cpn-console/shared'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
@@ -556,6 +557,7 @@ interface ValuesSchema {
       namespace: string
       name: string
     }
+    namespaceLabels: EnvironmentLabels
     autosync: boolean
     vault: Record<string, any>
     repositories: {
@@ -573,6 +575,12 @@ interface ValuesSchema {
       enabled: boolean
     }
   }
+}
+
+// Labels du namespace (chart dso-ns). Revalidés ici : une valeur stockée invalide ou une clé
+// réservée ne doit pas atteindre le cluster ; le cas échéant, aucun label n'est posé.
+function formatNamespaceLabels(labels: unknown): EnvironmentLabels {
+  return EnvironmentLabelsSchema.catch({}).parse(labels ?? {})
 }
 
 function generateProjectConsoleGroupPath(projectSlug: string, suffix: string) {
@@ -804,6 +812,7 @@ function formatValues({
         namespace: generateNamespaceName(project.id, environment.id),
         name: cluster.label,
       },
+      namespaceLabels: formatNamespaceLabels(environment.labels),
       autosync: environment.autosync,
       vault: vaultValues,
       repositories: deployments

@@ -41,6 +41,7 @@ export class EnvironmentService {
       gpu: environmentToCreate.gpu,
       memory: environmentToCreate.memory,
       autosync: environmentToCreate.autosync,
+      labels: environmentToCreate.labels,
     })
 
     await this.reconcileProjectAndThrowOnFailure(
@@ -62,6 +63,7 @@ export class EnvironmentService {
       gpu: environmentToUpdate.gpu,
       memory: environmentToUpdate.memory,
       autosync: environmentToUpdate.autosync,
+      labels: environmentToUpdate.labels,
     })
 
     await this.reconcileProjectAndThrowOnFailure(

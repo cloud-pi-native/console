@@ -41,6 +41,7 @@ describe('environmentService', () => {
     gpu: 0,
     memory: 4,
     autosync: true,
+    labels: { team: 'alpha', 'example.com/cost-center': '1234' },
   } satisfies CreateEnvironment
 
   const failedReconciliation = {
@@ -107,6 +108,7 @@ describe('environmentService', () => {
         gpu: validCreateEnvironment.gpu,
         memory: validCreateEnvironment.memory,
         autosync: validCreateEnvironment.autosync,
+        labels: validCreateEnvironment.labels,
       })
       expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('environment.upsert', projectId, {
         action: 'Create Environment',
@@ -156,6 +158,19 @@ describe('environmentService', () => {
         requestId,
       })
       expect(result).toEqual(updated)
+    })
+
+    it('should update the labels when given, and leave them unchanged when absent', async () => {
+      datastore.getProjectEnvironment.mockResolvedValue(makeEnvironmentWithCluster({ id: environmentId, projectId }))
+      validation.validateUpdate.mockResolvedValue(undefined)
+      datastore.updateEnvironment.mockResolvedValue(makeEnvironment({ id: environmentId, projectId }))
+      appEvents.emitProjectResourceEvent.mockResolvedValue({})
+
+      await service.updateEnvironment(projectId, environmentId, { ...validUpdateEnvironment, labels: { team: 'beta' } }, userId, requestId)
+      expect(datastore.updateEnvironment).toHaveBeenLastCalledWith(environmentId, expect.objectContaining({ labels: { team: 'beta' } }))
+
+      await service.updateEnvironment(projectId, environmentId, validUpdateEnvironment, userId, requestId)
+      expect(datastore.updateEnvironment.mock.lastCall?.[1].labels).toBeUndefined()
     })
 
     it('should wait for the reconciliation and reject when a service fails', async () => {
