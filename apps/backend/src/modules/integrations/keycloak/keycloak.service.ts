@@ -1,7 +1,7 @@
 import type UserRepresentation from '@keycloak/keycloak-admin-client/lib/defs/userRepresentation'
 import type { AdminRoleEventPayload, ProjectEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
-import type { AdminRoleWithDetails, ProjectWithDetails, UserWithAdminRoles } from './keycloak-datastore.service'
+import type { AdminRoleWithDetails, ProjectWithDetails, RekeyUserResult, UserWithAdminRoles } from './keycloak-datastore.service'
 import type { GroupRepresentationWith, GroupRepresentationWithIdNamePath } from './keycloak.utils'
 import { getBaseRoleType, isExternalRoleType, reconcile } from '@cpn-console/shared'
 import { Inject, Injectable, Logger } from '@nestjs/common'
@@ -284,6 +284,28 @@ export class KeycloakService {
     this.logger.log(`Orphan Keycloak group cleanup completed (purged=${purgedCount})`)
   }
 
+  /**
+   * Re-keys a console user whose stored id no longer exists in Keycloak:
+   * re-resolves by email, moves FK children, swaps User.id. Humans only
+   * (bots are not Keycloak-keyed); undefined when nothing changed.
+   */
+  private async reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
+    const stored = await this.datastore.getUserWithChildren(userId)
+    if (!stored || stored.type !== 'human') return undefined
+    const keycloakUser = await this.keycloak.getUserByEmail(stored.email)
+    if (!keycloakUser?.id || keycloakUser.id === stored.id) return undefined
+    const rekeyed = await this.datastore.rekeyUser({
+      oldId: stored.id,
+      newId: keycloakUser.id,
+      email: stored.email,
+      firstName: stored.firstName,
+      lastName: stored.lastName,
+      adminRoleIds: stored.adminRoleIds,
+    })
+    this.logger.warn(`Reconciled a Keycloak user id change (email=${stored.email}, oldId=${stored.id}, newId=${keycloakUser.id})`)
+    return rekeyed
+  }
+
   private async maybeAddUserToGroup(userId: string, groupId: string, groupName: string) {
     try {
       await this.keycloak.addUserToGroup(userId, groupId)
@@ -291,6 +313,12 @@ export class KeycloakService {
     } catch (e) {
       const status = getErrorResponseStatus(e)
       if (status === 404) {
+        const rekeyed = await this.reconcileUserId(userId)
+        if (rekeyed) {
+          await this.keycloak.addUserToGroup(rekeyed.id, groupId)
+          this.logger.log(`Added re-keyed user to Keycloak group: userId=${rekeyed.id} groupId=${groupId} groupName=${groupName}`)
+          return
+        }
         this.logger.warn(`User not found in Keycloak, skipping addition: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else if (status === 409) {
         this.logger.verbose(`User already a member of Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
@@ -306,6 +334,8 @@ export class KeycloakService {
       this.logger.log(`Removed user from Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
     } catch (e) {
       if (getErrorResponseStatus(e) === 404) {
+        // Removal ids come from Keycloak's live member list, not stored ids: a 404
+        // here means not-a-member, never a re-attributed id — skip, do not re-key.
         this.logger.warn(`User not found in Keycloak, skipping removal: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else {
         throw e
