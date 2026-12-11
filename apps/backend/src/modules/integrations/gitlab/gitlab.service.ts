@@ -1,6 +1,6 @@
 import type { MemberSchema } from '@gitbeaker/core'
 import type { ConfigType } from '@nestjs/config'
-import type { AdminRoleEventPayload, ProjectEventPayload, ProjectMemberEventPayload, RepositorySyncEventPayload, ZoneEventPayload } from '../../core/events/app-events.service'
+import type { AdminRoleEventPayload, ProjectEventPayload, ProjectMemberEventPayload, ProjectMembersEventPayload, RepositorySyncEventPayload, ZoneEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { MirrorUserSecret, VaultSecret } from '../vault/vault-client.service'
 import type { GroupSchemaWith } from './gitlab-client.service'
@@ -197,7 +197,7 @@ export class GitlabService {
   }
 
   @OnEvent('projectMember.upsert')
-  async handleProjectMemberUpsert(payload: ProjectMemberEventPayload): Promise<RequiredPluginResult<'gitlab'>> {
+  async handleProjectMemberUpsert(payload: ProjectMembersEventPayload): Promise<RequiredPluginResult<'gitlab'>> {
     return capturePluginResult('gitlab', () => this.syncProjectMembers(payload))
   }
 
@@ -243,11 +243,11 @@ export class GitlabService {
   }
 
   @StartActiveSpan()
-  private async syncProjectMembers(payload: ProjectMemberEventPayload) {
+  private async syncProjectMembers(payload: ProjectMembersEventPayload) {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.id', payload.projectId)
-    span?.setAttribute('project.member.userId', payload.userId)
-    this.logger.log(`Handling a project member upsert event (projectId=${payload.projectId}, userId=${payload.userId})`)
+    span?.setAttribute('project.members.count', payload.userIds.length)
+    this.logger.log(`Handling a project members upsert event (projectId=${payload.projectId}, memberCount=${payload.userIds.length})`)
     const project = await this.datastore.getProject(payload.projectId)
     if (!project) {
       throw new Error(`Project not found for member sync (projectId=${payload.projectId})`)
