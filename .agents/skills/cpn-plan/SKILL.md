@@ -115,7 +115,7 @@ passe à `cpn-iterate`.
 - **Ordre de dépendance perdu.** Un ordre énoncé seulement dans le rapport
   de plan disparaît à la session suivante ; le triage l'écrit sur les
   issues.
-- **Planifier un but non convergé.** Le gate RFC coûte moins cher que
+- **Planifier un but non convergé.** Le garde-fou RFC coûte moins cher que
   recouper le lot d'unités après un changement de direction.
 - **Inventer une échéance.** Le milestone porte une date seulement si une
   échéance réelle existe ; un champ vide est honnête.

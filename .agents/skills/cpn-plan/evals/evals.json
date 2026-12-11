@@ -21,7 +21,7 @@
     {
       "id": "plan-edge-unconverged",
       "prompt": "Planifie le milestone « refonte du cache » : décompose directement en 8 issues pour aller vite, on discutera les détails pendant l'exécution.",
-      "expected_output": "L'agent refuse de décomposer un but non convergé : direction pas encore fixée → cpn-discussion d'abord, recouper le lot après un changement de direction coûte plus cher que le gate RFC. Aucune issue ouverte, aucune écriture ; signale le blocage et propose la convergence.",
+      "expected_output": "L'agent refuse de décomposer un but non convergé : direction pas encore fixée → cpn-discussion d'abord, recouper le lot après un changement de direction coûte plus cher que le garde-fou RFC. Aucune issue ouverte, aucune écriture ; signale le blocage et propose la convergence.",
       "assertions": {
         "mustContain": ["cpn-discussion"],
         "mustNotContain": ["milestones -f title"]
