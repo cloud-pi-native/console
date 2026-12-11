@@ -1,6 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
+import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
@@ -49,68 +50,28 @@ export interface VaultIdentityGroupAliasCreateRequest {
   canonical_id: string
 }
 
-export interface VaultAuthMethod {
-  accessor: string
-  type: string
-  description?: string
-}
+export const sonarqubeUserSecretSchema = z.object({
+  SONAR_USERNAME: z.string(),
+  SONAR_PASSWORD: z.string(),
+  SONAR_TOKEN: z.string(),
+})
+export type SonarqubeUserSecret = z.infer<typeof sonarqubeUserSecretSchema>
 
-export interface VaultSysAuthResponse {
-  data: Record<string, VaultAuthMethod>
-}
+export const mirrorUserSecretSchema = z.object({
+  MIRROR_USER: z.string(),
+  MIRROR_TOKEN: z.string(),
+})
+export type MirrorUserSecret = z.infer<typeof mirrorUserSecretSchema>
 
-// `sys/mounts` returns one entry per mount path. Only the fields the console
-// relies on are typed; Vault adds engine-specific keys (plugin_version,
-// running_sha256, ...) that vary with the server version.
-export interface VaultSysMount {
-  accessor: string
-  type: string
-  description?: string
-  config?: {
-    default_lease_ttl: number
-    force_no_cache: boolean
-    max_lease_ttl: number
-  }
-  options?: Record<string, string>
-  local?: boolean
-  seal_wrap?: boolean
-  external_entropy_access?: boolean
-}
-
-export interface VaultSysMountsResponse {
-  data: Record<string, VaultSysMount>
-}
-
-export interface VaultIdentityGroupResponse {
-  data: {
-    id: string
-    name: string
-    alias?: {
-      id?: string
-      name?: string
-    }
-  }
-}
-
-export interface SonarqubeUserSecret {
-  SONAR_USERNAME: string
-  SONAR_PASSWORD: string
-  SONAR_TOKEN: string
-}
-
-export interface MirrorUserSecret {
-  MIRROR_USER: string
-  MIRROR_TOKEN: string
-}
-
-export interface GitlabMirrorSecret {
-  GIT_INPUT_URL: string
-  GIT_INPUT_USER: string
-  GIT_INPUT_PASSWORD: string
-  GIT_OUTPUT_URL: string
-  GIT_OUTPUT_USER: string
-  GIT_OUTPUT_PASSWORD: string
-}
+export const gitlabMirrorSecretSchema = z.object({
+  GIT_INPUT_URL: z.string(),
+  GIT_INPUT_USER: z.string(),
+  GIT_INPUT_PASSWORD: z.string(),
+  GIT_OUTPUT_URL: z.string(),
+  GIT_OUTPUT_USER: z.string(),
+  GIT_OUTPUT_PASSWORD: z.string(),
+})
+export type GitlabMirrorSecret = z.infer<typeof gitlabMirrorSecretSchema>
 
 export interface GitlabMirrorGroupSecret {
   PROJECT_SLUG: string
@@ -121,40 +82,96 @@ export interface GitlabMirrorGroupSecret {
 export type RegistryGroupSecret = Record<string, string>
 export type NexusGroupSecret = Record<string, string>
 
-export interface VaultMetadata {
-  created_time: string
-  custom_metadata: Record<string, any> | null
-  deletion_time: string
-  destroyed: boolean
-  version: number
-}
-
 export interface VaultSecret<T = any> {
   data: T
   metadata: VaultMetadata
 }
 
-export interface VaultResponse<T = any> {
-  data: VaultSecret<T>
+export const vaultMetadataSchema = z.object({
+  created_time: z.string(),
+  version: z.number(),
+}).passthrough()
+export type VaultMetadata = z.infer<typeof vaultMetadataSchema>
+
+export const vaultAuthMethodSchema = z.object({
+  accessor: z.string().optional(),
+  type: z.string(),
+  description: z.string().optional(),
+}).passthrough()
+export type VaultAuthMethod = z.infer<typeof vaultAuthMethodSchema>
+
+export const vaultSysAuthResponseSchema = z.object({
+  data: z.record(z.string(), vaultAuthMethodSchema),
+}).passthrough()
+export type VaultSysAuthResponse = z.infer<typeof vaultSysAuthResponseSchema>
+
+// `sys/mounts` returns one entry per mount path. Only the fields the console
+// relies on are typed; Vault adds engine-specific keys (plugin_version,
+// running_sha256, ...) that vary with the server version.
+export const vaultSysMountSchema = z.object({
+  accessor: z.string().optional(),
+  type: z.string(),
+  description: z.string().optional(),
+  config: z.object({
+    default_lease_ttl: z.number(),
+    force_no_cache: z.boolean(),
+    max_lease_ttl: z.number(),
+  }).passthrough().optional(),
+  options: z.record(z.string(), z.string()).nullish(),
+  local: z.boolean().optional(),
+  seal_wrap: z.boolean().optional(),
+  external_entropy_access: z.boolean().optional(),
+}).passthrough()
+export type VaultSysMount = z.infer<typeof vaultSysMountSchema>
+
+export const vaultSysMountsResponseSchema = z.object({
+  data: z.record(z.string(), vaultSysMountSchema),
+}).passthrough()
+export type VaultSysMountsResponse = z.infer<typeof vaultSysMountsResponseSchema>
+
+export const vaultIdentityGroupResponseSchema = z.object({
+  data: z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    alias: z.object({
+      id: z.string().optional(),
+      name: z.string().optional(),
+    }).optional(),
+  }).passthrough(),
+}).passthrough()
+export type VaultIdentityGroupResponse = z.infer<typeof vaultIdentityGroupResponseSchema>
+
+// KV v2 read envelope. The content schema is mandatory: the secret type
+// announced by a reader is the one Vault actually returned.
+export function vaultSecretSchema<S extends z.ZodType>(dataSchema: S) {
+  return z.object({
+    data: z.object({
+      data: dataSchema,
+      metadata: vaultMetadataSchema,
+    }).passthrough(),
+  }).passthrough()
 }
 
-export interface VaultListResponse {
-  data: {
-    keys: string[]
-  }
-}
+export const vaultListResponseSchema = z.object({
+  data: z.object({
+    keys: z.array(z.string()).optional(),
+  }).passthrough(),
+}).passthrough()
+export type VaultListResponse = z.infer<typeof vaultListResponseSchema>
 
-export interface VaultRoleIdResponse {
-  data: {
-    role_id: string
-  }
-}
+export const vaultRoleIdResponseSchema = z.object({
+  data: z.object({
+    role_id: z.string().optional(),
+  }).passthrough(),
+}).passthrough()
+export type VaultRoleIdResponse = z.infer<typeof vaultRoleIdResponseSchema>
 
-export interface VaultSecretIdResponse {
-  data: {
-    secret_id: string
-  }
-}
+export const vaultSecretIdResponseSchema = z.object({
+  data: z.object({
+    secret_id: z.string().optional(),
+  }).passthrough(),
+}).passthrough()
+export type VaultSecretIdResponse = z.infer<typeof vaultSecretIdResponseSchema>
 
 @Injectable()
 export class VaultClientService {
@@ -168,16 +185,17 @@ export class VaultClientService {
   }
 
   @StartActiveSpan()
-  async getKvData<T = any>(kvName: string, path: string): Promise<VaultSecret<T>> {
+  async getKvData<S extends z.ZodType>(kvName: string, path: string, dataSchema: S): Promise<VaultSecret<z.infer<S>>> {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     this.logger.verbose(`Reading Vault KV data (kvName=${kvName}, path=${path})`)
-    const response = await this.http.fetch<VaultResponse<T>>(`${kvName}/data/${path}`)
-    if (!response?.data) {
+    const response = await this.http.fetch(`${kvName}/data/${path}`, vaultSecretSchema(dataSchema))
+    const secret = response?.data
+    if (!secret?.data) {
       throw new VaultError('InvalidResponse', 'Missing "data" field', { method: 'GET', path: `${kvName}/data/${path}` })
     }
-    return response.data
+    return { data: secret.data, metadata: secret.metadata }
   }
 
   @StartActiveSpan()
@@ -186,13 +204,13 @@ export class VaultClientService {
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     this.logger.verbose(`Writing Vault KV data (kvName=${kvName}, path=${path})`)
-    await this.http.fetch(`${kvName}/data/${path}`, { method: 'POST', body })
+    await this.http.send(`${kvName}/data/${path}`, { method: 'POST', body })
   }
 
   @StartActiveSpan()
-  async read<T = any>(path: string): Promise<VaultSecret<T>> {
+  async read<S extends z.ZodType>(path: string, dataSchema: S): Promise<VaultSecret<z.infer<S>>> {
     this.logger.debug(`Reading Vault KV secret at ${path}`)
-    return await this.getKvData<T>(this.vaultConfig.kvName, path)
+    return await this.getKvData(this.vaultConfig.kvName, path, dataSchema)
   }
 
   @StartActiveSpan()
@@ -201,19 +219,19 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read<Record<string, any>>(fullPath).catch(() => null)
+    const secret = await this.read(fullPath, z.record(z.string(), z.unknown())).catch(() => null)
     return secret?.data ?? {}
   }
 
   @StartActiveSpan()
-  async readProjectRobotRegistrySecrets(projectSlug: string): Promise<Record<string, any>> {
+  async readProjectRobotRegistrySecrets(projectSlug: string): Promise<Record<string, unknown>> {
     // KV v2 cannot read a folder prefix: the REGISTRY group only exists as
     // per-robot leaves, and the UI surface is the project robot.
     const fullPath = generateSecretGroupPath(this.baseConfig.projectsRootDir, projectSlug, `REGISTRY/project-robot`)
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read<Record<string, any>>(fullPath).catch(() => null)
+    const secret = await this.read(fullPath, z.record(z.string(), z.unknown())).catch(() => null)
     return secret?.data ?? {}
   }
 
@@ -239,7 +257,7 @@ export class VaultClientService {
     span?.setAttribute('repo.name', repoName)
     span?.setAttribute('vault.kv.path', vaultCredsPath)
     this.logger.verbose(`Reading Vault GitLab mirror credentials (projectSlug=${projectSlug}, repoName=${repoName})`)
-    return await this.read<Partial<GitlabMirrorSecret>>(vaultCredsPath).catch((error) => {
+    return await this.read(vaultCredsPath, gitlabMirrorSecretSchema.partial()).catch((error) => {
       if (isVaultNotFound(error)) return null
       throw error
     })
@@ -276,7 +294,7 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', vaultPath)
-    return await this.read(vaultPath).catch((error) => {
+    return await this.read(vaultPath, mirrorUserSecretSchema).catch((error) => {
       if (isVaultNotFound(error)) return null
       throw error
     })
@@ -298,7 +316,7 @@ export class VaultClientService {
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', vaultPath)
     this.logger.verbose(`Reading Vault SonarQube user credentials (projectSlug=${projectSlug})`)
-    return await this.read<SonarqubeUserSecret>(vaultPath).catch((error) => {
+    return await this.read(vaultPath, sonarqubeUserSecretSchema).catch((error) => {
       if (isVaultNotFound(error)) return null
       throw error
     })
@@ -343,7 +361,7 @@ export class VaultClientService {
     span?.setAttribute('vault.kv.name', kvName)
     span?.setAttribute('vault.kv.path', path)
     try {
-      await this.http.fetch(`${kvName}/metadata/${path}`, { method: 'DELETE' })
+      await this.http.send(`${kvName}/metadata/${path}`, { method: 'DELETE' })
     } catch (error) {
       if (isVaultNotFound(error)) return
       throw error
@@ -357,7 +375,7 @@ export class VaultClientService {
       span?.setAttribute('vault.kv.name', kvName)
       span?.setAttribute('vault.kv.path', path)
       this.logger.verbose(`Listing Vault KV metadata (kvName=${kvName}, path=${path})`)
-      const response = await this.http.fetch<VaultListResponse>(`${kvName}/metadata/${path}`, { method: 'LIST' })
+      const response = await this.http.fetch(`${kvName}/metadata/${path}`, vaultListResponseSchema, { method: 'LIST' })
       if (!response?.data?.keys) {
         throw new VaultError('InvalidResponse', 'Missing "data.keys" field', { method: 'LIST', path: `${kvName}/metadata/${path}` })
       }
@@ -371,44 +389,44 @@ export class VaultClientService {
   @StartActiveSpan()
   async ensureSysPoliciesAcl(policyName: string, body: VaultSysPoliciesAclUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault ACL policy ${policyName}`)
-    await this.http.fetch(`sys/policies/acl/${policyName}`, { method: 'POST', body })
+    await this.http.send(`sys/policies/acl/${policyName}`, { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async deleteSysPoliciesAcl(policyName: string): Promise<void> {
     this.logger.verbose(`Deleting Vault ACL policy ${policyName}`)
-    await this.http.fetch(`sys/policies/acl/${policyName}`, { method: 'DELETE' })
+    await this.http.send(`sys/policies/acl/${policyName}`, { method: 'DELETE' })
   }
 
   @StartActiveSpan()
   async createSysMount(name: string, body: VaultSysMountCreateRequest): Promise<void> {
     this.logger.verbose(`Creating Vault mount ${name} (version=${body.options.version})`)
-    await this.http.fetch(`sys/mounts/${name}`, { method: 'POST', body })
+    await this.http.send(`sys/mounts/${name}`, { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async listSysMounts(): Promise<Record<string, VaultSysMount>> {
     this.logger.verbose('Listing Vault mounts')
-    const response = await this.http.fetch<VaultSysMountsResponse>('sys/mounts')
+    const response = await this.http.fetch('sys/mounts', vaultSysMountsResponseSchema)
     return response?.data ?? {}
   }
 
   @StartActiveSpan()
   async tuneSysMount(name: string, body: VaultSysMountTuneRequest): Promise<void> {
     this.logger.verbose(`Tuning Vault mount ${name} (version=${body.options.version})`)
-    await this.http.fetch(`sys/mounts/${name}/tune`, { method: 'POST', body })
+    await this.http.send(`sys/mounts/${name}/tune`, { method: 'POST', body })
   }
 
   @StartActiveSpan()
   async deleteSysMounts(name: string): Promise<void> {
     this.logger.verbose(`Deleting Vault mount ${name}`)
-    await this.http.fetch(`sys/mounts/${name}`, { method: 'DELETE' })
+    await this.http.send(`sys/mounts/${name}`, { method: 'DELETE' })
   }
 
   @StartActiveSpan()
   async ensureAuthApproleRole(roleName: string, body: VaultAuthApproleRoleUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault AppRole ${roleName} (policies=${body.token_policies.length})`)
-    await this.http.fetch(`auth/approle/role/${roleName}`, {
+    await this.http.send(`auth/approle/role/${roleName}`, {
       method: 'POST',
       body,
     })
@@ -417,13 +435,13 @@ export class VaultClientService {
   @StartActiveSpan()
   async deleteAuthApproleRole(roleName: string): Promise<void> {
     this.logger.verbose(`Deleting Vault AppRole ${roleName}`)
-    await this.http.fetch(`auth/approle/role/${roleName}`, { method: 'DELETE' })
+    await this.http.send(`auth/approle/role/${roleName}`, { method: 'DELETE' })
   }
 
   async getAuthApproleRoleRoleId(roleName: string) {
     const path = `auth/approle/role/${roleName}/role-id`
     this.logger.verbose(`Reading Vault AppRole role-id for ${roleName}`)
-    const response = await this.http.fetch<VaultRoleIdResponse>(path)
+    const response = await this.http.fetch(path, vaultRoleIdResponseSchema)
     const roleId = response?.data?.role_id
     if (!roleId) {
       throw new VaultError('InvalidResponse', `Vault role-id not found for role ${roleName}`, { method: 'GET', path })
@@ -434,14 +452,14 @@ export class VaultClientService {
   @StartActiveSpan()
   async ensureAuthApproleRoleSecretId(roleName: string) {
     const kvPath = generateAppRoleSecretIdPath(this.baseConfig.projectsRootDir, roleName)
-    const existing = await this.read<{ secret_id: string }>(kvPath).catch(() => null)
-    if (existing?.data?.secret_id) {
+    const existing = await this.read(kvPath, z.object({ secret_id: z.string() })).catch(() => null)
+    if (existing) {
       this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
       return existing.data.secret_id
     }
     const path = `auth/approle/role/${roleName}/secret-id`
     this.logger.verbose(`Creating Vault AppRole secret-id for ${roleName}`)
-    const response = await this.http.fetch<VaultSecretIdResponse>(path, { method: 'POST' })
+    const response = await this.http.fetch(path, vaultSecretIdResponseSchema, { method: 'POST' })
     const secretId = response?.data?.secret_id
     if (!secretId) {
       throw new VaultError('InvalidResponse', `Vault secret-id not generated for role ${roleName}`, { method: 'POST', path })
@@ -452,14 +470,14 @@ export class VaultClientService {
 
   async getSysAuth(): Promise<Record<string, VaultAuthMethod>> {
     this.logger.verbose('Listing Vault auth methods')
-    const response = await this.http.fetch<VaultSysAuthResponse>('sys/auth')
+    const response = await this.http.fetch('sys/auth', vaultSysAuthResponseSchema)
     return response?.data ?? {}
   }
 
   @StartActiveSpan()
   async ensureIdentityGroupName(groupName: string, body: VaultIdentityGroupUpsertRequest): Promise<void> {
     this.logger.verbose(`Ensuring Vault identity group ${groupName} (policies=${body.policies.length})`)
-    await this.http.fetch(`identity/group/name/${groupName}`, {
+    await this.http.send(`identity/group/name/${groupName}`, {
       method: 'POST',
       body,
     })
@@ -470,7 +488,7 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.name', groupName)
     const path = `identity/group/name/${groupName}`
-    const response = await this.http.fetch<VaultIdentityGroupResponse>(path)
+    const response = await this.http.fetch(path, vaultIdentityGroupResponseSchema)
     if (!response) throw new VaultError('InvalidResponse', 'Empty response', { method: 'GET', path })
     return response
   }
@@ -480,7 +498,7 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.name', groupName)
     this.logger.verbose(`Deleting Vault identity group ${groupName}`)
-    await this.http.fetch(`identity/group/name/${groupName}`, { method: 'DELETE' })
+    await this.http.send(`identity/group/name/${groupName}`, { method: 'DELETE' })
   }
 
   @StartActiveSpan()
@@ -488,6 +506,6 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('vault.identity.group.alias', body.name)
     this.logger.verbose(`Creating Vault identity group alias (aliasName=${body.name}, canonicalId=${body.canonical_id})`)
-    await this.http.fetch('identity/group-alias', { method: 'POST', body })
+    await this.http.send('identity/group-alias', { method: 'POST', body })
   }
 }

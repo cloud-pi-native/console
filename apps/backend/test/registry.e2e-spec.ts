@@ -15,7 +15,7 @@ import { makeProjectWithDetails } from '../src/modules/integrations/registry/reg
 import { PLUGIN_NAME, REGISTRY_CONFIG_KEY_PUBLISH_PROJECT_ROBOT, ROBOT_NAME_PROJECT, ROBOT_NAME_RO, ROBOT_NAME_RW } from '../src/modules/integrations/registry/registry.constants'
 import { RegistryModule } from '../src/modules/integrations/registry/registry.module'
 import { RegistryService } from '../src/modules/integrations/registry/registry.service'
-import { getHostFromUrl, getProjectVaultPath } from '../src/modules/integrations/registry/registry.utils'
+import { getHostFromUrl, getProjectVaultPath, vaultRobotSecretSchema } from '../src/modules/integrations/registry/registry.utils'
 import { VaultClientService } from '../src/modules/integrations/vault/vault-client.service'
 import { getAll } from '../src/utils/iterable.utils'
 
@@ -124,7 +124,7 @@ describeWithRegistry('RegistryService (e2e)', () => {
     expect(robotNames).toContain(`robot$${projectSlug}+${ROBOT_NAME_PROJECT}`)
 
     const vaultPaths = [ROBOT_NAME_RO, ROBOT_NAME_RW, ROBOT_NAME_PROJECT].map(name => getProjectVaultPath(makeProjectWithDetails({ slug: projectSlug }), config.projectsRootDir, `REGISTRY/${name}`))
-    const [roSecret, rwSecret, projectSecret] = await Promise.all(vaultPaths.map(path => vault.read(path)))
+    const [roSecret, rwSecret, projectSecret] = await Promise.all(vaultPaths.map(path => vault.read(path, vaultRobotSecretSchema)))
     expect(roSecret.data?.HOST).toBe(getHostFromUrl(harborConfig.url))
     expect(rwSecret.data?.HOST).toBe(getHostFromUrl(harborConfig.url))
     expect(projectSecret.data?.HOST).toBe(getHostFromUrl(harborConfig.url))
@@ -165,7 +165,7 @@ describeWithRegistry('RegistryService (e2e)', () => {
     expect(drifted.status).toBe(200)
 
     const vaultPath = getProjectVaultPath(makeProjectWithDetails({ slug: projectSlug }), config.projectsRootDir, `REGISTRY/${ROBOT_NAME_RO}`)
-    const secretBefore = await vault.read(vaultPath)
+    const secretBefore = await vault.read(vaultPath, vaultRobotSecretSchema)
 
     const result = await eventEmitter.emitAsync('project.upsert', { projectId })
     expect(result[0]?.harbor?.status).toBe('OK')
@@ -173,7 +173,7 @@ describeWithRegistry('RegistryService (e2e)', () => {
     const converged = await getAll(client.getProjectRobots(harborProjectId))
     expect(converged.find(r => r.id === roRobot?.id)?.duration).toBe(target)
 
-    const secretAfter = await vault.read(vaultPath)
+    const secretAfter = await vault.read(vaultPath, vaultRobotSecretSchema)
     expect(secretAfter.data?.TOKEN).toBe(secretBefore.data?.TOKEN)
   })
 
