@@ -8,6 +8,7 @@ const gitlabFeatureSchema = z.object({
   GITLAB_INTERNAL_URL: z.string().url().optional(),
   GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS: z.coerce.number().int().positive().default(365),
   GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS: z.coerce.number().int().positive().default(250),
+  GITLAB_USERNAME_COLLISION_SUFFIXES: z.coerce.number().int().min(0).default(3),
   GITLAB__SECRET_EXPOSE_INTERNAL_URL: truthySchema.default('false').transform(v => v === 'true' || v === '1'),
   PROJECTS_ROOT_DIR: z.string().min(1),
 }).superRefine((raw, ctx) => {
@@ -26,6 +27,7 @@ const gitlabFeatureSchema = z.object({
   secretExposeInternalUrl: raw.GITLAB__SECRET_EXPOSE_INTERNAL_URL,
   mirrorTokenExpirationDays: raw.GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS,
   mirrorTokenRotationThresholdDays: raw.GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS,
+  usernameCollisionSuffixes: raw.GITLAB_USERNAME_COLLISION_SUFFIXES,
   projectRootDir: raw.PROJECTS_ROOT_DIR,
 }))
 

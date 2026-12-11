@@ -36,7 +36,7 @@ import {
   TOPIC_SYSTEM_MANAGED,
   USER_ID_CUSTOM_ATTRIBUTE_KEY,
 } from './gitlab.constants'
-import { ensure, generateGitlabCIConfigContent, generateMirrorScriptContent, hasFileContentChanged, hasGitbeakerCause, isCommitAlreadyApplied, isGitbeakerUnauthorized, isRepoSettingsChanged, unlessNotFound } from './gitlab.utils'
+import { ensure, ensureUsernames, generateGitlabCIConfigContent, generateMirrorScriptContent, hasFileContentChanged, hasGitbeakerCause, isCommitAlreadyApplied, isGitbeakerUnauthorized, isRepoSettingsChanged, unlessNotFound } from './gitlab.utils'
 
 export const GITLAB_REST_CLIENT = Symbol('GITLAB_REST_CLIENT')
 
@@ -86,6 +86,17 @@ export class GitlabClientService {
       await this.client.UserCustomAttributes.set(userId, key, value)
     } catch (error) {
       this.logger.debug(`Failed to ensure a GitLab user custom attribute (userId=${userId}, key=${key}): ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  // Returns the Keycloak id stashed on a managed GitLab user, undefined when the
+  // user carries none (unmanaged account) or the read fails.
+  async getUserManagedUserId(userId: number): Promise<string | undefined> {
+    try {
+      const attribute = await this.client.UserCustomAttributes.show(userId, USER_ID_CUSTOM_ATTRIBUTE_KEY)
+      return attribute.key === USER_ID_CUSTOM_ATTRIBUTE_KEY ? attribute.value : undefined
+    } catch {
+      return undefined
     }
   }
 
@@ -450,21 +461,27 @@ export class GitlabClientService {
       externUid: user.email,
       provider: 'openid_connect',
     }
-    // GitLab auto-provisions users via OIDC, so a create 409 means the user already
-    // exists (email index race in getUserByEmail); converge on the existing user.
-    const gitlabUser = existing ?? await ensure({
-      create: () => this.createUser(editOptions),
-      reload: () => this.getUserByEmail(user.email),
-      onCollision: () => this.logger.warn(`GitLab user already exists (race); reloading ${user.email}`),
-    })
+    // Username collisions come from legacy-style local-part usernames; on a
+    // collision the same-email race check runs first, else the next candidate.
+    const gitlabUser = existing ?? await ensureUsernames(
+      { email: user.email, username: editOptions.username },
+      username => this.createUser({ ...editOptions, username }),
+      () => this.getUserByEmail(user.email),
+      { maxSuffixes: this.config.usernameCollisionSuffixes },
+    )
 
     if (existing) {
-      const hasDiff = Object.entries(editOptions).some(([key, value]) => {
+      // The generated username is a creation candidate only: a GitLab account
+      // found by email keeps its current username — renaming it through the edit
+      // path would reintroduce the 409 this flow exists to absorb.
+      const renameSafeOptions: EditUserOptions = { ...editOptions }
+      delete renameSafeOptions.username
+      const hasDiff = Object.entries(renameSafeOptions).some(([key, value]) => {
         if (value === undefined) return false
-        return (existing as Record<string, unknown>)[key] !== value
+        return existing[key] !== value
       })
       if (hasDiff) {
-        await this.client.Users.edit(gitlabUser.id, editOptions)
+        await this.client.Users.edit(gitlabUser.id, renameSafeOptions)
       }
     }
     await this.setManagedUserAttributes(gitlabUser.id, options.cpnUserId)
