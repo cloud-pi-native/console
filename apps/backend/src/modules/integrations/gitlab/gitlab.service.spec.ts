@@ -375,7 +375,7 @@ describe('gitlabService', () => {
       const project = makeProjectWithDetails({
         slug: 'project-1',
         roles: [
-          { id: 'r-reporter', oidcGroup: '/project-1/console/readonly' },
+          { id: 'r-reporter', oidcGroup: '/project-1/console/reader' },
           { id: 'r-developer', oidcGroup: '/project-1/console/developer' },
           { id: 'r-devops', oidcGroup: '/project-1/console/devops' },
           { id: 'r-maintainer', oidcGroup: '/project-1/console/admin' },
@@ -557,12 +557,12 @@ describe('gitlabService', () => {
 
       datastore.getAdminPluginConfig.mockImplementation(async (_pluginName: string, key: string) => {
         if (key === 'adminGroupPath') return '/console/admin'
-        if (key === 'auditorGroupPath') return '/console/readonly'
+        if (key === 'auditorGroupPath') return '/console/reader'
         return null
       })
       datastore.getAdminRolesByOidcGroups.mockResolvedValue([
         { id: 'admin-role-id', oidcGroup: '/console/admin' },
-        { id: 'auditor-role-id', oidcGroup: '/console/readonly' },
+        { id: 'auditor-role-id', oidcGroup: '/console/reader' },
       ])
 
       gitlab.ensureProjectSubGroup.mockResolvedValue(group)
@@ -645,7 +645,7 @@ describe('gitlabService', () => {
 
       datastore.getAdminRolesByOidcGroups.mockResolvedValue([
         { id: 'admin-role-id', oidcGroup: '/console/admin' },
-        { id: 'readonly-role-id', oidcGroup: '/console/readonly' },
+        { id: 'readonly-role-id', oidcGroup: '/console/reader' },
         { id: 'security-role-id', oidcGroup: '/console/security' },
       ])
 
@@ -666,7 +666,7 @@ describe('gitlabService', () => {
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
-      expect(datastore.getAdminRolesByOidcGroups).toHaveBeenCalledWith(['/console/admin', '/console/readonly', '/console/security'])
+      expect(datastore.getAdminRolesByOidcGroups).toHaveBeenCalledWith(['/console/admin', '/console/reader', '/console/security'])
       expect(gitlab.ensureUser).toHaveBeenCalledWith(
         expect.objectContaining({ email: 'security@example.com', auditor: true }),
         expect.objectContaining({ cpnUserId: 'u1' }),
@@ -921,7 +921,7 @@ describe('gitlabService', () => {
       await service.handleAdminRoleUpsert(makeAdminRoleEventPayload({ id: 'role-1' }))
       expect(gitlab.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ admin: true }), expect.anything())
 
-      datastore.getAdminRoleWithMembers.mockResolvedValue({ id: 'role-1', oidcGroup: '/console/readonly', members: [{ id: 'u1', email: 'a@b.c', firstName: 'A', lastName: 'B' }] })
+      datastore.getAdminRoleWithMembers.mockResolvedValue({ id: 'role-1', oidcGroup: '/console/reader', members: [{ id: 'u1', email: 'a@b.c', firstName: 'A', lastName: 'B' }] })
       await service.handleAdminRoleUpsert(makeAdminRoleEventPayload({ id: 'role-1' }))
       expect(gitlab.ensureUser).toHaveBeenLastCalledWith(expect.objectContaining({ auditor: true, admin: undefined }), expect.anything())
     })
