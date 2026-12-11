@@ -33,8 +33,10 @@ flowchart LR
     M1 -. "correctif retenu : cherry-pick" .-> R1["releases: commits de qualification"]
     R0 --> RP["Release Please cible releases"]
     R1 --> RP
-    RP --> RC["Fusion de la PR RC sur releases; tag et build"]
-    RC --> ST["PR stable sur releases; fusion, tag et build"]
+    RP --> PRC["RC : note et audit relus"]
+    PRC --> RC["Fusion de la PR RC ; tag, images, puis fusion Helm"]
+    RC --> PST["Stable : note et audit relus"]
+    PST --> ST["Fusion de la PR stable ; tag, images, puis fusion Helm"]
     ST --> BACK["Après la stable : reporter les commits de version nécessaires sur main"]
     BACK --> NEXT["Recréer releases depuis main pour le cycle suivant"]
 ```
@@ -43,7 +45,7 @@ flowchart LR
 
 Le flux [`Build and deploy latest from main`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/workflow-handle-main.yml) est déclenché à chaque push sur `main`. Il construit la version d'intégration et déploie `latest`; il ne déclenche pas Release Please.
 
-Le flux [`Handle next prerelease or release`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/workflow-handle-releases.yml) est déclenché à chaque push sur `releases`. Il appelle le job réutilisable [`Next Prerelease and Release`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/job-release-please.yml), avec `releases` comme branche cible pour les PR RC et stable. Les tags RC et stables déclenchent les builds d'artefacts et la mise à jour du chart. Le job de déploiement `latest` reste réservé aux événements de `main`.
+Le flux [`Handle next prerelease or release`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/workflow-handle-releases.yml) est déclenché à chaque push sur `releases`. Il appelle le job réutilisable [`Next Prerelease and Release`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/job-release-please.yml), avec `releases` comme branche cible pour les PR RC et stable. Les tags RC et stables déclenchent les builds d’artefacts depuis le tag exact. La mise à jour du chart est déclenchée après le tag et le build AMD64. Le job de déploiement `latest` reste réservé aux événements de `main`.
 
 Le flux [`Handle next hotfix`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/workflow-handle-hotfix.yml) est déclenché à chaque nouveau commit sur une branche `hotfix/*`. Il utilise le job réutilisable [`Next Hotfix`](https://github.com/cloud-pi-native/console/blob/main/.github/workflows/job-release-please-hotfixes.yml).
 
@@ -58,8 +60,8 @@ Trois configurations isolent les états de version :
 1. Au début d'une qualification, créer `releases` depuis le commit de `main` qui définit le périmètre de la version et pousser cette branche. Pour la bascule du cycle existant, fermer sans la fusionner l'ancienne PR Release Please qui cible `main`, puis créer `releases` depuis l'état de `main` contenant la dernière RC publiée. Release Please crée alors la PR de version sur `releases`.
 2. Fusionner les MRs fonctionnelles sur `main` comme d'habitude. Elles continuent à alimenter le build et le déploiement `latest`, sans créer de RC.
 3. Pour inclure une correction dans la version en qualification, cherry-picker son commit de `main` sur `releases`. Release Please crée ou met à jour la PR RC ciblant `releases`.
-4. Fusionner la PR RC sur `releases` pour créer le tag `vX.Y.Z-rc` ou `vX.Y.Z-rc.N`, la Release GitHub « Pre-release » et les builds d'artefacts correspondants. Le flux existant déclenche également la mise à jour du chart Helm.
-5. Après une RC, Release Please crée ou met à jour la PR de version stable `vX.Y.Z`, toujours ciblant `releases`. La fusion de cette PR crée le tag et la Release GitHub stables, les builds d'artefacts et les tags partiels `vX` et `vX.Y`.
+4. Pour la RC `vX.Y.Z-rc` ou `vX.Y.Z-rc.N`, appliquer le [contrôle avant le tag](#avant-le-tag-rc-et-stable), puis fusionner la PR Release Please sur `releases`. Le tag, la Release GitHub « Pre-release » et les builds permettent de [préparer la mise à jour Helm après le tag](#versionnement-du-chart-helm-dso-console).
+5. Après une RC, Release Please crée ou met à jour la PR stable `vX.Y.Z`, toujours sur `releases`. Refaire les mêmes vérifications pour le tag stable. La fusion crée aussi les tags partiels `vX` et `vX.Y`.
 6. Après la stable, reporter sur `main` uniquement les commits de version/release nécessaires qui ne s'y trouvent pas déjà. Ne pas fusionner l'ensemble de `releases`, qui contient des cherry-picks de commits déjà présents sur `main`. Supprimer ensuite `releases` et la recréer depuis `main` au début de la qualification suivante.
 
 Les commits qui ne sont pas cherry-pickés sur `releases` restent hors du périmètre de la version en qualification. Le cycle de Release Please régulier ne démarre pas depuis `main`.
@@ -70,7 +72,19 @@ Les commits qui ne sont pas cherry-pickés sur `releases` restent hors du périm
 
 L’historique généré avant cette bascule est conservé, sans modification, dans [`CHANGELOGS/CHANGELOG_ARCHIVE.md`](./CHANGELOGS/CHANGELOG_ARCHIVE.md). Les notes destinées aux utilisateurs sont préparées manuellement avec le skill [`cpn-release-notes`](./.agents/skills/cpn-release-notes/SKILL.md) : il produit `CHANGELOGS/<version>.md` et son audit non publiable `CHANGELOGS/<version>.anomalies.md`.
 
-La procédure collecte la version stable cible, le tag candidat, le milestone exact et la MR Helm. Elle réconcilie ces preuves, présente une prévisualisation et n’écrit les fichiers qu’après validation humaine. L’absence de tag, de milestone ou de MR Helm bloque la préparation. Cette bascule n’ajoute ni contrôle CI ni automatisation par agent.
+À partir de `10.0.0`, appliquer cette procédure aux RC et aux stables. Ne pas republier `9.29.0`. Aucun tag existant ni aucune MR Helm n’est nécessaire pour préparer la note. Les correctifs d’urgence gardent leur flux habituel.
+
+Pour le passage à `10.0.0`, vérifier que la première MR RC cible `v10.0.0-rc` : la configuration de préversion s’appuie sur les changements de rupture pour passer à une majeure. Le générateur stable suit par défaut `always-bump-minor` ; sur la branche `releases` de cette qualification uniquement, renseigner `"release-as": "10.0.0"` dans le paquet `"."` de `.github/release-please-config.json` avant de préparer la MR stable. Vérifier son tag prévu et ses manifestes avant de rédiger la note. Ne pas reporter cette surcharge ponctuelle sur `main`.
+
+### Avant le tag (RC et stable)
+
+1. Relever le tag prévu (`v10.0.0-rc`, `v10.0.0-rc.N` ou `v10.0.0`), le SHA candidat et le milestone exact. Préparer localement la note et l’audit avec le guide ci-dessus. L’automatisation de cette préparation reste facultative.
+2. Renseigner `candidateTree` avec `bash ci/scripts/release-notes.sh fingerprint <réf-candidate> <tag-prévu>` et `auditSha256` avec `sha256sum CHANGELOGS/<version-stable>.anomalies.md`. Ces preuves lient la note au contenu du candidat et à l’audit relu. Après relecture, committer les deux fichiers dans `CHANGELOGS/` sur la branche de la MR Release Please, puis pousser le commit.
+3. Mettre la MR en file de fusion : `Check jobs status` doit être requis sur `releases` et le contrôle de la note et de l’audit doit réussir sur le candidat de la file. Ne pas fusionner en contournant la file, même si les droits le permettent. Si le candidat, le tag prévu ou l’audit change, actualiser les documents et les faire relire avant la fusion ; ne pas forcer le tag.
+
+### Après le tag (RC et stable)
+
+Vérifier que le tag exact contient le code, la note et l’audit relus. Le workflow met à jour la description de la Release GitHub sans changer son statut, puis ajoute à la description du milestone de la version stable un lien vers cette note de RC ou de stable, sans clore le milestone. Télécharger l’artefact `console-mattermost-<tag>` pour relire et copier le texte manuellement. Aucun envoi automatique. L’audit et les métadonnées internes ne figurent pas dans les rendus publics.
 
 Lorsqu'une préversion ou une version stable est créée, les images de conteneur des applications (`client`, `backend`, etc.) sont publiées dans la [registry GitHub du dépôt](https://github.com/orgs/cloud-pi-native/packages?repo_name=console) avec le tag complet correspondant. Une version stable met aussi à jour les tags partiels `vX` et `vX.Y` ; ⚠️ Les RC ne touchent **jamais** à ces tags "mouvants". Ils sont là explicitement pour traquer la dernière version stable, majeure ou mineure.
 
@@ -84,11 +98,9 @@ La CI publie le backend uniquement sous `ghcr.io/cloud-pi-native/console/backend
 
 Le déploiement de `console` se fait préférablement à l'aide de son chart Helm, nommé [`dso-console`](https://github.com/cloud-pi-native/helm-charts/tree/main/charts/dso-console).
 
-Lorsqu'une RC, une version stable ou un correctif d'urgence est créé, le flux de travail déclenche automatiquement une requête de fusion dans le dépôt `helm-charts` afin de mettre à jour le chart Helm `dso-console` avec l'`APP_VERSION` complète correspondante. Une fusion manuelle sur ce dépôt reste nécessaire pour publier la nouvelle version du chart. Exemple de requête de fusion : https://github.com/cloud-pi-native/helm-charts/pull/204.
+Après le tag et le build AMD64, Console déclenche le workflow [`Update chart`](https://github.com/cloud-pi-native/helm-charts/actions/workflows/update-chart.yaml) dans `helm-charts` avec `CHART_NAME=dso-console` et `APP_VERSION` égal au tag exact, suffixe RC compris. Avant de fusionner la MR Helm, vérifier la disponibilité des images référencées. La version livrée du chart relève des informations de publication, pas de la note figée dans le tag.
 
-Lors de la première livraison avec Swagger sur `/swagger-ui`, inclure les nouvelles routes Ingress dans la même mise à jour du chart que le changement d’`APP_VERSION`. Les anciennes URL ne sont pas redirigées.
-
-> Une RC, une version stable et un correctif d'urgence produisent le même type de requête de fusion côté `helm-charts`. Le chart référence cependant l'`APP_VERSION` complète : une RC conserve donc son suffixe `-rc` ou `-rc.N`.
+Pour la première livraison avec Swagger sur `/swagger-ui`, vérifier que la mise à jour d’`APP_VERSION` reprend bien les nouvelles routes Ingress, déjà présentes sur Helm `main` depuis [helm-charts#314](https://github.com/cloud-pi-native/helm-charts/pull/314). Les anciennes URL ne sont pas redirigées. Les hotfixes gardent leur déclenchement décrit dans [Correctifs d’urgence](#correctifs-durgence).
 
 ## Versionnement des modules NPM
 
