@@ -10,37 +10,41 @@ import type {
   SONARQUBE_PROJECT_QUALIFIER_VIEW,
 } from './sonarqube.constants'
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
+import z from 'zod'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { SonarqubeError, SonarqubeHttpClientService } from './sonarqube-http-client.service'
 import { SONARQUBE_MAX_PAGES, SONARQUBE_PAGE_SIZE } from './sonarqube.constants'
 import { ensure } from './sonarqube.utils'
 
-export interface SonarqubePaging {
-  pageIndex: number
-  pageSize: number
-  total: number
-}
+export const sonarqubePagingSchema = z.object({
+  pageIndex: z.number(),
+  pageSize: z.number(),
+  total: z.number(),
+}).passthrough()
+export type SonarqubePaging = z.infer<typeof sonarqubePagingSchema>
 
-export interface SonarqubeGroup {
-  id: string
-  name: string
-  description: string
-  membersCount: number
-  default: boolean
-}
+export const sonarqubeGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  membersCount: z.number(),
+  default: z.boolean(),
+}).passthrough()
+export type SonarqubeGroup = z.infer<typeof sonarqubeGroupSchema>
 
-export interface SonarqubeUser {
-  login: string
-  name: string
-  active: boolean
-  email: string
-  groups: string[]
-  tokensCount: number
-  local: boolean
-  externalIdentity: string
-  externalProvider: string
-  managed: boolean
-}
+export const sonarqubeUserSchema = z.object({
+  login: z.string(),
+  name: z.string(),
+  active: z.boolean(),
+  email: z.string().optional(),
+  groups: z.array(z.string()),
+  tokensCount: z.number(),
+  local: z.boolean(),
+  externalIdentity: z.string(),
+  externalProvider: z.string(),
+  managed: z.boolean(),
+}).passthrough()
+export type SonarqubeUser = z.infer<typeof sonarqubeUserSchema>
 
 export type SonarqubeProjectQualifier
   = | typeof SONARQUBE_PROJECT_QUALIFIER_APPLICATION
@@ -53,14 +57,15 @@ export type SonarqubeProjectQualifier
     | typeof SONARQUBE_PROJECT_QUALIFIER_VIEW
     | typeof SONARQUBE_PROJECT_QUALIFIER_SUB_VIEW
 
-export interface SonarqubeProject {
-  key: string
-  name: string
-  qualifier: SonarqubeProjectQualifier
-  visibility: 'private' | 'public'
-  lastAnalysisDate?: string
-  revision?: string
-}
+export const sonarqubeProjectSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  qualifier: z.string(),
+  visibility: z.enum(['private', 'public']),
+  lastAnalysisDate: z.string().optional(),
+  revision: z.string().optional(),
+}).passthrough()
+export type SonarqubeProject = z.infer<typeof sonarqubeProjectSchema>
 
 export interface SonarqubeProjectResult {
   projectSlug: string
@@ -68,11 +73,12 @@ export interface SonarqubeProjectResult {
   key: string
 }
 
-export interface SonarqubeGeneratedToken {
-  token: string
-  login: string
-  name: string
-}
+export const sonarqubeGeneratedTokenSchema = z.object({
+  token: z.string(),
+  login: z.string(),
+  name: z.string(),
+}).passthrough()
+export type SonarqubeGeneratedToken = z.infer<typeof sonarqubeGeneratedTokenSchema>
 
 type BaseParams = Record<string, string | number | boolean | undefined>
 
@@ -177,30 +183,35 @@ export interface DeleteProjectParams extends BaseParams {
   project: string
 }
 
-export interface SearchUserGroupResponse {
-  paging: SonarqubePaging
-  groups: SonarqubeGroup[]
-}
+export const searchUserGroupResponseSchema = z.object({
+  paging: sonarqubePagingSchema,
+  groups: z.array(sonarqubeGroupSchema),
+}).passthrough()
+export type SearchUserGroupResponse = z.infer<typeof searchUserGroupResponseSchema>
 
-export interface SonarqubePermissionTemplate {
-  id: string
-  name: string
-  description?: string
-}
+export const sonarqubePermissionTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+}).passthrough()
+export type SonarqubePermissionTemplate = z.infer<typeof sonarqubePermissionTemplateSchema>
 
-export interface SearchPermissionTemplatesResponse {
-  permissionTemplates: SonarqubePermissionTemplate[]
-}
+export const searchPermissionTemplatesResponseSchema = z.object({
+  permissionTemplates: z.array(sonarqubePermissionTemplateSchema),
+}).passthrough()
+export type SearchPermissionTemplatesResponse = z.infer<typeof searchPermissionTemplatesResponseSchema>
 
-export interface SearchUsersResponse {
-  paging: SonarqubePaging
-  users: SonarqubeUser[]
-}
+export const searchUsersResponseSchema = z.object({
+  paging: sonarqubePagingSchema,
+  users: z.array(sonarqubeUserSchema),
+}).passthrough()
+export type SearchUsersResponse = z.infer<typeof searchUsersResponseSchema>
 
-export interface SearchProjectResponse {
-  paging: SonarqubePaging
-  components: SonarqubeProject[]
-}
+export const searchProjectResponseSchema = z.object({
+  paging: sonarqubePagingSchema,
+  components: z.array(sonarqubeProjectSchema),
+}).passthrough()
+export type SearchProjectResponse = z.infer<typeof searchProjectResponseSchema>
 
 @Injectable()
 export class SonarqubeClientService {
@@ -237,14 +248,14 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   searchUserGroup(params: SearchUserGroupParams) {
-    return this.http.fetch<SearchUserGroupResponse>('user_groups/search', { query: params }).then(res => res.data!)
+    return this.http.fetch('user_groups/search', searchUserGroupResponseSchema, { query: params }).then(res => res.data!)
   }
 
   @StartActiveSpan()
   async ensureUserGroup(params: CreateUserGroupParams): Promise<void> {
     await ensure<SonarqubeGroup | undefined>({
       create: async () => {
-        await this.http.fetch('user_groups/create', { method: 'POST', query: params })
+        await this.http.send('user_groups/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -258,7 +269,7 @@ export class SonarqubeClientService {
   async ensurePermissionTemplate(params: CreatePermissionTemplateParams): Promise<void> {
     await ensure<SonarqubePermissionTemplate | undefined>({
       create: async () => {
-        await this.http.fetch('permissions/create_template', { method: 'POST', query: params })
+        await this.http.send('permissions/create_template', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -270,38 +281,38 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   searchPermissionTemplates(params: SearchPermissionTemplatesParams) {
-    return this.http.fetch<SearchPermissionTemplatesResponse>('permissions/search_templates', { query: params }).then(res => res.data!)
+    return this.http.fetch('permissions/search_templates', searchPermissionTemplatesResponseSchema, { query: params }).then(res => res.data!)
   }
 
   @StartActiveSpan()
   async setPermissionDefaultTemplate(params: SetPermissionDefaultTemplateParams) {
-    await this.http.fetch('permissions/set_default_template', { method: 'POST', query: params })
+    await this.http.send('permissions/set_default_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionProjectCreatorToTemplate(params: AddPermissionProjectCreatorToTemplateParams) {
-    await this.http.fetch('permissions/add_project_creator_to_template', { method: 'POST', query: params })
+    await this.http.send('permissions/add_project_creator_to_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionGroupToTemplate(params: AddPermissionGroupToTemplateParams) {
-    await this.http.fetch('permissions/add_group_to_template', { method: 'POST', query: params })
+    await this.http.send('permissions/add_group_to_template', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionGroup(params: AddPermissionGroupParams) {
-    await this.http.fetch('permissions/add_group', { method: 'POST', query: params })
+    await this.http.send('permissions/add_group', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async addPermissionUser(params: AddPermissionUserParams) {
-    await this.http.fetch('permissions/add_user', { method: 'POST', query: params })
+    await this.http.send('permissions/add_user', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async* searchUsers(params: SearchUsersParams): AsyncGenerator<SonarqubeUser> {
     yield* this.paginate(async (page, pageSize) => {
-      const res = await this.http.fetch<SearchUsersResponse>('users/search', { query: { ...params, p: page, ps: pageSize } })
+      const res = await this.http.fetch('users/search', searchUsersResponseSchema, { query: { ...params, p: page, ps: pageSize } })
       return res.data!.users
     })
   }
@@ -310,7 +321,7 @@ export class SonarqubeClientService {
   async ensureUser(params: CreateUserParams): Promise<SonarqubeUser | undefined> {
     return ensure<SonarqubeUser | undefined>({
       create: async () => {
-        await this.http.fetch('users/create', { method: 'POST', query: params })
+        await this.http.send('users/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -324,28 +335,28 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   async updateUser(params: UpdateUserParams) {
-    await this.http.fetch('users/update', { method: 'POST', query: params })
+    await this.http.send('users/update', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async deactivateUser(params: DeactivateUserParams) {
-    await this.http.fetch('users/deactivate', { method: 'POST', query: params })
+    await this.http.send('users/deactivate', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   async revokeUserToken(params: RevokeUserTokenParams) {
-    await this.http.fetch('user_tokens/revoke', { method: 'POST', query: params })
+    await this.http.send('user_tokens/revoke', { method: 'POST', query: params })
   }
 
   @StartActiveSpan()
   generateUserToken(params: GenerateUserTokenParams) {
-    return this.http.fetch<SonarqubeGeneratedToken>('user_tokens/generate', { method: 'POST', query: params }).then(res => res.data!)
+    return this.http.fetch('user_tokens/generate', sonarqubeGeneratedTokenSchema, { method: 'POST', query: params }).then(res => res.data!)
   }
 
   @StartActiveSpan()
   async* searchProject(params: SearchProjectParams): AsyncGenerator<SonarqubeProject> {
     yield* this.paginate(async (page, pageSize) => {
-      const res = await this.http.fetch<SearchProjectResponse>('projects/search', { query: { ...params, p: page, ps: pageSize } })
+      const res = await this.http.fetch('projects/search', searchProjectResponseSchema, { query: { ...params, p: page, ps: pageSize } })
       return res.data!.components
     })
   }
@@ -354,7 +365,7 @@ export class SonarqubeClientService {
   async ensureProject(params: CreateProjectParams): Promise<void> {
     await ensure<SonarqubeProject | undefined>({
       create: async () => {
-        await this.http.fetch('projects/create', { method: 'POST', query: params })
+        await this.http.send('projects/create', { method: 'POST', query: params })
         return undefined
       },
       reload: async () => {
@@ -369,7 +380,7 @@ export class SonarqubeClientService {
   @StartActiveSpan()
   async deleteProject(params: DeleteProjectParams) {
     try {
-      await this.http.fetch('projects/delete', { method: 'POST', query: params })
+      await this.http.send('projects/delete', { method: 'POST', query: params })
     } catch (error) {
       // Deletion must be idempotent: concurrent reconciliations of the same
       // project (hook replay, admin resync) both list the orphan, the first
