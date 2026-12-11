@@ -1,6 +1,6 @@
 import type { ConfigType } from '@nestjs/config'
 import type { DeepMockProxy } from 'vitest-mock-extended'
-import type { AddPermissionGroupParams, CreatePermissionTemplateParams, CreateProjectParams, CreateUserGroupParams, CreateUserParams, DeactivateUserParams, RevokeUserTokenParams } from './sonarqube-client.service'
+import type { AddPermissionGroupParams, CreateAuthorizationsGroupsParams, CreatePermissionTemplateParams, CreateProjectParams, CreateUserParams, DeactivateUserParams, RevokeUserTokenParams } from './sonarqube-client.service'
 import { faker } from '@faker-js/faker'
 import { Test } from '@nestjs/testing'
 import { http, HttpResponse } from 'msw'
@@ -49,38 +49,44 @@ describe('sonarqubeClientService', () => {
   })
 
   describe('userGroupsSearch', () => {
-    it('should GET user_groups/search with auth', async () => {
+    it('should GET api/v2/authorizations/groups with auth and v2 pagination params', async () => {
       const group = makeSonarqubeGroup({ name: 'my-group' })
       server.use(
-        http.get(`${sonarUrl}/api/user_groups/search`, ({ request }) => {
+        http.get(`${sonarUrl}/api/v2/authorizations/groups`, ({ request }) => {
           expect(request.headers.get('authorization')).toBe(sonarAuthHeader)
-          expect(new URL(request.url).searchParams.get('q')).toBe('my-group')
+          const params = new URL(request.url).searchParams
+          expect(params.get('q')).toBe('my-group')
+          expect(params.get('page')).toBe('2')
+          expect(params.get('pageSize')).toBe('10')
           return HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), groups: [group] })
         }),
       )
-      const result = await service.searchUserGroup({ q: 'my-group' })
+      const result = await service.searchAuthorizationsGroups({ q: 'my-group', page: 2, pageSize: 10 })
       expect(result.groups).toEqual([group])
     })
   })
 
   describe('userGroupsCreate', () => {
-    it('should POST user_groups/create', async () => {
+    it('should POST api/v2/authorizations/groups with a JSON body', async () => {
       server.use(
-        http.post(`${sonarUrl}/api/user_groups/create`, ({ request }) => {
-          expect(new URL(request.url).searchParams.get('name')).toBe('new-group')
-          return HttpResponse.json({})
+        http.post(`${sonarUrl}/api/v2/authorizations/groups`, async ({ request }) => {
+          expect(request.headers.get('content-type')).toBe('application/json')
+          expect(await request.json()).toMatchObject({ name: 'new-group' })
+          return HttpResponse.json({ id: faker.string.uuid(), name: 'new-group' }, { status: 201 })
         }),
       )
-      await expect(service.ensureUserGroup({ name: 'new-group' })).resolves.not.toThrow()
+      await expect(service.ensureAuthorizationsGroups({ name: 'new-group' })).resolves.not.toThrow()
     })
   })
 
   describe('usersSearch', () => {
-    it('should GET users/search', async () => {
+    it('should GET api/v2/users-management/users', async () => {
       const user = makeSonarqubeUser({ login: 'my-user' })
       server.use(
-        http.get(`${sonarUrl}/api/users/search`, () =>
-          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+        http.get(`${sonarUrl}/api/v2/users-management/users`, ({ request }) => {
+          expect(new URL(request.url).searchParams.get('q')).toBe('my-user')
+          return HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })
+        }),
       )
       const result = await getAll(service.searchUsers({ q: 'my-user' }))
       expect(result).toHaveLength(1)
@@ -89,21 +95,18 @@ describe('sonarqubeClientService', () => {
   })
 
   describe('usersCreate', () => {
-    it('should POST users/create with all params as query string', async () => {
+    it('should POST api/v2/users-management/users with a JSON body', async () => {
       const user = {
         email: faker.internet.email(),
-        local: 'true',
         login: faker.internet.username(),
         name: faker.internet.username(),
         password: faker.internet.password(),
       } satisfies CreateUserParams
       server.use(
-        http.post(`${sonarUrl}/api/users/create`, ({ request }) => {
-          const params = new URL(request.url).searchParams
-          expect(params.get('login')).toBe(user.login)
-          expect(params.get('email')).toBe(user.email)
-          expect(params.get('local')).toBe(user.local)
-          return HttpResponse.json({})
+        http.post(`${sonarUrl}/api/v2/users-management/users`, async ({ request }) => {
+          expect(request.headers.get('content-type')).toBe('application/json')
+          expect(await request.json()).toMatchObject({ login: user.login, email: user.email })
+          return HttpResponse.json({}, { status: 201 })
         }),
       )
       await service.ensureUser(user)
@@ -114,17 +117,17 @@ describe('sonarqubeClientService', () => {
       const existing = makeSonarqubeUser({ login })
       let createCalls = 0
       server.use(
-        http.post(`${sonarUrl}/api/users/create`, () => {
+        http.post(`${sonarUrl}/api/v2/users-management/users`, () => {
           createCalls += 1
-          return HttpResponse.json({ errors: [{ msg: `User '${login}' already exists` }] }, { status: 400 })
+          return HttpResponse.json({ errors: [{ msg: `A user with login '${login}' already exists` }] }, { status: 409 })
         }),
-        http.get(`${sonarUrl}/api/users/search`, ({ request }) => {
+        http.get(`${sonarUrl}/api/v2/users-management/users`, ({ request }) => {
           expect(new URL(request.url).searchParams.get('q')).toBe(login)
           return HttpResponse.json({ users: [existing], paging: { pageIndex: 1, pageSize: 10, total: 1 } })
         }),
       )
 
-      await expect(service.ensureUser({ email: `${login}@example.com`, local: 'true', login, name: login, password: faker.internet.password() })).resolves.toMatchObject({ login })
+      await expect(service.ensureUser({ email: `${login}@example.com`, login, name: login, password: faker.internet.password() })).resolves.toMatchObject({ login })
 
       expect(createCalls).toBe(1)
     })
@@ -132,25 +135,37 @@ describe('sonarqubeClientService', () => {
     it('should rethrow when the create fails for a non-collision reason', async () => {
       const login = faker.internet.username()
       server.use(
-        http.post(`${sonarUrl}/api/users/create`, () => HttpResponse.json({ errors: [{ msg: 'forbidden' }] }, { status: 403 })),
+        http.post(`${sonarUrl}/api/v2/users-management/users`, () => HttpResponse.json({ errors: [{ msg: 'forbidden' }] }, { status: 403 })),
       )
 
-      await expect(service.ensureUser({ email: `${login}@example.com`, local: 'true', login, name: login, password: faker.internet.password() })).rejects.toThrow()
+      await expect(service.ensureUser({ email: `${login}@example.com`, login, name: login, password: faker.internet.password() })).rejects.toThrow()
+    })
+  })
+
+  describe('usersUpdate', () => {
+    it('should PATCH api/v2/users-management/users/{id} with a JSON body', async () => {
+      const user = makeSonarqubeUser({ login: 'patched-user' })
+      server.use(
+        http.patch(`${sonarUrl}/api/v2/users-management/users/${user.id}`, async ({ request }) => {
+          expect(request.headers.get('content-type')).toBe('application/json')
+          expect(await request.json()).toMatchObject({ email: `${user.login}@example.com`, password: 'new-password' })
+          return HttpResponse.json(user)
+        }),
+      )
+      await expect(service.updateUser(user.id, { email: `${user.login}@example.com`, password: 'new-password' })).resolves.not.toThrow()
     })
   })
 
   describe('usersDeactivate', () => {
-    it('should POST users/deactivate with anonymize param', async () => {
+    it('should POST api/v2/users-management/users/deactivate with a JSON body', async () => {
       const user = {
         login: faker.internet.username(),
-        anonymize: true,
       } satisfies DeactivateUserParams
       server.use(
-        http.post(`${sonarUrl}/api/users/deactivate`, ({ request }) => {
-          const params = new URL(request.url).searchParams
-          expect(params.get('login')).toBe(user.login)
-          expect(params.get('anonymize')).toBe(String(user.anonymize))
-          return HttpResponse.json({})
+        http.post(`${sonarUrl}/api/v2/users-management/users/deactivate`, async ({ request }) => {
+          expect(request.headers.get('content-type')).toBe('application/json')
+          expect(await request.json()).toMatchObject({ login: user.login })
+          return HttpResponse.json(null, { status: 204 })
         }),
       )
       await service.deactivateUser(user)
@@ -270,20 +285,20 @@ describe('sonarqubeClientService', () => {
   })
 
   describe('ensure collisions', () => {
-    it('should resolve ensureUserGroup on a create race when the group already exists', async () => {
+    it('should resolve ensureAuthorizationsGroups on a create race when the group already exists', async () => {
       const name = faker.internet.username()
       const existing = makeSonarqubeGroup({ name })
       let createCalls = 0
       server.use(
-        http.post(`${sonarUrl}/api/user_groups/create`, () => {
+        http.post(`${sonarUrl}/api/v2/authorizations/groups`, () => {
           createCalls += 1
-          return HttpResponse.json({ errors: [{ msg: `Group '${name}' already exists` }] }, { status: 400 })
+          return HttpResponse.json({ errors: [{ msg: `Group '${name}' already exists` }] }, { status: 409 })
         }),
-        http.get(`${sonarUrl}/api/user_groups/search`, () =>
+        http.get(`${sonarUrl}/api/v2/authorizations/groups`, () =>
           HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), groups: [existing] })),
       )
 
-      await service.ensureUserGroup({ name } satisfies CreateUserGroupParams)
+      await service.ensureAuthorizationsGroups({ name } satisfies CreateAuthorizationsGroupsParams)
       expect(createCalls).toBe(1)
     })
 

@@ -48,15 +48,12 @@ export function makeSonarqubeGroup(overrides: Partial<SonarqubeGroup> = {}): Son
 
 export function makeSonarqubeUser(overrides: Partial<SonarqubeUser> = {}): SonarqubeUser {
   return {
+    id: faker.string.uuid(),
     login: faker.internet.username(),
     name: faker.person.fullName(),
     active: true,
     email: faker.internet.email(),
-    groups: [],
-    tokensCount: 0,
     local: true,
-    externalIdentity: '',
-    externalProvider: '',
     managed: false,
     ...overrides,
   } satisfies SonarqubeUser
