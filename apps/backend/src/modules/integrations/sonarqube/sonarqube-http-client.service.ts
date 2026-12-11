@@ -88,6 +88,8 @@ export class SonarqubeHttpClientService {
       const result = await handleResponse(response, z.unknown(), { method, path })
       throw new SonarqubeError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
     }
+    // Consume the success body so Undici can reuse the underlying connection.
+    await response.arrayBuffer().catch(() => undefined)
   }
 
   private createRequest(path: string, method: string, options: SonarqubeFetchOptions): Request {
@@ -128,9 +130,6 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
     })
   }
   if (!contentTypeJson) return { status: response.status, data: null }
-  // Error bodies follow a different shape than the success schema: they are
-  // only formatted into the ClientError/ServerError message, never validated.
-  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
     throw new SonarqubeError('ParseError', 'SonarQube response failed schema validation', {

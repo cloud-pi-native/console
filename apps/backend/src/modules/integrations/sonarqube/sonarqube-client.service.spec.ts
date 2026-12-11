@@ -254,6 +254,27 @@ describe('sonarqubeClientService', () => {
       await expect(service.ensureProject(params)).resolves.not.toThrow()
     })
 
+    it('should consume a non-empty success body in send()', async () => {
+      const key = 'body-consumed-910b'
+      let seen: Response | undefined
+      const originalFetch = globalThis.fetch
+      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+        const response = await originalFetch(...args)
+        seen = response
+        return response
+      })
+      server.use(
+        http.post(`${sonarUrl}/api/projects/create`, () => HttpResponse.json({ project: makeSonarqubeProject({ key }) })),
+        http.get(`${sonarUrl}/api/projects/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), components: [makeSonarqubeProject({ key })] })),
+      )
+
+      await expect(service.ensureProject({ project: key, visibility: 'private', name: key, mainbranch: 'main' })).resolves.not.toThrow()
+      expect(seen).toBeDefined()
+      expect(seen?.bodyUsed).toBe(true)
+      vi.unstubAllGlobals()
+    })
+
     it('should resolve on a create race when the project already exists (400 similar key)', async () => {
       const key = 'persistence-toto-910b'
       let createCalls = 0
