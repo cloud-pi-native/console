@@ -46,7 +46,7 @@ L’état observé est confronté au [code de référence `2de2d8378`](https://g
 | Observability (hors périmètre des sept fiches) | Keycloak                                                                                 | Gérer groupes et membres RBAC Grafana.                                                         | fonctionnelle et technique | NestJS direct (`KeycloakClientService`)                                                                                          | [Keycloak](../../apps/backend/src/modules/integrations/keycloak/README.md)   |
 | ProjectMembers (module métier)                 | Keycloak                                                                                 | Résoudre une identité absente de Console par courriel exact lors d’un ajout de membre.         | fonctionnelle et technique | NestJS direct (`getUserByEmail`)                                                                                                 | [Keycloak](../../apps/backend/src/modules/integrations/keycloak/README.md)   |
 | Repository (module métier)                     | Vault                                                                                    | Persister ou retirer les credentials de miroir avant la réconciliation GitLab.                 | fonctionnelle et technique | Injection optionnelle `VaultClientService` ; `writeGitlabMirrorCreds` / `deleteGitlabMirrorCreds`.                               | [GitLab](../../apps/backend/src/modules/integrations/gitlab/README.md)       |
-| Keycloak / GitLab                              | AdminRole et User via `EventEmitter2`                                                    | Réconcilier les appartenances des rôles administrateurs et les flags admin/auditor GitLab.     | fonctionnelle et technique | `adminRole.upsert` / `adminRole.delete`, listeners capturés, hors `AppEventsService`.                                            | [Rôles administrateurs](#synchroniser-les-rôles-administrateurs)      |
+| Keycloak / GitLab                              | AdminRole et User via `EventEmitter2`                                                    | Réconcilier les appartenances des rôles administrateurs et les flags admin/auditor GitLab.     | fonctionnelle et technique | `adminRole.upsert` / `adminRole.delete` via `AppEventsService` : résultats capturés, agrégés, journalisés ; un KO répond 422.      | [Rôles administrateurs](#synchroniser-les-rôles-administrateurs)      |
 | ProjectMembers → Keycloak (legacy)             | Hooks membre                                                                             | Ajouter/retirer les appartenances de rôles et révoquer les groupes du projet à la suppression. | fonctionnelle et technique | Hooks `upsertProjectMember` / `deleteProjectMember` établis en legacy, aucun consommateur NestJS `projectMember.*`.              | [Keycloak](../../apps/backend/src/modules/integrations/keycloak/README.md)   |
 | Zone → GitLab (legacy)                         | Hooks zone                                                                               | Créer ou supprimer le dépôt d’infrastructure de zone.                                          | fonctionnelle et technique | `upsertZone` / `deleteZone` ; pont NestJS suivi dans #2864 et #2807, non livré dans l’instantané.                                | [GitLab](../../apps/backend/src/modules/integrations/gitlab/README.md)       |
 | Zone / Cluster → ArgoCD (legacy)               | GitLab et Vault                                                                          | Mettre à jour les valeurs ArgoCD de zone et les credentials de cluster.                        | fonctionnelle et technique | `updateZoneValues`, `upsertCluster` / `deleteCluster`, sans équivalent dans le module ArgoCD NestJS observé.                     | [ArgoCD](../../apps/backend/src/modules/integrations/argocd/README.md)       |
@@ -59,7 +59,7 @@ La présence d’une dépendance technique dans la matrice ne vaut pas preuve d�
 
 Pour la création/mise à jour et les mutations de ressources projet, `project.upsert` est émis après persistance. L’archivage émet au contraire `project.delete` avant la transaction finale de suppression des dépendances et de renommage, avec l’ancien snapshot. `AppEventsService` attend `EventEmitter2.emitAsync`, fusionne les résultats des écouteurs et écrit un journal. Les écouteurs s’exécutent en parallèle, sans ordre garanti entre plugins ; `capturePluginResult` transforme chaque succès/exception en résultat `OK` ou `KO`.
 
-Ce circuit couvre `project.*`, `repository.sync`, `zone.*` et les événements membres journalisés sans listener plugin. Les événements `adminRole.*` utilisent directement `EventEmitter2` : leur traitement distinct est décrit ci-dessous.
+Ce circuit couvre `project.*`, `repository.sync`, `zone.*`, `adminRole.*` et les événements membres journalisés sans listener plugin.
 
 ### Réconcilier un projet
 
@@ -149,27 +149,29 @@ La résolution d’identité peut justifier un port Keycloak ciblé, mais elle e
 
 ### Synchroniser les rôles administrateurs
 
-`AdminRoleService.create/patch` et `UserService.patchUsers` émettent directement `adminRole.upsert` après leur transaction. `AdminRoleService.delete` émet `adminRole.delete` dans sa transaction, avant de retirer les affectations et de supprimer le rôle. La charge `AdminRoleEventPayload` contient `id`, `oidcGroup` et les profils des `members` ; les émissions AdminRole peuvent aussi porter les champs du rôle.
+`AdminRoleService.create/patch` et `UserService.patchUsers` émettent `adminRole.upsert` après leur transaction via `AppEventsService.emitAdminRoleEvent`. `AdminRoleService.delete` émet `adminRole.delete` avant sa transaction, et un KO capturé interrompt la suppression (le rôle et ses affectations restent intacts). La charge `AdminRoleEventPayload` contient `id`, `oidcGroup` et les profils des `members` ; les émissions AdminRole peuvent aussi porter les champs du rôle.
 
-Keycloak recharge rôles/utilisateurs et aligne le groupe géré à l’upsert ; à la suppression, il retire les membres du groupe désigné par le snapshot sans supprimer ce groupe. GitLab configure les flags admin/auditor des membres fournis selon le groupe OIDC du rôle, ou les désactive sur delete. Les listeners renvoient chacun un résultat `capturePluginResult`, mais les émetteurs attendent `emitAsync` sans exploiter ces retours : résultats non agrégés, pas de journal AppEvents, pas de conversion automatique d’un KO capturé en erreur HTTP. Les listeners existent depuis [#2749](https://github.com/cloud-pi-native/console/pull/2749).
+Keycloak recharge rôles/utilisateurs et aligne le groupe géré à l’upsert ; à la suppression, il retire les membres du groupe désigné par le snapshot sans supprimer ce groupe. GitLab configure les flags admin/auditor des membres fournis selon le groupe OIDC du rôle, ou les désactive sur delete. Les listeners renvoient chacun un résultat `capturePluginResult` ; `AppEventsService` agrège ces retours et écrit le journal d’administration avec l’action et le demandeur. Un KO capturé se traduit en erreur HTTP 422 vers l’appelant, comme pour `zone.*` et `cluster.*`. Les listeners existent depuis [#2749](https://github.com/cloud-pi-native/console/pull/2749).
 
 ```mermaid
 sequenceDiagram
   participant M as AdminRoleService / UserService
+  participant E as AppEventsService
   participant B as EventEmitter2
   participant K as Keycloak
   participant G as GitLab
-  Note over M,B: Upsert après transaction<br/>Delete AdminRole dans la transaction
-  M->>B: emitAsync(adminRole.upsert ou adminRole.delete, rôle et membres)
+  Note over M,B: Upsert après transaction<br/>Delete AdminRole avant la transaction
+  M->>E: emitAdminRoleEvent(adminRole.upsert ou adminRole.delete, rôle et membres)
+  E->>B: emitAsync(adminRole.*, AdminRoleEventPayload)
   par Listener Keycloak
     B->>K: Réconcilier le groupe ou retirer les membres
-    K-->>B: PluginResult via capturePluginResult
+    K-->>E: PluginResult via capturePluginResult
   and Listener GitLab
     B->>G: Appliquer ou désactiver les flags admin/auditor
-    G-->>B: PluginResult via capturePluginResult
+    G-->>E: PluginResult via capturePluginResult
   end
-  B-->>M: Tableau de résultats non exploité par l’émetteur
-  Note over M,B: Hors AppEventsService<br/>Pas d’agrégation ni de journal AppEvents
+  E->>E: Fusionner, journaliser (action, demandeur)
+  E-->>M: Résultats agrégés ; KO → 422
 ```
 
 Preuves : `admin-role/admin-role.service.ts` (`create`, `patch`, `delete`), `user/user.service.ts` (`emitImpactedRoleEvents`), `keycloak/keycloak.service.ts` et `gitlab/gitlab.service.ts` (`handleAdminRoleUpsert`, `handleAdminRoleDelete`).

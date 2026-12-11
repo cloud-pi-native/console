@@ -1,6 +1,9 @@
 import type { AdminRole } from '@cpn-console/shared'
+import type { FastifyRequest } from 'fastify'
+import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { CreateAdminRoleBody, PatchAdminRolesBody } from './admin-role.utils'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common'
+import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
@@ -28,8 +31,10 @@ export class AdminRoleController {
   @RequireAdminPermission('ManageRoles')
   async createAdminRole(
     @Body(new ZodValidationPipe(CreateAdminRoleBodySchema)) body: CreateAdminRoleBody,
+    @AuthUser() user: UserContext,
+    @Req() request: FastifyRequest,
   ): Promise<AdminRole[]> {
-    return this.adminRoleService.create(body)
+    return this.adminRoleService.create(body, user.userId, request.id)
   }
 
   @Patch('')
@@ -38,8 +43,10 @@ export class AdminRoleController {
   @RequireAdminPermission('ManageRoles')
   async patchAdminRoles(
     @Body(new ZodValidationPipe(PatchAdminRolesBodySchema)) body: PatchAdminRolesBody,
+    @AuthUser() user: UserContext,
+    @Req() request: FastifyRequest,
   ): Promise<AdminRole[]> {
-    return this.adminRoleService.patch(body)
+    return this.adminRoleService.patch(body, user.userId, request.id)
   }
 
   @Get('member-counts')
@@ -55,7 +62,9 @@ export class AdminRoleController {
   @RequireAdminPermission('ManageRoles')
   async deleteAdminRole(
     @Param('roleId', ParseUUIDPipe) roleId: string,
+    @AuthUser() user: UserContext,
+    @Req() request: FastifyRequest,
   ): Promise<void> {
-    await this.adminRoleService.delete(roleId)
+    await this.adminRoleService.delete(roleId, user.userId, request.id)
   }
 }

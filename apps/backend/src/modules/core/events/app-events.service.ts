@@ -24,8 +24,15 @@ export interface ProjectEventPayload {
   projectId: string
 }
 export type ProjectMemberEventName = 'projectMember.upsert' | 'projectMember.delete'
+export type AdminRoleEventName = 'adminRole.upsert' | 'adminRole.delete'
 export type RepositoryEventName = 'repository.sync'
 export type ZoneEventName = 'zone.upsert' | 'zone.delete'
+
+export interface AdminRoleEventPayload {
+  id: string
+  oidcGroup?: string
+  members?: Array<{ id: string, email: string, firstName: string, lastName: string }>
+}
 
 export interface ZoneEventPayload {
   id: string
@@ -44,10 +51,6 @@ export type RepositorySyncEventPayload = {
   | { syncAllBranches: false, branchName: string }
 )
 
-export interface AdminRoleEventPayload {
-  id: string
-}
-
 export type ClusterEventName = 'cluster.upsert' | 'cluster.delete'
 
 /** `zoneId` is the zone the cluster belonged to BEFORE the change. */
@@ -65,6 +68,8 @@ export type EventLogAction
     | 'Create Environment' | 'Update Environment' | 'Delete Environment'
     | 'Create Repository' | 'Update Repository' | 'Delete Repository' | 'Sync Repository'
     | 'Add Project Member' | 'Update Project Member' | 'Remove Project Member'
+    | 'Create Admin Role' | 'Update Admin Role' | 'Delete Admin Role'
+    | 'Update Users'
     | 'Create zone' | 'Update zone' | 'Delete zone'
     | 'Create Cluster' | 'Update Cluster' | 'Delete Cluster'
 
@@ -150,6 +155,19 @@ export class AppEventsService {
   async emitClusterEvent(
     event: ClusterEventName,
     payload: ClusterEventPayload,
+    context: EventContext,
+  ): Promise<PluginResults> {
+    return this.emitAndLog(event, payload, null, context)
+  }
+
+  /**
+   * Emits an adminRole event. Like cluster and zone events, the caller awaits the
+   * merged results and answers 422 on failure; `adminRole.delete` is emitted before
+   * the caller's delete transaction (listeners refetch the intact role by id).
+   */
+  async emitAdminRoleEvent(
+    event: AdminRoleEventName,
+    payload: AdminRoleEventPayload,
     context: EventContext,
   ): Promise<PluginResults> {
     return this.emitAndLog(event, payload, null, context)

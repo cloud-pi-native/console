@@ -1,28 +1,30 @@
 import type { Prisma } from '@prisma/client'
 import type { DeepMockProxy } from 'vitest-mock-extended'
-import { BadRequestException } from '@nestjs/common'
-import { EventEmitter2 } from '@nestjs/event-emitter'
+import { faker } from '@faker-js/faker'
+import { BadRequestException, UnprocessableEntityException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { AppEventsService } from '../events/app-events.service'
 import { makeAdminRole, makeUser } from './user-testing.utils'
 import { UserService } from './user.service'
 
 describe('userService', () => {
   let service: UserService
   let prisma: DeepMockProxy<PrismaService>
-  let events: DeepMockProxy<EventEmitter2>
+  let events: DeepMockProxy<AppEventsService>
 
   beforeEach(async () => {
     prisma = mockDeep<PrismaService>()
-    events = mockDeep<EventEmitter2>()
+    events = mockDeep<AppEventsService>()
+    events.emitAdminRoleEvent.mockResolvedValue({})
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         UserService,
         { provide: PrismaService, useValue: prisma },
-        { provide: EventEmitter2, useValue: events },
+        { provide: AppEventsService, useValue: events },
       ],
     }).compile()
 
@@ -77,34 +79,69 @@ describe('userService', () => {
   })
 
   it('patches users and emits the union of before and after admin roles', async () => {
-    const user = makeUser({ adminRoleIds: ['role-0'] })
+    const roleBefore = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const roleAfter = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const user = makeUser({ adminRoleIds: [roleBefore.id] })
     prisma.user.findMany.mockImplementation(async (_args) => {
-      return [_args.select?.adminRoleIds ? { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, adminRoleIds: ['role-0', 'role-1'] } : user]
+      return [_args.select?.adminRoleIds ? { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, adminRoleIds: [roleBefore.id, roleAfter.id] } : user]
     })
-    prisma.adminRole.findMany.mockResolvedValue([
-      makeAdminRole({ id: 'role-0', oidcGroup: 'group-0' }),
-      makeAdminRole({ id: 'role-1', oidcGroup: 'group-1' }),
-    ])
+    prisma.adminRole.findMany.mockResolvedValue([roleBefore, roleAfter])
     const tx = mockDeep<Prisma.TransactionClient>()
     tx.user.update.mockResolvedValue(user)
     prisma.$transaction.mockImplementation(async cb => cb(tx))
 
-    const result = await service.patchUsers([{ id: user.id, adminRoleIds: ['role-1'] }])
+    const userId = faker.string.uuid()
+    const requestId = faker.string.uuid()
+    const result = await service.patchUsers([{ id: user.id, adminRoleIds: [roleAfter.id] }], userId, requestId)
 
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: user.id },
-      data: { adminRoleIds: ['role-1'] },
+      data: { adminRoleIds: [roleAfter.id] },
     })
-    expect(events.emitAsync).toHaveBeenCalledWith('adminRole.upsert', {
-      id: 'role-0',
-      oidcGroup: 'group-0',
+    expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
+      id: roleBefore.id,
+      oidcGroup: roleBefore.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    })
-    expect(events.emitAsync).toHaveBeenCalledWith('adminRole.upsert', {
-      id: 'role-1',
-      oidcGroup: 'group-1',
+    }, { action: 'Update Users', userId, requestId })
+    expect(events.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', {
+      id: roleAfter.id,
+      oidcGroup: roleAfter.oidcGroup,
       members: [{ id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName }],
-    })
+    }, { action: 'Update Users', userId, requestId })
     expect(result).toHaveLength(1)
+  })
+
+  it('surfaces a captured KO on adminRole.upsert as 422', async () => {
+    const role = makeAdminRole()
+    const user = makeUser({ adminRoleIds: [role.id] })
+    prisma.user.findMany.mockResolvedValue([user])
+    prisma.adminRole.findMany.mockResolvedValue([role])
+    prisma.$transaction.mockImplementation(async cb => cb(mockDeep<Prisma.TransactionClient>()))
+    events.emitAdminRoleEvent.mockResolvedValue({
+      gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') },
+    })
+
+    await expect(
+      service.patchUsers([{ id: user.id, adminRoleIds: [role.id] }], faker.string.uuid(), faker.string.uuid()),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+  })
+
+  it('emits every impacted role before surfacing a captured KO as 422', async () => {
+    const roleBefore = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const roleAfter = makeAdminRole({ oidcGroup: faker.string.uuid() })
+    const user = makeUser({ adminRoleIds: [roleBefore.id] })
+    prisma.user.findMany.mockImplementation(async (_args) => {
+      return [_args.select?.adminRoleIds ? { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, adminRoleIds: [roleBefore.id, roleAfter.id] } : user]
+    })
+    prisma.adminRole.findMany.mockResolvedValue([roleBefore, roleAfter])
+    prisma.$transaction.mockImplementation(async cb => cb(mockDeep<Prisma.TransactionClient>()))
+    events.emitAdminRoleEvent
+      .mockResolvedValueOnce({ gitlab: { status: 'KO', message: 'Flag update failed', executionTime: 20, error: new Error('boom') } })
+      .mockResolvedValueOnce({})
+
+    await expect(
+      service.patchUsers([{ id: user.id, adminRoleIds: [roleAfter.id] }], faker.string.uuid(), faker.string.uuid()),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(events.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
   })
 })

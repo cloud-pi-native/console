@@ -77,6 +77,7 @@ export const userContract = contractInstance.router({
       200: UserSchema.array(),
       400: ErrorSchema,
       403: ErrorSchema,
+      422: ErrorSchema,
       500: ErrorSchema,
     },
   },
