@@ -21,6 +21,8 @@ import {
   REGISTRY_CONFIG_KEY_PUBLISH_PROJECT_ROBOT,
   REGISTRY_CONFIG_KEY_QUOTA_HARD_LIMIT,
   ROBOT_NAME_PROJECT,
+  ROBOT_NAME_RO,
+  ROBOT_NAME_RW,
 } from './registry.constants'
 import { RegistryService } from './registry.service'
 import { generateRobotFullName } from './registry.utils'
@@ -157,6 +159,10 @@ describe('registryService', () => {
 
     it('returns a KO result when project admin membership creation fails', async () => {
       const project = makeProjectWithDetails()
+      client.getProjectRobots.mockImplementation(async function* () {
+        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 90 }
+        yield { id: 12, name: `robot$${project.slug}+${ROBOT_NAME_RW}`, duration: 90 }
+      })
       client.ensureGroupMember.mockImplementation(async (_projectName, body) => {
         if (body.member_group.group_name === `/${project.slug}/console/admin` && body.role_id === 2) {
           throw new Error('Harbor create member failed (400)')
@@ -197,6 +203,10 @@ describe('registryService', () => {
 
     it('reuses robot secret when vault secret host matches', async () => {
       const project = makeProjectWithDetails()
+      client.getProjectRobots.mockImplementation(async function* () {
+        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 90 }
+        yield { id: 12, name: `robot$${project.slug}+${ROBOT_NAME_RW}`, duration: 90 }
+      })
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
@@ -375,6 +385,62 @@ describe('registryService', () => {
       expect(vault.write).not.toHaveBeenCalled()
     })
 
+    it('preserves the disabled state when converging a drifted robot duration', async () => {
+      const project = makeProjectWithDetails()
+      client.getProjectRobots.mockImplementation(async function* () {
+        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 30, disable: true }
+      })
+      datastore.getProject.mockResolvedValue(project)
+
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(client.updateRobot).toHaveBeenCalledWith(11, expect.objectContaining({
+        name: generateRobotFullName(project, ROBOT_NAME_RO),
+        duration: 90,
+        disable: true,
+      }))
+      expect(vault.write).not.toHaveBeenCalled()
+    })
+
+    it('recreates a permanent robot missing from Harbor while its vault secret survives', async () => {
+      const project = makeProjectWithDetails()
+      registryPlugin.isProjectRobotEnabled.mockResolvedValue(true)
+      client.getProjectByName.mockResolvedValue(makeOkResponse({ project_id: 1, metadata: {} }))
+      client.ensureProject.mockResolvedValue({ project_id: 1, metadata: {} })
+      client.ensureRobot.mockResolvedValue({ id: 22, name: `robot$${project.slug}+${ROBOT_NAME_PROJECT}`, secret: 'newsecret' })
+      datastore.getProject.mockResolvedValue(project)
+
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(client.ensureRobot).toHaveBeenCalledWith(expect.objectContaining({
+        name: ROBOT_NAME_PROJECT,
+        duration: -1,
+      }))
+      expect(vault.write).toHaveBeenCalledWith(expect.objectContaining({
+        HOST: 'harbor.example',
+        USERNAME: `robot$${project.slug}+${ROBOT_NAME_PROJECT}`,
+        TOKEN: 'newsecret',
+      }), `forge/${project.slug}/REGISTRY/${ROBOT_NAME_PROJECT}`)
+    })
+
+    it('recreates a finite robot missing from Harbor while its vault secret is still recent', async () => {
+      const project = makeProjectWithDetails()
+      client.ensureRobot.mockResolvedValue({ id: 22, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, secret: 'newsecret' })
+      datastore.getProject.mockResolvedValue(project)
+
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(client.ensureRobot).toHaveBeenCalledWith(expect.objectContaining({
+        name: ROBOT_NAME_RO,
+        duration: 90,
+      }))
+      expect(vault.write).toHaveBeenCalledWith(expect.objectContaining({
+        HOST: 'harbor.example',
+        USERNAME: `robot$${project.slug}+${ROBOT_NAME_RO}`,
+        TOKEN: 'newsecret',
+      }), `forge/${project.slug}/REGISTRY/${ROBOT_NAME_RO}`)
+    })
+
     it('leaves a project robot already matching the configured duration untouched', async () => {
       const project = makeProjectWithDetails()
       registryPlugin.isProjectRobotEnabled.mockResolvedValue(true)
@@ -448,6 +514,10 @@ describe('registryService', () => {
 
     it('is idempotent when the project robot and its vault secret are already gone', async () => {
       const project = makeProjectWithDetails()
+      client.getProjectRobots.mockImplementation(async function* () {
+        yield { id: 11, name: `robot$${project.slug}+${ROBOT_NAME_RO}`, duration: 90 }
+        yield { id: 12, name: `robot$${project.slug}+${ROBOT_NAME_RW}`, duration: 90 }
+      })
       registryPlugin.isProjectRobotEnabled.mockResolvedValue(false)
       vault.delete.mockRejectedValue(new VaultError('NotFound', 'missing'))
 
@@ -500,6 +570,7 @@ describe('registryService', () => {
 
   describe('handleCron', () => {
     it('should reconcile all projects', async () => {
+      client.ensureRobot.mockResolvedValue({ id: 22, secret: 'newsecret' })
       datastore.getAllProjects.mockResolvedValue([
         makeProjectWithDetails({ slug: 'project-1' }),
         makeProjectWithDetails({ slug: 'project-2' }),
