@@ -97,6 +97,19 @@ describe('sonarqubeClientService', () => {
       expect(result).toHaveLength(1)
       expect(result[0]).toEqual(user)
     })
+
+    it('should accept a page where a user omits groups and external identity fields', async () => {
+      // SonarQube 24.12 omits `groups` when the user has none and fills the
+      // external identity fields only for externally managed accounts.
+      const user = { login: 'my-slim-user', name: 'Slim User', active: true, tokensCount: 0, local: true, managed: false }
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: 'my-slim-user' }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
   })
 
   describe('usersCreate', () => {
