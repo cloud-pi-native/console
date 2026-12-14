@@ -4,7 +4,7 @@ import { HttpStatus } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
@@ -567,6 +567,25 @@ describe('vault', () => {
       await service.createIdentityGroupAlias({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })
 
       expect(body).toEqual({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })
+    })
+
+    it('consumes a non-empty success body in send()', async () => {
+      const aliasName = faker.string.alphanumeric(8).toLowerCase()
+      let seen: Response | undefined
+      const originalFetch = globalThis.fetch
+      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+        const response = await originalFetch(...args)
+        seen = response
+        return response
+      })
+      server.use(
+        http.post(`${vaultUrl}/v1/identity/group-alias`, () => HttpResponse.json({ data: { id: 'alias-id' } })),
+      )
+
+      await expect(service.createIdentityGroupAlias({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })).resolves.not.toThrow()
+      expect(seen).toBeDefined()
+      expect(seen?.bodyUsed).toBe(true)
+      vi.unstubAllGlobals()
     })
   })
 })
