@@ -9,18 +9,11 @@ Ce document décrit comment est géré le versionnement de `console`, c'est-à-d
 
 ## Incrémentation des versions
 
-Afin d'éviter une confusion entre les correctifs d'urgence ("hotfixes") — historiquement des versions `PATCH` rétroportées sur `main` — et les versions régulières produites par des commits `fix:`, les versions stables adoptent le protocole suivant :
+L'équipe choisit la version cible avant d'ouvrir un cycle sur `releases`. Release Please propose une version à partir des commits conventionnels, sans imposer un incrément mineur : une rupture de compatibilité fait avancer le majeur, une fonctionnalité le mineur, et un correctif le patch. La configuration RC conserve la gestion du suffixe `-rc` et des candidates suivantes `-rc.N`.
 
-- Les versions régulières sur `releases` sont par défaut des `MINOR` (et très rarement des `MAJOR`).
-- Une préversion utilise la **prochaine** version stable visée, suffixée par `-rc`, puis `-rc.N` pour les candidates suivantes. Par exemple:
-  - Si la dernière version publiée est la `9.24.5`, la préversion (RC) suivante sera la `9.25.0-rc`
-  - Si la dernière version publiée est la `9.32.0-rc2`, la préversion suivante sera la `9.32.0-rc3`
-- Les correctifs d'urgence sont forcément des versions `PATCH`, créées depuis une branche `hotfix/<slug>` issue du tag stable à corriger ; voir la section [Correctifs d'urgence](#correctifs_durgence).
+Avant de fusionner une MR de version, vérifiez que le numéro proposé correspond à la cible choisie dans le titre, les manifestes modifiés et les versions des paquets. En particulier, une RC `X.Y.Z-rc` ou `X.Y.Z-rc.N` doit donner une stable `X.Y.Z`. Si la proposition diverge, **ne fusionnez pas la MR**. Pour imposer une cible, utilisez temporairement l'option `release-as` du composant `.` dans la configuration Release Please de la phase concernée sur `releases` : le numéro complet avec suffixe pour la RC, le numéro sans suffixe pour la stable. Contrôlez la MR régénérée et retirez cette surcharge avant le cycle suivant ; ne la reportez pas sur `main`.
 
-La structure de versionnement stable de `console` est donc :
-- Versions "stables" : **`MAJOR`.`MINOR`.`0`**
-- Préversions (ou "release candidates") : **`MAJOR`.`MINOR`.`0`-rc** ou **`MAJOR`.`MINOR`.`0`-rc.`INCREMENT`**
-- Correctifs d'urgenc (ou "hotfixes") : **`MAJOR`.`MINOR`.`HOTFIX`, où `HOTFIX` est un nombre strictement supérieur à `1`
+Les correctifs d'urgence gardent leur flux distinct : ils imposent un incrément `PATCH` depuis une branche `hotfix/<slug>` issue du tag stable à corriger. Voir [Correctifs d’urgence](#correctifs-durgence).
 
 ## Schéma récapitulatif
 
