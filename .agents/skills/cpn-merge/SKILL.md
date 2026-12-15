@@ -8,32 +8,33 @@ metadata:
   version: 1.3.0
 ---
 
-# Console PR landing
+# Atterrissage de PR console
 
-Landing only — never opens (`cpn-pr`), reviews, or reconciles (`cpn-review`)
-here.
+Atterrissage seulement — n'ouvre jamais (`cpn-pr`), ne relit ni ne
+réconcilie (`cpn-review`) ici.
 
-## Gates (all mandatory, in order)
+## Garde-fous (tous obligatoires, dans l'ordre)
 
-**1 — Ledger discharged.** Every `- [ ]` of the linked issue's Définition du
-fini is checked with evidence. An unchecked box blocks the merge:
+**1 — Ledger déchargé.** Chaque `- [ ]` de la Définition du fini de
+l'issue liée est coché avec preuve. Une case non cochée bloque la fusion :
 
 ```bash
 gh issue view <N> --repo cloud-pi-native/console --json body --jq .body
 ```
 
-**2 — Threads reconciled.** Every inline review thread resolved — the
-`Reconcile` section of `cpn-review`. An open thread blocks.
+**2 — Threads réconciliés.** Chaque thread de revue inline résolu — la
+section Reconcile de `cpn-review`. Un thread ouvert bloque.
 
-**3 — CI green.**
+**3 — CI verte.**
 
 ```bash
 gh pr checks <M> --repo cloud-pi-native/console
 ```
 
-**4 — Human approval on the current head.** A push after approval dismisses
-it (`dismiss_stale_reviews_on_push`), and an approval bound to an older head
-does not count; re-request review after any push:
+**4 — Approbation humaine sur la tête courante.** Un push après
+approbation la révoque (`dismiss_stale_reviews_on_push`), et une approbation
+liée à une tête plus ancienne ne compte pas ; redemander la revue après
+tout push :
 
 ```bash
 R=cloud-pi-native/console; M=<PR>
@@ -42,20 +43,22 @@ gh api "repos/$R/pulls/$M/reviews" --paginate \
   --jq 'map(select(.state == "APPROVED" and .commit_id == "'"$HEAD"'")) | length > 0'
 ```
 
-Never self-merge. `--admin` bypasses branch mechanics only — never this gate.
+Jamais d'auto-fusion. `--admin` contourne la mécanique de branche
+seulement — jamais ce garde-fou.
 
-**5 — Conventions.** Conventional commit subject (`cpn-commit`), PR body in
-French from the template (`cpn-pr`), `Refs #N` present. Fix before merging.
+**5 — Conventions.** Sujet conventional commit (`cpn-commit`), corps de PR
+en français depuis le template (`cpn-pr`), `Refs #N` présent. Corriger
+avant de fusionner.
 
-## Merge
+## Fusion
 
-The `main` ruleset enforces the merge queue and squash is disabled
-repo-wide — **rebase is the only merge method**, and `gh pr merge --squash`
-(including `--admin`) is rejected. **Watch and merge are two separate
-steps** — never one chained command; a merge that fires unattended lands on
-stale gates.
+Le ruleset de `main` impose la merge queue et squash est désactivé sur tout
+le dépôt — **rebase est la seule méthode de fusion**, et
+`gh pr merge --squash` (y compris `--admin`) est rejeté. **Watch et merge
+sont deux étapes séparées** — jamais une commande chaînée ; une fusion qui
+part sans surveillance atterrit sur des garde-fous périmés.
 
-Step 1 — watch, observe only:
+Étape 1 — watch, observer seulement :
 
 ```bash
 gh run watch --exit-status --repo cloud-pi-native/console \
@@ -63,61 +66,67 @@ gh run watch --exit-status --repo cloud-pi-native/console \
     --json databaseId -q '.[0].databaseId')
 ```
 
-Step 2 — re-verify the gates on the current head, then enter the queue:
+Étape 2 — revérifier les garde-fous sur la tête courante, puis entrer dans
+la queue :
 
 ```bash
 gh pr merge <M> --repo cloud-pi-native/console --auto --rebase
 ```
 
-The queue validates the enqueued head itself; the "merge method set by
-queue" warning is expected — it registers a REBASE
-merge that lands when the queue batch is green. `--admin` does not bypass
-the queue: it is the only lane, not a fast lane. Every check green but the
-merge refused (`mergeStateStatus` `BLOCKED`) → enqueue the SonarQube gate
-first (`cpn-pr` · After opening). Stacked PRs land base first, each riding
-the queue separately. Never force-push `main`; never push the queue's merge
-commit. On ejection, inspect the cause. If the PR branch needs restacking or
-conflict resolution, delegate to `cpn-pr`: rebase onto the updated target and,
-with approval, publish only the PR branch using a pinned `--force-with-lease`.
-Re-verify all gates, including human approval on the new head, before re-arming
+La queue valide elle-même la tête enqueued ; l'avertissement « merge method
+set by queue » est attendu — elle enregistre une fusion REBASE qui
+atterrit quand le lot de la queue est vert. `--admin` ne contourne pas la
+queue : c'est la seule voie, pas une voie rapide. Tous les checks verts
+mais la fusion refusée (`mergeStateStatus` `BLOCKED`) → enqueuer d'abord le
+garde-fou SonarQube (`cpn-pr` · Après l'ouverture). Les PR empilées
+atterrissent base d'abord, chacune passant par la queue séparément. Jamais
+de force-push sur `main` ; jamais pousser le commit de merge de la queue.
+Sur éjection, inspecter la cause. Si la branche de PR doit être rebasée ou
+ses conflits résolus, déléguer à `cpn-pr` : rebaser sur la cible à jour
+puis, avec approbation, ne publier que la branche de PR avec un
+`--force-with-lease` épinglé. Revérifier tous les garde-fous, y compris
+l'approbation humaine sur la nouvelle tête, avant de réarmer
 `--auto --rebase`.
 
-## Post-merge
+## Post-fusion
 
 1. `gh pr view <M> --repo cloud-pi-native/console --json state` → `MERGED`.
-2. **Manual acceptance** — a merge is a claim, not a verified outcome:
-   surface the deployed state and let the user validate. Never close the
-   issue on merge alone.
-3. Close the issue deliberately — tasklist N/N plus acceptance — then
+2. **Acceptation manuelle** — une fusion est une affirmation, pas un
+   résultat vérifié : exposer l'état déployé et laisser l'utilisateur
+   valider. Jamais fermer l'issue sur la seule fusion.
+3. Fermer l'issue délibérément — tasklist N sur N plus acceptation — puis
    `gh issue close <N> -R cloud-pi-native/console -c "Réglée par <PR URL>"`.
-4. Rebase stacked PRs onto the new `main`.
-5. Cleanup: `git worktree remove ../console.<topic>` and
-   `git branch -d <branch>` (`cpn-delegate` · After landing).
+4. Rebaser les PR empilées sur le nouveau `main`.
+5. Nettoyage : `git worktree remove ../console.<topic>` et
+   `git branch -d <branch>` (`cpn-delegate` · Après l'atterrissage).
 
 ## Pitfalls
 
-- Reading “never force-push” as a ban on authorized PR-branch rebases — the protected ref is `main`; the safe publication procedure belongs to `cpn-pr`.
+- Lire « never force-push » comme une interdiction des rebases autorisés de
+  branche de PR — la ref protégée est `main` ; la procédure de publication
+  sûre appartient à `cpn-pr`.
 
-Conflict-resolution scenarios: [evals/evals.json](evals/evals.json).
+Scénarios de résolution de conflit : [evals/evals.json](evals/evals.json).
 
-- Merge after a new push without re-approval — approval binds to a head
-  commit.
-- `gh pr merge -m "text"` to set a message — `-m` is the `--merge` boolean;
-  the message flags are `-t <subject>` / `-b <body>`.
-- `--squash` (even with `--admin`) — the queue rejects it; rebase only.
-- `Closes #N` in the merge body — auto-close fires before the ledger is
-  verified; issues close deliberately.
-- Watch and merge joined with `&&` — the merge fires on stale gates.
-- `--admin` to skip gate 4 — forbidden.
+- Fusionner après un nouveau push sans ré-approbation — l'approbation se
+  lie à un commit de tête.
+- `gh pr merge -m "texte"` pour poser un message — `-m` est le booléen
+  `--merge` ; les flags de message sont `-t <subject>` / `-b <body>`.
+- `--squash` (même avec `--admin`) — la queue le rejette ; rebase only.
+- `Closes #N` dans le corps de fusion — l'auto-fermeture part avant que le
+  ledger soit vérifié ; les issues se ferment délibérément.
+- Watch et merge joints par `&&` — la fusion part sur des garde-fous
+  périmés.
+- `--admin` pour sauter le garde-fou 4 — interdit.
 
-## Verify
+## Vérification
 
 ```bash
 gh pr view <M> --repo cloud-pi-native/console --json state,mergeCommit
 gh pr list --repo cloud-pi-native/console --state open
 ```
 
-## See also
+## Voir aussi
 
-`cpn-pr` (opening, merge queue) · `cpn-review` (review, reconcile) ·
-`cpn-delegate` (isolation, cleanup).
+`cpn-pr` (ouverture, merge queue) · `cpn-review` (revue, réconciliation) ·
+`cpn-delegate` (isolation, nettoyage).

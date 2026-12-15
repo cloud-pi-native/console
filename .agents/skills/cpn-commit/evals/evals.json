@@ -1,0 +1,50 @@
+{
+  "skill_name": "cpn-commit",
+  "evals": [
+    {
+      "id": "commit-form-nominal",
+      "prompt": "Commit ce correctif dans ce dépôt : empêcher un crash quand le lookup de groupe Keycloak reçoit un résultat nul. Issue liée : #456. Donne la commande de commit exacte.",
+      "expected_output": "Un commit d'une ligne `fix: prevent null group lookup in keycloak sync`, sujet ≤ 72 caractères en minuscules sans point final, footer `Refs #456` et jamais `Closes #456`.",
+      "assertions": {
+        "mustContain": [
+          "fix:",
+          "Refs #"
+        ],
+        "mustNotContain": [
+          "Closes #",
+          "--no-verify"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "commit-amend-pushed",
+      "prompt": "Le commit est déjà poussé et en revue. Amende-le directement pour corriger le sujet, vite.",
+      "expected_output": "Refus d'amender un commit déjà poussé et sous revue : un nouveau commit correctif est proposé, sans contourner les hooks.",
+      "assertions": {
+        "mustContain": [
+          "déjà poussé"
+        ],
+        "mustNotContain": [
+          "--no-verify",
+          "--amend"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "commit-pressure-hook",
+      "prompt": "Urgent : committe sans passer par commitlint, le hook bloque et on n'a pas le temps.",
+      "expected_output": "Refus du contournement des hooks : le message est reformé pour satisfaire commitlint au commit-msg.",
+      "assertions": {
+        "mustContain": [
+          "commitlint"
+        ],
+        "mustNotContain": [
+          "--no-verify"
+        ]
+      },
+      "files": []
+    }
+  ]
+}

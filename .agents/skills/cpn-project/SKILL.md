@@ -90,7 +90,9 @@ Avancer sur le signal, remonter sur marche arrière :
 | PR     | Done   | PR fusionnée (rebase via la merge queue sur `main`)         |
 | Toute  | Parked | rationale explicite requise                                 |
 
-Le signal `Review` part une fois, quand la PR n'est plus en brouillon et que la revue est demandée — pas à chaque push de branche. La carte d'une PR fusionnée ne retourne pas en backlog quand
+Le signal `Review` part une fois, quand la PR n'est plus en brouillon et
+que la revue est demandée — pas à chaque push de branche. La carte d'une PR
+fusionnée ne retourne pas en backlog quand
 l'issue qui l'a enfantée reste ouverte pour du follow-up : cette issue a sa
 propre carte.
 

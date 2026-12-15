@@ -68,9 +68,10 @@ d'ouvrir un passage parallèle.
  réelle.
 
 Si les unités concourent à un résultat commun qui mérite son propre
-suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).
-Un milestone n’en exige pas. Distinguer le cadrage encore nécessaire des
-unités d’exécution dont la direction est validée.
+suivi, proposer une [Épic / issue
+parente](../cpn-issue/SKILL.md#épic--issue-parente). Un milestone n’en exige
+pas. Distinguer le cadrage encore nécessaire des unités d’exécution dont la
+direction est validée.
 
 ### 3. Présenter la table et attendre
 

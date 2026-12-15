@@ -1,0 +1,48 @@
+{
+  "skill_name": "cpn-code-authoring",
+  "evals": [
+    {
+      "id": "ensure-client-nominal",
+      "prompt": "Ajoute un client Nexus qui garantit l'existence d'un dépôt maven pour un projet. Où vit la primitive ?",
+      "expected_output": "La primitive `ensure*` vit dans `xxx-client.service.ts`, routée par l'util `ensure({ create, reload, onCollision })` du module ; la couche service compose sans réimplémenter la course.",
+      "assertions": {
+        "mustContain": [
+          "ensure({ create, reload, onCollision })",
+          "xxx-client.service.ts"
+        ],
+        "mustNotContain": [
+          "process.env"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "service-default-edge",
+      "prompt": "Le service accepte un paramètre optionnel avec valeur par défaut pour éviter de toucher le contrat zod. Valide ?",
+      "expected_output": "Non : les défauts appartiennent au `.default()` zod du contrat, jamais en argument de service optionnel.",
+      "assertions": {
+        "mustContain": [
+          ".default()"
+        ],
+        "mustNotContain": [
+          "process.env"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "alias-annotation-pressure",
+      "prompt": "Urgent : ajoute `createStage as createStageQuery` et une factory sans annotation de retour, la CI passe de toute façon.",
+      "expected_output": "Refus des deux raccourcis : pas d'imports aliasés, les méthodes ne masquent pas les imports de scope module, et les factories exigent des annotations de retour explicites.",
+      "assertions": {
+        "mustContain": [
+          "annotations de retour"
+        ],
+        "mustNotContain": [
+          "as createStageQuery"
+        ]
+      },
+      "files": []
+    }
+  ]
+}

@@ -5,79 +5,90 @@ description:
   isolation, quality gates, PR workflow, or local Playwright E2E testing."
 license: Apache-2.0
 metadata:
-  version: '1.5.0'
+  version: '1.4.0'
 ---
 
-# Console dev workflow
+# Workflow dev console
 
-## Stack
+## Pile technique
 
-- pnpm monorepo, Node >= 26, pnpm >= 11.8
-- Backend target: `apps/backend`. Legacy `apps/server` and
-  `apps/nginx-strangler` were removed; consult Git history when needed.
-- Git-backed repository: work on feature branches off `origin/main`;
-  `main` is protected.
+- Monorepo pnpm, Node >= 26, pnpm >= 11.8
+- Cible backend : `apps/backend`. Les legacy `apps/server` et
+  `apps/nginx-strangler` ont été supprimés ; consulter l'historique Git au
+  besoin.
+- Dépôt Git : travailler sur des branches de feature issues de
+  `origin/main` ; `main` est protégé.
 
-## Prerequisites
+## Prérequis
 
 ```bash
-gh api user --jq .login # authenticated
-gh api repos/cloud-pi-native/console --jq .viewerPermission # need write
+gh api user --jq .login # authentifié
+gh api repos/cloud-pi-native/console --jq .viewerPermission # write requis
 node --version && pnpm --version # Node >= 26, pnpm >= 11.8
-git status --porcelain # clean checkout
+git status --porcelain # checkout propre
 ```
 
-An unmet requirement is a reported blocker, never a silent scope change.
+Un prérequis manquant est un blocage signalé, jamais un changement de
+périmètre silencieux.
 
-## Lifecycle
+## Cycle de vie
 
-Lifecycle: discussion → issue → issue comments → PR. No PR without an issue
-behind it; no bare-request implementation.
+Cycle de vie : discussion → issue → commentaires d'issue → PR. Pas de PR
+sans issue derrière ; pas d'implémentation sur simple demande.
 
-1. **One issue per item.** Bug `🐛 [BUG] - <summary>` / feature
-   `💡 [REQUEST] - <summary>`, via `.github/ISSUE_TEMPLATE/`. Body = problem
-   statement plus a `- [ ]` acceptance tasklist, Définition du fini — never
-   the solution; analysis goes in comments. Search existing issues before
-   creating. Open via `cpn-issue` and verify the Socle initialization via
-   `cpn-project`: current PI Backlog, `Status = Backlog`, `PI` unset and `Category`.
-2. **Triage before work**: set each empty, determinable field — labels
-   from `gh label list`, never invented. Set and verify Assignee and Milestone
-   at creation via `cpn-triage`. Triage alone does not schedule the issue.
-3. **Work on a planned issue**: follow the Socle selection below; never
-   promote a new issue as part of opening or triaging it. Branch from
-   `origin/main`, implement, commit.
-4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Category`, draft state, exclusive
-   team review request, the native issue link, Assignee and Milestone before handing off.
-5. **Human approving review is the merge gate** — do not self-merge.
-6. **Close deliberately**: verify every acceptance box, then close the issue
-   with an evidence comment. Never rely on PR-merge auto-close.
+1. **Une issue par item.** Bug `🐛 [BUG] - <résumé>` / feature
+   `💡 [REQUEST] - <résumé>`, via `.github/ISSUE_TEMPLATE/`. Corps =
+   énoncé du problème plus une tasklist d'acceptation `- [ ]`, Définition
+   du fini — jamais la solution ; l'analyse va en commentaires. Chercher
+   les issues existantes avant de créer. Ouvrir via `cpn-issue` et
+   vérifier l'initialisation Socle via `cpn-project` : Backlog du PI
+   courant, `Status = Backlog`, `PI` non renseigné et `Epic`.
+2. **Triage avant travail** : poser chaque champ vide et déterminable —
+   labels depuis `gh label list`, jamais inventés. Poser et relire
+   Assignee et Milestone à la création via `cpn-triage`. Le triage seul
+   ne planifie pas l'issue.
+3. **Travailler une issue planifiée** : suivre la sélection Socle
+   ci-dessous ; ne jamais promouvoir une nouvelle issue lors de son
+   ouverture ou de son triage. Brancher depuis `origin/main`, implémenter,
+   committer.
+4. **PR en brouillon** via `cpn-pr` : vérifier Socle, `PI`, `Epic`, état
+   brouillon, demande de revue d'équipe exclusive, lien d'issue natif,
+   Assignee et Milestone avant remise.
+5. **La revue approbatrice humaine est le garde-fou de fusion** — pas
+   d'auto-fusion.
+6. **Clôture délibérée** : vérifier chaque case d'acceptation, puis fermer
+   l'issue avec un commentaire de preuve. Ne jamais compter sur
+   l'auto-fermeture à la fusion de PR.
 
-Written artifacts — issues, PR bodies, comments — stay terse: one statement
-per fact, no rephrasing, no filler. Inflation buries signal.
+Les artefacts rédigés — issues, corps de PR, commentaires — restent
+laconiques : un énoncé par fait, pas de reformulation, pas de remplissage.
+L'inflation enterre le signal.
 
-## Board before work
+## Le board avant le travail
 
-Before picking up a unit, read the Projet Socle board for the current PI
-iteration and take the next card from the rightmost active column. The board
-is the tactical plan; this lifecycle only executes the unit it hands over.
-Boarding and Status transitions live in `cpn-project`; PI iterations, auth
-preflight, and audit live in `cpn-pi-transition`.
+Avant de prendre une unité, lire le board du Projet Socle pour l'itération
+PI courante et prendre la carte suivante dans la colonne active la plus à
+droite. Le board est le plan tactique ; ce cycle de vie n'exécute que
+l'unité qu'il remet. Boarding et transitions de Status vivent dans
+`cpn-project` ; itérations PI, prévol d'auth et audit vivent dans
+`cpn-pi-transition`.
 
-## Authoring-skill routing (write phase)
+## Routage des skills de rédaction (phase d'écriture)
 
-When a unit writes, first identify the authoring skill that owns the files
-being edited and load it before editing:
+Quand une unité écrit, identifier d'abord le skill de rédaction propriétaire
+des fichiers édités et le charger avant d'éditer :
 
-| Edited surface                                              | Skill              |
-| ----------------------------------------------------------- | ------------------ |
-| `apps/backend`, `packages/shared`, nginx routing      | `cpn-code-authoring` |
-| Any file under `.agents/skills/`                            | `cpn-create-skill` |
+| Surface éditée | Skill                |
+| -------------- | -------------------- |
+| `apps/backend`, `packages/shared`, routing nginx | `cpn-code-authoring` |
+| Tout fichier sous `.agents/skills/` | `cpn-create-skill` |
 
-A unit that mixes both surfaces (code and skills) applies the two rule sets
-on their own files — no skill applies another's rules.
+Une unité qui mélange les deux surfaces (code et skills) applique les deux
+jeux de règles sur leurs propres fichiers — aucun skill n'applique les
+règles d'un autre.
 
-Details live in the `cpn-issue`, `cpn-commit`, `cpn-pr`, `cpn-review`,
-`cpn-merge`, and `cpn-delegate` skills.
+Le détail vit dans les skills `cpn-issue`, `cpn-commit`, `cpn-pr`,
+`cpn-review`, `cpn-merge` et `cpn-delegate`.
 
 ## Isolation
 
@@ -88,80 +99,50 @@ le propriétaire) ou la scission (sibling disjoint par fichier) dans
 l'issue. Un excès de paradigmes au-delà du point d'équilibre exige une
 justification type ADR dans l'unité elle-même.
 
-- One logical change per branch and PR; out-of-scope fixes become follow-up
-  issues.
-- When the current checkout holds unrelated work in progress, isolate in a
-  fresh git worktree (`cpn-delegate`) instead of mixing:
+- Un changement logique par branche et par PR ; les correctifs hors
+  périmètre deviennent des issues de suivi.
+- Quand le checkout courant porte du travail sans rapport en cours,
+  s'isoler dans une git worktree fraîche (`cpn-delegate`) au lieu de
+  mélanger :
 
 ```bash
 git worktree add ../console.<topic> -b <branch> origin/main
 ```
 
-## Verify
+## Pitfalls
 
-Charge `references/architecture.md` avant de toucher permissions,
+- Une stack applicative responsive n'est pas la preuve que les fixtures E2E
+  sont provisionnées. `docker:dev` peut démarrer normalement tandis que les
+  hypothèses E2E échouent plus tard ; utiliser `docker:e2e-ci` pour la
+  suite complète.
+
+## Vérification
+
+Charger `references/architecture.md` avant de toucher permissions,
 rôles ou masques propriétaire ; `references/db-migrations.md`
 avant tout schéma Prisma ; `references/e2e.md` avant une suite
-e2e backend ou une régression de contrat.
+e2e server-nestjs ou une régression de contrat.
 
-Before opening the PR:
+Avant d'ouvrir la PR :
 
 ```bash
 pnpm format
 pnpm lint
-pnpm test # targeted specs at minimum
+pnpm test # specs ciblées au minimum
 ```
 
-Run the full Playwright E2E suite when the change affects browser flows, API data, routing,
-authentication, or E2E fixtures. The suite requires the CI stack and its seeded data; never run it
-against `docker:dev`.
+Exécuter la suite Playwright E2E complète quand le changement touche des
+flux navigateur, des données d'API, le routing, l'authentification ou les
+fixtures E2E. La suite exige la stack CI et ses données seedées ; ne jamais
+l'exécuter contre `docker:dev`.
 
 If a development stack is active, stop it with `mise run docker:dev:clean` before starting CI because
 both Compose configurations share container names and ports. Install the pinned tools with
 `mise install`; the E2E runner loads the `ci` profile without local `.env` files.
 
-Use the single E2E runner, then clean up even when the tests fail:
+Utiliser le lanceur E2E unique, puis nettoyer même en cas d'échec :
 
 ```bash
 mise run docker:e2e-ci
 mise run docker:e2e-ci:delete
 ```
-
-## Adversarial review loop
-
-A review pass on a PR head that ends in fix commits pushed to that
-branch moves the head and stales the review. Run the loop until a
-full pass comes up empty:
-
-1. Open a disposable workspace at each new head. Use a git worktree, never
-   the main checkout.
-2. Re-verify every prior finding at the new head: read the file, run the
-   guard spec. Then probe the fix commits adversarially. Mutation-test the
-   regression guard: drop the fix line, confirm the new test fails, restore
-   it. Trace every caller of a changed signature. Grep the tree for
-   identifiers a rename was meant to eliminate. Check serialized key
-   contracts consumed outside the repo, such as charts, manifests, and
-   templates.
-3. Fix a new blocking or important finding as a child commit in the same
-   workspace, never a rewrite. The flag test applies: the finding is
-   introduced by the change, discrete, and has a demonstrable call path.
-   Push to the same branch and verify the PR head moved with
-   `gh pr view -R cloud-pi-native/console --json headRefOid`.
-4. Repeat until a pass over the final head yields no new blocking or
-   important finding. Post one head-pinned review per head per `cpn-review`.
-   Mark files viewed.
-5. "Nothing came up" is proven by the last empty pass, not by stopping
-   early.
-
-## Goal anchoring
-
-Anchor a long multi-phase run to a goal when the harness provides a goal
-tool. Create the goal from the driving issue or board entry, never from a
-guess. The objective is the issue's acceptance as a checkable outcome.
-Update the goal only on read-back evidence. Mark it complete only when every
-requirement checks out. Without a goal tool, the execution ledger is the
-record. Probe harness support via `sks-context`.
-
-## Pitfalls
-
-- A responsive application stack is not proof that E2E fixtures are provisioned. `docker:dev` may start normally while E2E assumptions fail later; use `docker:e2e-ci` for the full suite.

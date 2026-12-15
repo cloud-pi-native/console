@@ -13,7 +13,7 @@ metadata:
 
 ## Write for everyone interested in the project
 
-Apply these rules when drafting or revising a **title and description**, not only when opening a PR. A drafting request does not authorize publication or metadata changes.
+Appliquer ces règles lors de la rédaction ou de la révision d'un **titre et d'une description**, pas seulement à l'ouverture d'une PR. Une demande de rédaction n'autorise ni publication ni modification de métadonnées.
 
 - Write in French for anyone connected to or interested in the project, including non-developers. Explain why the change matters, what it concretely changes and its important limits. A PR description is a step back from the code, not a technical report.
 - **Before writing, systematically consult the relevant pages of https://cloud-pi-native.fr/** to choose the project's precise terms. Use the available browsing tools or identifiable official excerpts supplied for the task. Record the pages consulted separately from the copy-ready text; include them in Références only when they help understand the change, not just to prove a vocabulary lookup.
@@ -35,7 +35,7 @@ git fetch origin && git rebase origin/main # current, no conflicts
 - Quality gates green — see the `cpn-dev` skill; the `pre-push`
   Husky hook already runs unit tests.
 
-An unmet requirement is a reported blocker, never a silent scope change.
+Une exigence non satisfaite est un blocage remonté, jamais un changement de périmètre silencieux.
 
 ## Before opening
 
@@ -72,7 +72,7 @@ gh pr list --state closed --limit 100 --search "updated:>=$(date -d '30 days ago
 ## Resolve conflicts on an existing PR
 
 Follow the [shared Git policy](../../../docs/agents/git-and-release.md#resolving-pull-request-conflicts).
-Keep this operation separate from landing (`cpn-merge`).
+Garder cette opération séparée de l'atterrissage (`cpn-merge`).
 
 1. Inspect the PR target, remote head, requested reviewers and worktree status.
    Use the existing isolated worktree when clean; do not absorb unrelated work.
@@ -123,7 +123,7 @@ gh pr create --repo cloud-pi-native/console --draft --base main \
   --body-file <body> --reviewer cloud-pi-native/socle
 ```
 
-Before reporting the creation as complete:
+Avant de rapporter la création comme terminée :
 
 1. Reread `body`, `isDraft`, `reviewRequests` and the PR URL with `gh pr view`.
    Require the expected non-empty description; use a real file with `--body-file`.
@@ -185,7 +185,7 @@ Set each empty, determinable field, additively (`--add-label` /
 gh workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER=<N>
 ```
 
-Landing once gates pass (ledger, threads, CI, human approval): `cpn-merge`.
+Atterrissage une fois les garde-fous passés (ledger, fils, CI, approbation humaine) : `cpn-merge`.
 
 ## Pitfalls
 
