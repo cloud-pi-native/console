@@ -153,4 +153,3 @@ After a run: zero `test-project-%` rows in Project; Stage count
 unchanged; no stray `test-project-%` Keycloak groups (kcadm via
 `docker exec dso-console_keycloak /opt/keycloak/bin/kcadm.sh`,
 master/admin/admin).
-

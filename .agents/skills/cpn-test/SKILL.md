@@ -33,12 +33,16 @@ services externes, pièges connus — dans `cpn-dev`.
 
 ## Routine Playwright (UI)
 
-La suite exige la stack CI et ses données seedées : `pnpm docker:ci`,
+La suite exige la stack CI et ses données seedées : `mise run docker:ci`,
 jamais `docker:dev` (noms de conteneurs et ports partagés — arrêter
-une stack dev avec `pnpm docker:dev:clean` d'abord ; `.env` manquants :
-`bash ci/scripts/init-env.sh`). Lanceur unique de la suite complète :
-`pnpm docker:e2e-ci` puis `pnpm docker:e2e-ci:delete` même en cas
-d'échec. Une spec isolée se diagnostique avec la stack CI séparée.
+une stack dev avec `mise run docker:dev:clean` d'abord ; outils épinglés
+à installer avec `mise install`, le Compose runner sélectionne la
+configuration `ci` et les secrets fixtures tout seul). Lanceur unique de
+la suite complète : `mise run docker:e2e-ci` puis
+`mise run docker:e2e-ci:delete` même en cas d'échec. Une spec isolée se
+diagnostique avec la stack CI séparée : `mise run docker:ci` puis
+`mise -E ci run playwright:test -- e2e-tests/<spec>.spec.ts`, arrêt avec
+`mise run docker:ci:clean`.
 En CI, le job `job-playwright.yml` (4 shards) exige que la version
 lockfile de `@playwright/test` égale `RUNNER_PLAYWRIGHT_VERSION` ;
 toute montée de version se coordonne avec l'image du runner.

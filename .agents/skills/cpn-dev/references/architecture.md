@@ -215,4 +215,3 @@ existing project gains a role row (anti-join INSERT — see
 `cpn-dev` (references/db-migrations.md) covers the role seed tables;
 and test fixtures plus e2e role lists are
 part of the change.
-

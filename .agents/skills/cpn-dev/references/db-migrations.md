@@ -169,4 +169,3 @@ Then, in order:
 
 - `cpn-dev` (references/architecture.md) — the permission bitmasks and role
   semantics these integers encode.
-
