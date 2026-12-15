@@ -40,14 +40,22 @@ An unmet requirement is a reported blocker, never a silent scope change.
 ## Before opening
 
 - Duplicate/stack check (MANDATORY) — list open AND recently-closed (~30d)
-  PRs; if one already delivers the change (same files/intent), push there
-  instead of opening a second. If your change depends on an open PR, base
-  your branch on its branch.
+  PRs, then act on the state each hit reports:
+  - **Open PR** delivering the change (same files/intent): push your
+    revision onto its branch instead of opening a second — only when you
+    own or are authorized on that work, otherwise comment on the PR.
+  - **Merged PR**: the work is already delivered through that PR, and a
+    push onto its branch does not deliver via it — report the `#N`,
+    never push.
+  - **Closed without merge**: check why it was closed first (delivered
+    elsewhere or abandoned); reopening it or opening a new PR is a
+    decision to surface, never a default push.
+  If your change depends on an open PR, base your branch on its branch.
 
 ```bash
-gh pr list --state open --json number,title,headRefName \
+gh pr list --state open --limit 100 --json number,title,headRefName \
   --jq '.[] | "\(.number)\t\(.title)\t\(.headRefName)"'
-gh pr list --state closed --search "updated:>=$(date -d '30 days ago' +%F)" \
+gh pr list --state closed --limit 100 --search "updated:>=$(date -d '30 days ago' +%F)" \
   --json number,title,state \
   --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
