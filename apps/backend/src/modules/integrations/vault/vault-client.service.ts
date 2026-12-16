@@ -82,6 +82,8 @@ export interface GitlabMirrorGroupSecret {
 export type RegistryGroupSecret = Record<string, string>
 export type NexusGroupSecret = Record<string, string>
 
+export const vaultStringRecordSchema = z.record(z.string(), z.string())
+
 export interface VaultSecret<T = any> {
   data: T
   metadata: VaultMetadata
@@ -214,24 +216,24 @@ export class VaultClientService {
   }
 
   @StartActiveSpan()
-  async readGitlabSecrets(projectSlug: string): Promise<Record<string, any>> {
+  async readGitlabSecrets(projectSlug: string): Promise<Record<string, string>> {
     const fullPath = generateSecretGroupPath(this.baseConfig.projectsRootDir, projectSlug, 'GITLAB')
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read(fullPath, z.record(z.string(), z.unknown())).catch(() => null)
+    const secret = await this.read(fullPath, vaultStringRecordSchema).catch(() => null)
     return secret?.data ?? {}
   }
 
   @StartActiveSpan()
-  async readProjectRobotRegistrySecrets(projectSlug: string): Promise<Record<string, unknown>> {
+  async readProjectRobotRegistrySecrets(projectSlug: string): Promise<Record<string, string>> {
     // KV v2 cannot read a folder prefix: the REGISTRY group only exists as
     // per-robot leaves, and the UI surface is the project robot.
     const fullPath = generateSecretGroupPath(this.baseConfig.projectsRootDir, projectSlug, `REGISTRY/project-robot`)
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read(fullPath, z.record(z.string(), z.unknown())).catch(() => null)
+    const secret = await this.read(fullPath, vaultStringRecordSchema).catch(() => null)
     return secret?.data ?? {}
   }
 

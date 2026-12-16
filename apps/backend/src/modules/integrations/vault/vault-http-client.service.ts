@@ -67,7 +67,6 @@ export class VaultHttpClientService {
   async send(path: string, options: VaultFetchOptions = {}): Promise<void> {
     const method = options.method ?? 'POST'
     const response = await this.execute(path, method, options.body)
-    if (response.status === HttpStatus.NO_CONTENT) return
     if (!response.ok) await this.throwForStatus(response, method, path)
     // Consume the success body so Undici can reuse the underlying connection.
     await response.arrayBuffer().catch(() => undefined)

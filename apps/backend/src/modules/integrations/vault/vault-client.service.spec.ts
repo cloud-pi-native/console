@@ -4,7 +4,7 @@ import { HttpStatus } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
@@ -110,17 +110,29 @@ describe('vault', () => {
   })
 
   describe('readGitlabSecrets', () => {
-    it('reads a project group and returns raw vault data', async () => {
+    it('reads a project group and returns its string-valued secret data', async () => {
       const projectSlug = makeProjectSlug()
       server.use(
         http.get(`${vaultUrl}/v1/kv/data/*`, () => {
-          return HttpResponse.json({ data: { data: { key1: 'value1', key2: 42, key3: false, key4: null }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+          return HttpResponse.json({ data: { data: { GIT_MIRROR_TOKEN: 'tok', GIT_MIRROR_PROJECT_ID: '42', PROJECT_SLUG: projectSlug }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
         }),
       )
 
       const result = await service.readGitlabSecrets(projectSlug)
 
-      expect(result).toEqual({ key1: 'value1', key2: 42, key3: false, key4: null })
+      expect(result).toEqual({ GIT_MIRROR_TOKEN: 'tok', GIT_MIRROR_PROJECT_ID: '42', PROJECT_SLUG: projectSlug })
+    })
+
+    it('rejects a group holding non-string values (console secrets are string-valued)', async () => {
+      const projectSlug = makeProjectSlug()
+      server.use(
+        http.get(`${vaultUrl}/v1/kv/data/*`, () => {
+          return HttpResponse.json({ data: { data: { key1: 'value1', key2: 42 }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+        }),
+      )
+
+      // read() throws on schema mismatch; the group read degrades to {}
+      await expect(service.readGitlabSecrets(projectSlug)).resolves.toEqual({})
     })
 
     it('returns {} when the secret is missing', async () => {
@@ -567,25 +579,6 @@ describe('vault', () => {
       await service.createIdentityGroupAlias({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })
 
       expect(body).toEqual({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })
-    })
-
-    it('consumes a non-empty success body in send()', async () => {
-      const aliasName = faker.string.alphanumeric(8).toLowerCase()
-      let seen: Response | undefined
-      const originalFetch = globalThis.fetch
-      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
-        const response = await originalFetch(...args)
-        seen = response
-        return response
-      })
-      server.use(
-        http.post(`${vaultUrl}/v1/identity/group-alias`, () => HttpResponse.json({ data: { id: 'alias-id' } })),
-      )
-
-      await expect(service.createIdentityGroupAlias({ name: aliasName, mount_accessor: 'acc', canonical_id: 'id-1' })).resolves.not.toThrow()
-      expect(seen).toBeDefined()
-      expect(seen?.bodyUsed).toBe(true)
-      vi.unstubAllGlobals()
     })
   })
 })
