@@ -13,8 +13,8 @@ export interface ProbeOutcome {
 const probeDetailSchema = z.object({
   status: z.string(),
   message: z.string().optional(),
-  cause: z.unknown(),
-})
+  // `cause` (terminus error detail) is an arbitrary payload: carried untyped via passthrough
+}).passthrough()
 
 export function fromHealthCheck(result: unknown, key: string): ProbeOutcome {
   const parsed = z.object({ [key]: probeDetailSchema }).safeParse(result)

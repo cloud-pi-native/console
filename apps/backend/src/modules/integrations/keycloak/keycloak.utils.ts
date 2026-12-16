@@ -15,7 +15,7 @@ export type GroupRepresentationWithIdNamePath = GroupRepresentationWith<'id' | '
 // Groups handed out by this client always carry id/name/path: parse at the
 // boundary so callers use the representation Keycloak computed, never a
 // locally synthesized path.
-export const groupSchema = z.object({ id: z.string(), name: z.string(), path: z.string() }).and(z.record(z.string(), z.unknown()))
+export const groupSchema = z.object({ id: z.string(), name: z.string(), path: z.string() }).passthrough()
 
 export function isMember(project: ProjectWithDetails, member: UserRepresentation): boolean {
   return project.members.some(m => m.user.id === member.id) || project.ownerId === member.id
