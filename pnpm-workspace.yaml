@@ -23,7 +23,6 @@ trustPolicy: no-downgrade
 # Check these after each update. This list should be empty !
 trustPolicyExclude:
   - rollup@2.80.0
-  - semver@6.3.1
   - chokidar@4.0.3
   - pino@9.14.0
   - typescript-transform-paths@3.5.6
@@ -61,8 +60,12 @@ overrides:
   file-type@21.3.0: ">=21.3.2 <22"
   find-my-way@9.6.0: ">=9.7.0 <10"
   follow-redirects@1.16.1: ">=1.16.2 <2"
+  glob@<=14.0.5: ">=14.0.6 <15"
   js-yaml: ">=4.3.1 <5"
   lodash@4.17.23: ">=4.18.1 <5"
+  # Later 0.18 patches are deprecated upstream for breaking changes.
+  micromark-extension-math>katex: 0.18.2
+  "minimatch@>=7.0.0 <=11.0.7": ">=11.0.8 <12"
   multer@2.1.1: ">=2.5.0 <3"
   nanoid@3.3.17: ">=3.3.18 <4"
   path-to-regexp@8.3.0: ">=8.4.2 <9"
@@ -70,9 +73,10 @@ overrides:
   # Keep the HTML parser on the known-good PostCSS patch for inline Vue styles.
   postcss-html>postcss: 8.5.26
   postcss@8.5.15: ">=8.5.18 <9"
-  protobufjs@7.6.4: ">=7.6.5 <8"
-  protobufjs@8.0.0: ">=8.6.6 <9"
-  protobufjs@8.0.1: ">=8.6.6 <9"
+  protobufjs@7: ">=7.6.6 <8"
+  protobufjs@8: ">=8.8.0 <9"
+  semver@6: ">=6.3.2 <7"
+  semver@7: ">=7.8.6 <8"
   serialize-javascript@6.0.2: ">=7.1.3 <8"
   systeminformation@5.33.1: ">=5.33.16 <6"
   terser@<5.51.3: ">=5.51.3 <6"
