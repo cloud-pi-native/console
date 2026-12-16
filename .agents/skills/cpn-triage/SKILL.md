@@ -7,7 +7,7 @@ description:
   whose evidence moved after triage."
 license: Apache-2.0
 metadata:
-  version: '1.2.1'
+  version: '1.2.2'
 ---
 
 # Triage console
@@ -111,8 +111,10 @@ d'autre :
 - **labels** — correspondance de sens : défaut → `bug`, capacité →
   `enhancement`, doc → `docs`. Toujours `--add-label`, jamais `--label`.
 - **assignee et milestone** — appliquer la procédure commune ci-dessous, sur les issues et PR.
-- **Socle, PI et Epic** — obligatoires pour les issues et PR `cloud-pi-native` ;
-  déléguer la vérification et le traitement des manques à `cpn-project`.
+- **Champs Socle** — déléguer la vérification et le traitement des manques à
+  `cpn-project`, avec son parcours propre à chaque type d'objet. Un triage
+  complet ne fait pas sortir une issue du Backlog et n'autorise pas de
+  renseigner son champ `PI`.
 - **relations** (parent, sous-issues, bloqueurs) — seulement quand le corps
   ou les liens les énoncent, jamais déduits.
 - **champs d'org** (issues seulement) — `Priority` : bloquant → `High`,

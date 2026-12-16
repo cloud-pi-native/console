@@ -6,7 +6,7 @@ description:
   issue when converged."
 license: Apache-2.0
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Console discussions
@@ -69,9 +69,10 @@ When a proposal converges:
    decision emerges.
 2. Create the issue per `cpn-issue`, linking the discussion URL in its
    Références section.
-3. Post the conversion comment on the discussion — decision summary, options
-   rejected, link to the issue — then close it. The issue carries the work
-   from here.
+3. After `cpn-issue` confirms creation, including the Socle read-back,
+   post the conversion comment — decision summary, options rejected,
+   link to the issue — then close the discussion. If creation is blocked
+   or incomplete, leave the discussion open and report what remains.
 
 ## Close
 

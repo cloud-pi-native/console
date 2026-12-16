@@ -5,7 +5,7 @@ description:
   isolation, quality gates, PR workflow, or local Playwright E2E testing."
 license: Apache-2.0
 metadata:
-  version: '1.3.0'
+  version: '1.4.0'
 ---
 
 # Console dev workflow
@@ -38,12 +38,14 @@ behind it; no bare-request implementation.
    `💡 [REQUEST] - <summary>`, via `.github/ISSUE_TEMPLATE/`. Body = problem
    statement plus a `- [ ]` acceptance tasklist, Définition du fini — never
    the solution; analysis goes in comments. Search existing issues before
-   creating. Complete opening via `cpn-issue` and `cpn-project`: reread Socle,
-   `PI` and `Epic`.
+   creating. Open via `cpn-issue` and verify the Socle initialization via
+   `cpn-project`: current PI Backlog, `Status = Backlog`, `PI` unset and `Epic`.
 2. **Triage before work**: set each empty, determinable field — labels
    from `gh label list`, never invented. Set and verify Assignee and Milestone
-   at creation via `cpn-triage`.
-3. **Branch from `origin/main`**, implement, commit.
+   at creation via `cpn-triage`. Triage alone does not schedule the issue.
+3. **Work on a planned issue**: follow the Socle selection below; never
+   promote a new issue as part of opening or triaging it. Branch from
+   `origin/main`, implement, commit.
 4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Epic`, draft state, exclusive
    team review request, the native issue link, Assignee and Milestone before handing off.
 5. **Human approving review is the merge gate** — do not self-merge.
