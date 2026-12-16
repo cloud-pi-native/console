@@ -5,7 +5,7 @@ import { AtDatesToStringExtend } from './_utils.js'
 
 // Labels Kubernetes posés sur le namespace de l'environnement (chart dso-ns).
 // Syntaxe : https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set
-export const environmentLabelsMaxCount = 20
+export const environmentLabelsMaxCount = 5
 const labelNameRegex = /^[a-z0-9](?:[-\w.]*[a-z0-9])?$/i
 const labelPrefixRegex = /^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?(?:\.[a-z0-9](?:[-a-z0-9]*[a-z0-9])?)*$/
 // Préfixes réservés : Kubernetes et OpenShift (dont pod-security.kubernetes.io, qui pilote
