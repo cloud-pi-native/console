@@ -34,18 +34,15 @@ export type SonarqubeGroup = z.infer<typeof sonarqubeGroupSchema>
 
 export const sonarqubeUserSchema = z.object({
   login: z.string(),
-  name: z.string(),
-  active: z.boolean(),
+  name: z.string().optional(),
+  active: z.boolean().optional(),
   email: z.string().optional(),
-  // SonarQube 24.12 omits `groups` when the user has none and fills the
-  // external identity fields only for externally managed accounts, so they
-  // cannot be required or a valid user rejects the whole page.
   groups: z.array(z.string()).optional(),
-  tokensCount: z.number(),
-  local: z.boolean(),
+  tokensCount: z.number().optional(),
+  local: z.boolean().optional(),
   externalIdentity: z.string().optional(),
   externalProvider: z.string().optional(),
-  managed: z.boolean(),
+  managed: z.boolean().optional(),
 }).passthrough()
 export type SonarqubeUser = z.infer<typeof sonarqubeUserSchema>
 

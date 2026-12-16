@@ -1,7 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
+import type { z } from 'zod'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
-import z from 'zod'
 import { sonarqubeConfigFactory } from '../../../config/sonarqube.config'
 
 export interface SonarqubeFetchOptions {
@@ -64,12 +64,8 @@ export class SonarqubeHttpClientService {
     })
 
     span?.setAttribute('sonarqube.http.status', response.status)
-    const result = await handleResponse(response, schema, { method, path })
-    if (response.status >= 400) {
-      const kind = response.status >= 500 ? 'ServerError' : 'ClientError'
-      throw new SonarqubeError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
-    }
-    return result
+    await throwIfErrorResponse(response, { method, path })
+    return handleResponse(response, schema, { method, path })
   }
 
   async send(path: string, options: SonarqubeFetchOptions = {}): Promise<void> {
@@ -83,11 +79,7 @@ export class SonarqubeHttpClientService {
       throw new SonarqubeError('Unexpected', error instanceof Error ? error.message : String(error), { method, path })
     })
     span?.setAttribute('sonarqube.http.status', response.status)
-    if (response.status >= 400) {
-      const kind = response.status >= 500 ? 'ServerError' : 'ClientError'
-      const result = await handleResponse(response, z.unknown(), { method, path })
-      throw new SonarqubeError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
-    }
+    await throwIfErrorResponse(response, { method, path })
     // Consume the success body so Undici can reuse the underlying connection.
     await response.arrayBuffer().catch(() => undefined)
   }
@@ -114,23 +106,29 @@ function formatErrorMessage(status: number, data: unknown): string {
     : `SonarQube API responded with status ${status}`
 }
 
+async function throwIfErrorResponse(response: Response, context: { method: string, path: string }): Promise<void> {
+  if (response.status < 400) return
+  const kind = response.status >= 500 ? 'ServerError' : 'ClientError'
+  const contentType = response.headers.get('content-type') ?? ''
+  const body: unknown = contentType.includes('application/json') ? await response.json().catch(() => undefined) : await response.text()
+  throw new SonarqubeError(kind, formatErrorMessage(response.status, body), { status: response.status, method: context.method, path: context.path })
+}
+
 async function handleResponse<S extends z.ZodType>(response: Response, schema: S, context: { method: string, path: string }): Promise<SonarqubeResponse<z.infer<S>>> {
   if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
-  const contentTypeJson = contentType.includes('application/json')
-  const body: unknown = contentTypeJson ? await response.json() : await response.text()
-  // Error bodies follow a different shape than the success schema: callers
-  // branch on status and read them raw, so they are never validated.
-  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
-  if (!contentTypeJson && body !== '') {
-    throw new SonarqubeError('ParseError', 'SonarQube returned a non-JSON success body', {
-      status: response.status,
-      method: context.method,
-      path: context.path,
-    })
+  if (!contentType.includes('application/json')) {
+    const body = await response.text()
+    if (body !== '') {
+      throw new SonarqubeError('ParseError', 'SonarQube returned a non-JSON success body', {
+        status: response.status,
+        method: context.method,
+        path: context.path,
+      })
+    }
+    return { status: response.status, data: null }
   }
-  if (!contentTypeJson) return { status: response.status, data: null }
-  const parsed = schema.safeParse(body)
+  const parsed = schema.safeParse(await response.json())
   if (!parsed.success) {
     throw new SonarqubeError('ParseError', 'SonarQube response failed schema validation', {
       status: response.status,

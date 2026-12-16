@@ -99,9 +99,7 @@ describe('sonarqubeClientService', () => {
     })
 
     it('should accept a page where a user omits groups and external identity fields', async () => {
-      // SonarQube 24.12 omits `groups` when the user has none and fills the
-      // external identity fields only for externally managed accounts.
-      const user = { login: 'my-slim-user', name: 'Slim User', active: true, tokensCount: 0, local: true, managed: false }
+      const user = makeSonarqubeUser({ login: 'my-slim-user', groups: undefined, externalIdentity: undefined, externalProvider: undefined })
       server.use(
         http.get(`${sonarUrl}/api/users/search`, () =>
           HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
@@ -109,6 +107,25 @@ describe('sonarqubeClientService', () => {
       const result = await getAll(service.searchUsers({ q: 'my-slim-user' }))
       expect(result).toHaveLength(1)
       expect(result[0]).toEqual(user)
+    })
+
+    it('should accept a page where a user carries only its login', async () => {
+      const user = { login: 'my-login-only-user' }
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: user.login }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
+
+    it('should reject a page where a user has no login', async () => {
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [{ name: 'Anonymous' }] })),
+      )
+      await expect(getAll(service.searchUsers({ q: 'loginless' }))).rejects.toMatchObject({ name: 'SonarqubeError', kind: 'ParseError' })
     })
   })
 
