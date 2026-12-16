@@ -62,7 +62,7 @@ Le fournisseur fnox dépend du contexte d’exécution. Pour le développement l
 Depuis le terminal choisi, installer les outils avec `mise install`, puis lancer `mise run setup`. Cette tâche ajoute les secrets de démonstration manquants sans remplacer les entrées existantes. Pour vérifier leur injection sans afficher leur valeur :
 
 ```bash
-mise exec -- fnox exec -- bash -c 'test -n "$SESSION_SECRET"'
+mise exec -- fnox exec -- bash -c 'test -n "$DB_URL"'
 ```
 
 - **Intégration hybride (`integ`)** : les identifiants des services distants restent dans `pass`, y compris sur macOS. Le profil conserve le fournisseur de développement pour les secrets locaux de base. Ne jamais utiliser les identifiants de démonstration pour un service distant.
@@ -159,7 +159,6 @@ mise run docker:dev
 | `NODE_ENV` | `development` | Mode d'exécution : `development`, `production`, `test` |
 | `SERVER_HOST` | `localhost` | Interface d'écoute du serveur (NestJS) |
 | `SERVER_PORT` | `0` (dynamique) | Port du serveur (NestJS) |
-| `SESSION_SECRET` | — | Secret de signature des cookies de session (min 32 caractères) |
 | `CONTACT_EMAIL` | `cloudpinative-relations@interieur.gouv.fr` | Email de contact affiché dans l'interface |
 
 ### Intégration / CI
