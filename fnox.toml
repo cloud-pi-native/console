@@ -13,7 +13,6 @@ type = "keychain"
 service = "cloud-pi-native-console"
 
 [secrets]
-SESSION_SECRET = { provider = "development", value = "local/SESSION_SECRET" }
 DB_URL = { provider = "development", value = "local/DB_URL" }
 DB_URL_DOCKER = { provider = "development", value = "local/DB_URL_DOCKER" }
 KEYCLOAK_CLIENT_SECRET = { provider = "development", value = "local/KEYCLOAK_CLIENT_SECRET" }

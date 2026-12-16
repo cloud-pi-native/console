@@ -39,7 +39,6 @@ while IFS='|' read -r name value; do
     printf '%s' "$value" | fnox --config "$tmp_dir/fnox.toml" set "$name" --provider development --key-name "local/$name"
   fi
 done <<'SECRETS'
-SESSION_SECRET|a-very-strong-secret-with-more-than-32-char
 DB_URL|postgresql://admin:admin@localhost:5432/dso-console-db?schema=public
 DB_URL_DOCKER|postgresql://admin:admin@postgres:5432/dso-console-db?schema=public
 KEYCLOAK_CLIENT_SECRET|client-secret-backend
