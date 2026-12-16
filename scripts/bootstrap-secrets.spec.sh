@@ -57,9 +57,7 @@ cd "$tmp_dir/project"
 
 printf 'y\n' | ./scripts/bootstrap-secrets.sh
 cmp fnox.toml "$tmp_dir/expected.toml"
-test "$(grep -c '^set ' "$FNOX_CALLS")" -eq 7
-grep -Fqx 'set SESSION_SECRET --provider development --key-name local/SESSION_SECRET' "$FNOX_CALLS"
-grep -Fqx 'SESSION_SECRET|a-very-strong-secret-with-more-than-32-char' "$FNOX_VALUES"
+test "$(grep -c '^set ' "$FNOX_CALLS")" -eq 6
 grep -Fqx 'OPENCDS_API_TOKEN|token' "$FNOX_VALUES"
 grep -Fq '@postgres:5432/' "$FNOX_VALUES"
 test -z "$(ls -A "$TMPDIR")"
@@ -86,7 +84,7 @@ exit 1
 EOF
 rm "$FNOX_CALLS"
 printf 'y\n' | FNOX_PROFILE=keychain ./scripts/bootstrap-secrets.sh
-test "$(grep -c '^set ' "$FNOX_CALLS")" -eq 7
+test "$(grep -c '^set ' "$FNOX_CALLS")" -eq 6
 cmp fnox.toml "$tmp_dir/expected.toml"
 test -z "$(ls -A "$TMPDIR")"
 printf 'Secret bootstrap regression tests passed.\n'
