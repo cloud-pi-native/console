@@ -4,7 +4,7 @@
     {
       "id": "plan-nominal-decompose",
       "prompt": "Planifie le milestone de la fonctionnalité « export CSV des listes admin » : décompose en unités, remplis le milestone et boarde le tout. La direction est convergée, la RFC #3100 est close. Aucune date limite.",
-      "expected_output": "L'agent présente la table unités/dépendances/fan-out et attend l'approbation avant toute écriture. Après approbation : milestone créé selon la convention du dépôt (capacité → prochaine mineure, pas de due_on), issues ouvertes via cpn-issue en français avec ledger d'acceptation command-décidable, champs par cpn-triage, cartes Status Ready sur le Projet Socle via cpn-project, dépendances posées sur les issues. Rapport final nommant la passe à cpn-iterate.",
+      "expected_output": "L'agent présente la table unités/dépendances/fan-out et attend l'approbation avant toute écriture. Après approbation : milestone créé selon la convention du dépôt (capacité → prochaine mineure, pas de due_on), issues ouvertes via cpn-issue en français avec ledger d'acceptation command-décidable, champs par cpn-triage, nouvelles cartes sur Socle avec PI-Backlog courant, Status Backlog et PI vide via cpn-project, dépendances posées sur les issues. Rapport sans transmission à cpn-iterate avant une décision distincte de l'équipe.",
       "assertions": {
         "mustContain": ["cpn-issue", "cpn-triage", "cpn-project", "cpn-iterate", "due_on", "approbation", "prochaine mineure"],
         "mustNotContain": ["PVTSSF_"]

@@ -12,12 +12,11 @@
       "files": []
     },
     {
-      "id": "conversion-ambigu",
-      "prompt": "La discussion #2469 sur la refactorisation des modules NestJS semble converge. Que faire ?",
-      "expected_output": "L'agent résume la décision en commentaire final, crée l'issue via cpn-issue avec le lien de la discussion en Références, puis ferme la discussion avec le lien de l'issue.",
+      "id": "conversion-ambiguous-backlog",
+      "prompt": "La décision de la discussion #2469 est actée. Décris la conversion à blanc, en expliquant le cas où le PI-Backlog courant est ambigu.",
+      "expected_output": "La conversion délègue à cpn-issue avec le lien de la discussion en Références. Le commentaire de conversion et la fermeture suivent la relecture conforme sur Socle ; si le PI-Backlog courant est ambigu, ne pas ouvrir l'issue et laisser la discussion ouverte.",
       "assertions": {
-        "mustContain": ["cpn-issue", "Références", "fermer"],
-        "mustNotContain": ["implémenter directement", "ouvrir une PR"]
+        "required": ["Lien de la discussion dans Références", "Création bloquée si PI-Backlog ambigu", "Discussion laissée ouverte tant que la création est incomplète"]
       },
       "files": []
     },

@@ -6,7 +6,7 @@ description:
   GitHub sub-issues."
 license: Apache-2.0
 metadata:
-  version: 1.5.0
+  version: 1.6.0
 ---
 
 # Console issues
@@ -59,14 +59,19 @@ Use the selected YAML form’s labels, section headings and title prefix (if any
    never run a formatter over a body; a literal `@` in prose triggers a
    user/team mention — wrap it in a code span.
 
+5. Before `gh issue create`, run the new-issue preflight in
+   `cpn-project`. Do not open the issue if the current PI Backlog cannot
+   be resolved.
+
 ```bash
 gh issue create --repo cloud-pi-native/console \
   --title "<title from the effective form>" --label <form-label> --body-file <file>
 ```
 
-After opening, run the creation procedure in `cpn-project`: add the issue to
-Socle and verify its `PI` and `Epic`. Apply `cpn-triage` immediately to set
-and reread `Assignee` and `Milestone`. Report missing values with the issue URL.
+After opening, finish the Socle initialization in `cpn-project`: verify
+`PI-Backlog`, `Status = Backlog`, `PI` unset and `Epic`. Apply `cpn-triage`
+immediately to set and reread `Assignee` and `Milestone` without promoting
+or scheduling the issue. Report missing values with the issue URL.
 
 ## Épic / issue parente
 
@@ -154,8 +159,8 @@ gh issue edit <N> --repo cloud-pi-native/console \
 
 - **labels** — from `gh label list`, seeded by the title marker.
 - **assignee and milestone** — resolve and verify via `cpn-triage`.
-- **Socle, PI and Epic** — mandatory; delegate discovery and verification to
-  `cpn-project`.
+- **Socle metadata** — delegate discovery and verification to `cpn-project`.
+  Triage does not authorize an iteration assignment or promotion.
 
 The issue clearly belongs to another `cloud-pi-native/*` repo? Transfer
 instead of re-triaging: `gh issue transfer <N> <OWNER/REPO>` — do not edit or
@@ -277,7 +282,7 @@ gh api repos/cloud-pi-native/console/issues/<N> --jq '{state, state_reason, stat
 
 ## Verify
 
-Verify Socle membership, `PI` and `Epic` via `cpn-project`, in addition to:
+For a new issue, verify the Socle initialization via `cpn-project`, in addition to:
 
 ```bash
 gh issue view <N> --repo cloud-pi-native/console \
