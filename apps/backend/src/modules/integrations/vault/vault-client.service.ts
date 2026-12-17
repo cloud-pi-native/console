@@ -432,12 +432,29 @@ export class VaultClientService {
   }
 
   @StartActiveSpan()
+  async validateApproleSecretId(roleName: string, secretId: string): Promise<boolean> {
+    const path = `auth/approle/role/${roleName}/secret-id/lookup`
+    try {
+      await this.http.fetch(path, { method: 'POST', body: { secret_id: secretId } })
+      return true
+    } catch (error) {
+      if (isVaultNotFound(error)) return false
+      if (error instanceof VaultError && error.status === 403) return false
+      throw error
+    }
+  }
+
+  @StartActiveSpan()
   async ensureAuthApproleRoleSecretId(roleName: string) {
     const kvPath = generateAppRoleSecretIdPath(this.baseConfig.projectsRootDir, roleName)
     const existing = await this.read<{ secret_id: string }>(kvPath).catch(() => null)
     if (existing?.data?.secret_id) {
-      this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
-      return existing.data.secret_id
+      const valid = await this.validateApproleSecretId(roleName, existing.data.secret_id)
+      if (valid) {
+        this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
+        return existing.data.secret_id
+      }
+      this.logger.warn(`Persisted Vault AppRole secret-id for ${roleName} is no longer valid, minting a new one`)
     }
     const path = `auth/approle/role/${roleName}/secret-id`
     this.logger.verbose(`Creating Vault AppRole secret-id for ${roleName}`)
