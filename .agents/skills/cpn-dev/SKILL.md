@@ -95,7 +95,7 @@ git worktree add ../console.<topic> -b <branch> origin/main
 Charge `references/architecture.md` avant de toucher permissions,
 rôles ou masques propriétaire ; `references/db-migrations.md`
 avant tout schéma Prisma ; `references/e2e.md` avant une suite
-e2e server-nestjs ou une régression de contrat.
+e2e backend ou une régression de contrat.
 
 Before opening the PR:
 

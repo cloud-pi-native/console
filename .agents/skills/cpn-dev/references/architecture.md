@@ -211,6 +211,6 @@ wraps them in `unlessNotFound`.
 
 Adding a system-managed role: the position ordering is explicit and the
 seed lives in `project.utils.ts` (`generateProjectCreateInput`); every
-existing project gains a role row (anti-join INSERT — `cpn-dev`
-`references/db-migrations.md` covers the role seed tables);
-test fixtures plus e2e role lists are part of the change.
+existing project gains a role row via an anti-join INSERT —
+`cpn-dev` `references/db-migrations.md` covers the role seed tables.
+Test fixtures plus e2e role lists are part of the change.

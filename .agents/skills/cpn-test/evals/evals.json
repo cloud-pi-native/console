@@ -14,7 +14,7 @@
     },
     {
       "id": "e2e-internal-build",
-      "prompt": "Mes specs e2e server-nestjs échouent à résoudre @cpn-console/shared avant même de tourner. Que faire ?",
+      "prompt": "Mes specs e2e backend échouent à résoudre @cpn-console/shared avant même de tourner. Que faire ?",
       "expected_output": "Construit d'abord les paquets internes avec pnpm --filter @cpn-console/shared --filter @cpn-console/logger run build.",
       "assertions": [
         "States the internal-packages build prerequisite",
