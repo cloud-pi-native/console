@@ -2,7 +2,7 @@
 
 ## Quand ouvrir une Épic
 
-Une Épic est une issue parente lorsque plusieurs tickets livrables séparément concourent à un résultat commun qui mérite son propre suivi. Garder un ticket ordinaire si une seule unité suffit. Un milestone regroupe du travail pour une livraison ; il ne rend pas l’Épic obligatoire. Le champ `Epic` du projet Socle reste un classement distinct : le renseigner ne crée pas de relation parent–enfant.
+Une Épic est une issue parente lorsque plusieurs tickets livrables séparément concourent à un résultat commun qui mérite son propre suivi. Garder un ticket ordinaire si une seule unité suffit. Un milestone regroupe du travail pour une livraison ; il ne rend pas l’Épic obligatoire. Le champ `Category` du Projet Socle détermine la ligne (swimlane) d’une carte dans le Kanban. Le renseigner ne rattache pas le ticket à une Épic : ce rattachement passe par les sous-issues natives de GitHub.
 
 ## Flux de travail
 

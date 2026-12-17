@@ -39,9 +39,10 @@ An unmet requirement is a reported blocker, never a silent scope change.
 2. **Ticket, Epic and references** — resolve the actual linked issue using
    GitHub's native links and the PR references. Compare the PR's claims, diff
    and test evidence to the issue's acceptance criteria. Read its GitHub
-   parent/Epic, its Socle `Epic` when set, and relevant referenced issues or
-   PRs, including in other repositories. An Epic field is not itself a parent
-   ticket: do not infer a parent from its label. Distinguish what must ship in
+   parent/Epic, its Socle `Category` when set, and relevant referenced issues or
+   PRs, including in other repositories. If reporting the Kanban swimlane,
+   use its exact field name (`Category`); do not infer a parent or delivery
+   scope from it. Distinguish what must ship in
    this PR from work explicitly assigned to another ticket; cite those links.
    Ask for a narrower PR description if it implies delivery of deferred work.
    Report absent, ambiguous or inaccessible links; do not silently choose a

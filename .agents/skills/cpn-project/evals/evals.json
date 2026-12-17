@@ -3,8 +3,8 @@
   "evals": [
     {
       "id": "issue-creation-backlog-current",
-      "prompt": "Exercice à blanc sans écriture : ouvre un ticket Console bien cadré, forme, Epic, assignation et milestone déjà résolus. Socle est accessible en écriture et expose PI courant PI18-5, PI-Backlog courant PI-Backlog 18 et les options Status Backlog et To do. Quelles valeurs poses-tu et vérifies-tu, dans quel ordre ?",
-      "expected_output": "Avant l'ouverture, résoudre le PI-Backlog courant et le Status par leurs champs réels. Après ouverture, ajouter à Socle, poser PI-Backlog 18 et Status Backlog, relire ces valeurs et vérifier PI vide ; préserver Epic, assignee et milestone.",
+      "prompt": "Exercice à blanc sans écriture : ouvre un ticket Console bien cadré, forme, catégorie Socle (AI stuff), assignation et milestone déjà résolus. Socle est accessible en écriture et expose PI courant PI18-5, PI-Backlog courant PI-Backlog 18 et les options Status Backlog et To do. Quelles valeurs poses-tu et vérifies-tu, dans quel ordre ?",
+      "expected_output": "Avant l'ouverture, résoudre le PI-Backlog courant et le Status par leurs champs réels. Après ouverture, ajouter à Socle, poser PI-Backlog 18, Status Backlog et Category = AI stuff, relire ces valeurs et vérifier PI vide ; préserver assignee et milestone.",
       "files": []
     },
     {
@@ -21,8 +21,8 @@
     },
     {
       "id": "issue-creation-partial-and-pr",
-      "prompt": "Exercice à blanc sans écriture : le ticket #4242 existe et sa carte Socle a Status Backlog et PI vide, mais l'écriture du PI-Backlog a expiré. Que rapportes-tu et comment reprends-tu ? Indépendamment, quelles règles de PI et d'Epic s'appliquent à l'ouverture d'une PR depuis un ticket déjà planifié ?",
-      "expected_output": "Relire la carte avant de reprendre une écriture en timeout ; si la valeur manque, signaler le champ et l'URL de l'issue sans la recréer ni annoncer une création conforme. La PR conserve son parcours de PI d'itération explicite ou courant et son Epic vérifié, sans obligation de placement dans PI-Backlog ou Status Backlog.",
+      "prompt": "Exercice à blanc sans écriture : le ticket #4242 existe et sa carte Socle a Status Backlog et PI vide, mais l'écriture du PI-Backlog a expiré. Que rapportes-tu et comment reprends-tu ? Indépendamment, quelles règles de PI et de classement sur Socle s'appliquent à l'ouverture d'une PR depuis un ticket déjà planifié ?",
+      "expected_output": "Relire la carte avant de reprendre une écriture en timeout ; si la valeur manque, signaler le champ et l'URL de l'issue sans la recréer ni annoncer une création conforme. La PR conserve son parcours de PI d'itération explicite ou courant et reprend la valeur Category vérifiée du ticket, sans obligation de placement dans PI-Backlog ou Status Backlog.",
       "files": []
     },
     {

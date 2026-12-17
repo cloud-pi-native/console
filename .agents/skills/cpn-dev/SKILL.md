@@ -39,14 +39,14 @@ behind it; no bare-request implementation.
    statement plus a `- [ ]` acceptance tasklist, Définition du fini — never
    the solution; analysis goes in comments. Search existing issues before
    creating. Open via `cpn-issue` and verify the Socle initialization via
-   `cpn-project`: current PI Backlog, `Status = Backlog`, `PI` unset and `Epic`.
+   `cpn-project`: current PI Backlog, `Status = Backlog`, `PI` unset and `Category`.
 2. **Triage before work**: set each empty, determinable field — labels
    from `gh label list`, never invented. Set and verify Assignee and Milestone
    at creation via `cpn-triage`. Triage alone does not schedule the issue.
 3. **Work on a planned issue**: follow the Socle selection below; never
    promote a new issue as part of opening or triaging it. Branch from
    `origin/main`, implement, commit.
-4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Epic`, draft state, exclusive
+4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Category`, draft state, exclusive
    team review request, the native issue link, Assignee and Milestone before handing off.
 5. **Human approving review is the merge gate** — do not self-merge.
 6. **Close deliberately**: verify every acceptance box, then close the issue
