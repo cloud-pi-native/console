@@ -5,7 +5,7 @@ description:
   isolation, quality gates, PR workflow, or local Playwright E2E testing."
 license: Apache-2.0
 metadata:
-  version: '1.4.0'
+  version: '1.5.0'
 ---
 
 # Console dev workflow
@@ -119,6 +119,41 @@ Use the single E2E runner, then clean up even when the tests fail:
 mise run docker:e2e-ci
 mise run docker:e2e-ci:delete
 ```
+
+## Adversarial review loop
+
+A review pass on a PR head that ends in fix commits pushed to that
+branch moves the head and stales the review. Run the loop until a
+full pass comes up empty:
+
+1. Open a disposable workspace at each new head. Use a git worktree, never
+   the main checkout.
+2. Re-verify every prior finding at the new head: read the file, run the
+   guard spec. Then probe the fix commits adversarially. Mutation-test the
+   regression guard: drop the fix line, confirm the new test fails, restore
+   it. Trace every caller of a changed signature. Grep the tree for
+   identifiers a rename was meant to eliminate. Check serialized key
+   contracts consumed outside the repo, such as charts, manifests, and
+   templates.
+3. Fix a new blocking or important finding as a child commit in the same
+   workspace, never a rewrite. The flag test applies: the finding is
+   introduced by the change, discrete, and has a demonstrable call path.
+   Push to the same branch and verify the PR head moved with
+   `gh pr view -R cloud-pi-native/console --json headRefOid`.
+4. Repeat until a pass over the final head yields no new blocking or
+   important finding. Post one head-pinned review per head per `cpn-review`.
+   Mark files viewed.
+5. "Nothing came up" is proven by the last empty pass, not by stopping
+   early.
+
+## Goal anchoring
+
+Anchor a long multi-phase run to a goal when the harness provides a goal
+tool. Create the goal from the driving issue or board entry, never from a
+guess. The objective is the issue's acceptance as a checkable outcome.
+Update the goal only on read-back evidence. Mark it complete only when every
+requirement checks out. Without a goal tool, the execution ledger is the
+record. Probe harness support via `sks-context`.
 
 ## Pitfalls
 
