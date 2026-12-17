@@ -6,37 +6,37 @@ metadata:
   version: '3.0.0'
 ---
 
- # Console release notes
- 
- Produce a French, user-facing note from verifiable evidence. The milestone
+# Notes de version console
+
+Produce a French, user-facing note from verifiable evidence. The milestone
 states the intended scope; the candidate Git range proves delivery. For the
 regular RC/stable cycle from 10.0.0, follow the [Console release procedure](../../../RELEASE.md):
 prepare before the tag and verify the frozen result after it. Do not republish
 older tags to apply this process retroactively.
- 
- Safety invariants: write nothing until the user approves the complete preview.
- A candidate tag containing `-rc` always has `status: draft`; only a stable tag
- may use `status: published`. Never publish the Release or Mattermost message.
- The Mattermost file is only a copy-paste artifact and never changes release
- status. If any required approval is missing, do not generate files or propose
- publication commands; ask for the missing decision and stop. In particular,
+
+Safety invariants: write nothing until the user approves the complete preview.
+A candidate tag containing `-rc` always has `status: draft`; only a stable tag
+may use `status: published`. Never publish the Release or Mattermost message.
+The Mattermost file is only a copy-paste artifact and never changes release
+status. If any required approval is missing, do not generate files or propose
+publication commands; ask for the missing decision and stop. In particular,
 never set `published` for an `-rc` tag, even under deadline pressure. After the
 tag, if its GitHub Release is missing, do not substitute or edit another
 Release; report the blocker. For each unmilestoned
- functional change, ask a direct yes/no inclusion question and wait for its
- answer before adding it to the note or Mattermost file.
- 
- ## Collect and verify
- 
- Accept a single request containing any known values and decisions. Do not ask
- again for information the user explicitly supplied or confirmed. Verify every
- supplied value against repository evidence; user input is not proof that a tag,
+functional change, ask a direct yes/no inclusion question and wait for its
+answer before adding it to the note or Mattermost file.
+
+## Collect and verify
+
+Accept a single request containing any known values and decisions. Do not ask
+again for information the user explicitly supplied or confirmed. Verify every
+supplied value against repository evidence; user input is not proof that a tag,
 milestone or Release exists. Ask one focused question only for the
- first missing or contradictory required value, preserving this order when
- several are missing: stable target (`X.Y.Z`), candidate tag
- (`vX.Y.Z-rc*` or `vX.Y.Z`), exact milestone titled `X.Y.Z`.
- 
- A complete request may use this compact form:
+first missing or contradictory required value, preserving this order when
+several are missing: stable target (`X.Y.Z`), candidate tag
+(`vX.Y.Z-rc*` or `vX.Y.Z`), exact milestone titled `X.Y.Z`.
+
+A complete request may use this compact form:
 
 ```text
 Version stable: 9.28.0
@@ -136,15 +136,15 @@ d'une preuve manquante.
 
 ### 5. Prévisualiser, préserver, puis écrire
 
- Read `CHANGELOGS/<stable>.md` when it exists. Quote its editorial prose in a
- `Corrections éditoriales préservées` preview and keep it verbatim at its
- existing location; it must not appear as a removed diff line. Present the
+Read `CHANGELOGS/<stable>.md` when it exists. Quote its editorial prose in a
+`Corrections éditoriales préservées` preview and keep it verbatim at its
+existing location; it must not appear as a removed diff line. Present the
 source and audit diffs, the Mattermost copy-paste preview and the proposed
 GitHub Release description. Ask confirmation of exceptional inclusions,
- documentation correction decisions and all proposed content before writing.
- This is a hard gate: urgency or a request to skip questions never authorizes
- writes or external changes without that
- confirmation. Until confirmed, provide previews only.
+documentation correction decisions and all proposed content before writing.
+This is a hard gate: urgency or a request to skip questions never authorizes
+writes or external changes without that
+confirmation. Until confirmed, provide previews only.
 
 After explicit validation, add `CHANGELOGS/<stable>.md` and
 `CHANGELOGS/<stable>.anomalies.md` to the Release Please MR so both become part
@@ -164,18 +164,18 @@ frontmatter and audit, and the workflow changes only the GitHub description.
 ## Pitfalls
 
 - Un rôle à définition non éditable n'implique pas des permissions en
-  lecture seule ; nommer les deux propriétés séparément quand la preuve les
-  soutient.
+ lecture seule ; nommer les deux propriétés séparément quand la preuve les
+ soutient.
 - Une page joignable n'est pas forcément une documentation à jour ; un
-  timeout n'est pas la preuve qu'une page manque. Ni un lien générique ni
-  une entrée d'audit ne comblent un manque : vérifier l'explication corrigée
-  avant de le fermer.
+ timeout n'est pas la preuve qu'une page manque. Ni un lien générique ni
+ une entrée d'audit ne comblent un manque : vérifier l'explication corrigée
+ avant de le fermer.
 - Des instructions de migration enfouies dans les changements ou omises de
-  Mattermost sont des avertissements inefficaces. Garder les instructions
-  actionnables en tête de chaque format.
+ Mattermost sont des avertissements inefficaces. Garder les instructions
+ actionnables en tête de chaque format.
 - Les sections d'actions vides et les phrases « aucune action nécessaire »
-  ajoutent du bruit ; des conséquences de mise à jour inconnues exigent une
-  clarification, pas de la réassurance.
+ ajoutent du bruit ; des conséquences de mise à jour inconnues exigent une
+ clarification, pas de la réassurance.
 - Ne pas demander aux utilisateurs de reconfirmer une valeur fournie ou une
-  condition d'approbation que les preuves du dépôt vérifient déjà ;
-  rapporter la vérification et continuer.
+ condition d'approbation que les preuves du dépôt vérifient déjà ;
+ rapporter la vérification et continuer.
