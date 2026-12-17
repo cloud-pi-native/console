@@ -4,8 +4,8 @@
     {
       "id": "epic-workflow",
       "prompt": "Décris à blanc le suivi de la refonte des invitations de projet. Il faut cadrer le besoin et faire valider une décision, puis suivre séparément l’implémentation, la documentation et la recette de la nouveauté et de non-régression. Nous avons déjà un milestone de livraison. Comment structurer et nommer les issues, lier les MR et vérifier que le chantier est fini ? Aucun changement réel.",
-      "expected_output": "Une Épic distincte du champ Socle et du milestone, avec formulaire et label dédiés, cadrage proportionné, sous-issues natives, MR liées aux tickets et clôture sur preuves.",
-      "assertions": {"required": ["Formulaire EPIC.yml, préfixe et label epic", "Cadrage proportionné puis unités de travail", "Sous-issues natives distinctes du champ Epic Socle", "MR rattachées aux tickets de travail", "Clôture sur preuves du résultat global", "Aucune écriture GitHub"]},
+      "expected_output": "Une Épic distincte du champ Category de Socle et du milestone, avec formulaire et label dédiés, cadrage proportionné, sous-issues natives, MR liées aux tickets et clôture sur preuves.",
+      "assertions": {"required": ["Formulaire EPIC.yml, préfixe et label epic", "Cadrage proportionné puis unités de travail", "Sous-issues natives distinctes du champ Category de Socle", "MR rattachées aux tickets de travail", "Clôture sur preuves du résultat global", "Aucune écriture GitHub"]},
       "files": []
     },
     {

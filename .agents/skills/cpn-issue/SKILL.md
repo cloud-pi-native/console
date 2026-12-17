@@ -69,7 +69,7 @@ gh issue create --repo cloud-pi-native/console \
 ```
 
 After opening, finish the Socle initialization in `cpn-project`: verify
-`PI-Backlog`, `Status = Backlog`, `PI` unset and `Epic`. Apply `cpn-triage`
+`PI-Backlog`, `Status = Backlog`, `PI` unset and `Category`. Apply `cpn-triage`
 immediately to set and reread `Assignee` and `Milestone` without promoting
 or scheduling the issue. Report missing values with the issue URL.
 
@@ -78,7 +78,8 @@ or scheduling the issue. Report missing values with the issue URL.
 Ouvrir une Épic seulement si plusieurs tickets livrables séparément
 concourent à un résultat commun qui mérite son propre suivi. Un ticket
 ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
-champ `Epic` de Socle ne créent la relation parent–enfant.
+champ `Category` de Socle (la swimlane du Kanban) ne créent la relation
+parent–enfant.
 
 1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
    triage). Indiquer le formulaire dédié `EPIC.yml` résolu ci-dessus dans
