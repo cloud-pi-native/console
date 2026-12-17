@@ -23,7 +23,7 @@ suit, puis lis le diagnostic dans la référence nommée.
 5. Qualité : analyse SonarQube (0 nouvelles issues) via
    `gh pr checks`.
 
-## Routine e2e (server-nestjs)
+## Routine e2e (backend)
 
 Build des paquets internes avant tout
 (`pnpm --filter @cpn-console/shared --filter @cpn-console/logger run
