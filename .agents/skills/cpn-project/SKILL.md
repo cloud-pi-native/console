@@ -15,7 +15,9 @@ Possède le boarding des issues et PR sur le Projet Socle et leur champ
 **Status** : la phase réelle du travail, avancée une fois par transition,
 remise en cause sur marche arrière, jamais devinée depuis une sortie
 périmée — relire l'item avant d'agir. L'initialisation du backlog et la
-promotion des issues sont décrites ici. Les migrations PI et la cohérence
+promotion des issues sont décrites ici. Le champ Projet `Category` détermine
+la swimlane dans le Kanban ; il ne crée ni ne remplace un lien natif à un
+Epic parent. Les migrations PI et la cohérence
 PI↔milestone sont `cpn-pi-transition` ; les autres métadonnées (type,
 labels, assignee, milestone) sont `cpn-triage`.
 
@@ -59,12 +61,12 @@ Pour tout dépôt `cloud-pi-native`, l'ajout au Projet `Socle` est obligatoire. 
 ### Nouvelle issue : Backlog du PI courant
 
 1. **Avant l'ouverture**, résoudre le `PI-Backlog` courant et l'option `Backlog` du champ Projet `Status`. En cas de cible absente, ambiguë ou inaccessible, signaler le blocage et ne pas ouvrir l'issue. Ne pas utiliser `PI`, le milestone, l'itération la plus proche ni le filtre de la vue `PI - Backlog` comme solution de repli. Si le filtre diverge, le signaler sans le modifier.
-2. Après ouverture, retrouver ou ajouter la carte via l'URL complète de l'issue. Poser `PI-Backlog` avec `gh project item-edit --iteration-id` et `Status = Backlog` avec `--single-select-option-id`. Poser aussi l'`Epic` déduit du contenu parmi les options du Projet ; si plusieurs options restent plausibles, demander confirmation sans deviner. **Ne pas renseigner `PI`**, même si l'issue est déjà triée ou si la demande de création mentionne une itération. Si une automatisation a renseigné `PI` sur cette nouvelle carte, le vider avec `gh project item-edit --clear` ciblé sur ce champ.
-3. Relire `projectItems` puis, sur la carte Socle, `PI-Backlog`, `Status`, `Epic` et l'absence de valeur `PI`. Ne pas confondre le `Status` du Projet et le statut de planification de l'issue GitHub. Si une étape échoue après création, fournir l'URL, les valeurs confirmées et ce qui reste à faire ; en cas de timeout, relire avant de reprendre. Ne pas recréer l'issue ni annoncer une création conforme.
+2. Après ouverture, retrouver ou ajouter la carte via l'URL complète de l'issue. Poser `PI-Backlog` avec `gh project item-edit --iteration-id` et `Status = Backlog` avec `--single-select-option-id`. Poser aussi `Category` avec `--single-select-option-id`, d'après le contenu et les options du champ ; si plusieurs options restent plausibles, demander confirmation sans deviner et ne pas annoncer une création conforme tant que `Category` n'est pas vérifiée. **Ne pas renseigner `PI`**, même si l'issue est déjà triée ou si la demande de création mentionne une itération. Si une automatisation a renseigné `PI` sur cette nouvelle carte, le vider avec `gh project item-edit --clear` ciblé sur ce champ.
+3. Relire `projectItems` puis, sur la carte Socle, `PI-Backlog`, `Status`, `Category` et l'absence de valeur `PI`. Ne pas confondre le `Status` du Projet et le statut de planification de l'issue GitHub. Si une étape échoue après création, fournir l'URL, les valeurs confirmées et ce qui reste à faire ; en cas de timeout, relire avant de reprendre. Ne pas recréer l'issue ni annoncer une création conforme.
 
 ### Nouvelle PR
 
-Utiliser le champ d'itération `PI`, pas `PI-Backlog`. Retenir l'itération explicitement demandée, sinon l'unique itération courante. Si la cible est absente ou ambiguë, signaler le blocage sans choisir l'itération la plus proche. Utiliser l'`Epic` vérifié du ticket associé, ou le déduire du contenu de la PR parmi les options du Projet ; demander confirmation en cas d'ambiguïté. Ajouter la carte si absente, poser `PI` avec `--iteration-id` et `Epic` avec `--single-select-option-id`, puis relire `projectItems`, `PI`, `Epic` et `Status`. Ne pas appliquer l'initialisation Backlog des issues aux PR. En cas d'échec, rapporter l'URL et l'action restante sans recréer la PR.
+Utiliser le champ d'itération `PI`, pas `PI-Backlog`. Retenir l'itération explicitement demandée, sinon l'unique itération courante. Si la cible est absente ou ambiguë, signaler le blocage sans choisir l'itération la plus proche. Reprendre la valeur `Category` vérifiée sur la carte du ticket associé, ou la déduire du contenu de la PR parmi les options du champ `Category` ; demander confirmation en cas d'ambiguïté. Ajouter la carte si absente, poser `PI` avec `--iteration-id` et `Category` avec `--single-select-option-id`, puis relire `projectItems`, `PI`, `Category` et `Status`. Ne pas appliquer l'initialisation Backlog des issues aux PR. En cas d'échec, rapporter l'URL et l'action restante sans recréer la PR.
 
 ### Sortir une issue du Backlog pour exécution
 

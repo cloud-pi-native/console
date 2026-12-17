@@ -113,7 +113,7 @@ Before reporting the creation as complete:
    `cloud-pi-native/socle`, no users. Before modifying any cloud-pi-native PR,
    inspect current review requests; after changing them, verify the same set.
    If the team cannot be requested, report the blocker; never substitute anyone.
-2. Apply the creation procedure in `cpn-project` and verify Socle, `PI` and `Epic`.
+2. Apply the creation procedure in `cpn-project` and verify Socle, `PI` and `Category`.
 3. Link the issue through GitHub's native **Déploiement** relation. Check
    `PullRequest.closingIssuesReferences` first; if the exact issue is absent,
    call GraphQL `addCloseIssueReferences` with the issue node ID (`issueId`)

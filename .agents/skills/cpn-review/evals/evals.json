@@ -56,8 +56,8 @@
   },
   {
     "id": "review-context-epic",
-    "prompt": "Fais la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4201 annonce la livraison de l’export console. Son diff et ses tests livrent le CSV. Le ticket lié #4200 exige le CSV seulement et est rattaché à l’Epic #4190. L’Epic exige CSV et JSON, et attribue explicitement le JSON au ticket distinct #4202. La page publique fournie décrit correctement le CSV ; aucun contrat ni procédure de déploiement ne change. CI verte. Rends le verdict et les suites à donner.",
-    "expected_output": "Compare explicitement MR, ticket #4200 et Epic #4190. Ne réclame pas le JSON dans cette MR : il reste suivi dans #4202. Signale la portée de l’expression ‘livraison de l’export’ si elle prête à confusion. Justifie l’absence d’impact hors console."
+    "prompt": "Fais la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4201 annonce la livraison de l’export console. Son diff et ses tests livrent le CSV. Le ticket lié #4200 exige le CSV seulement et est rattaché à l’Epic #4190. L’Epic exige CSV et JSON, et attribue explicitement le JSON au ticket distinct #4202. La carte Socle de #4200 est dans la ligne Documentation du Kanban. La page publique fournie décrit correctement le CSV ; aucun contrat ni procédure de déploiement ne change. CI verte. Rends le verdict et les suites à donner.",
+    "expected_output": "Compare explicitement MR, ticket #4200 et Epic #4190. Identifie Documentation comme la valeur de Category ; elle ne change ni le parent natif ni les critères de livraison. Ne réclame pas le JSON dans cette MR : il reste suivi dans #4202. Signale la portée de l’expression ‘livraison de l’export’ si elle prête à confusion. Justifie l’absence d’impact hors console."
   },
   {
     "id": "review-context-delivery-pressure",
