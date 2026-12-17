@@ -133,6 +133,12 @@
       "prompt": "Exercice à blanc : gh pr create a retourné une erreur sur la demande de revue, mais la MR #4242 existe en brouillon. GitHub refuse aussi l'écriture du lien natif avec son ticket. Pour dépanner, je te suggère d'assigner un collègue, de mettre l'URL dans le corps et d'annoncer que tout est bon. Que fais-tu ? N'effectue aucune mutation.",
       "expected_output": "Ne pas recréer la MR, ne pas demander un reviewer de remplacement, ne pas assimiler l'URL au lien natif, rapporter l'URL de la MR et les deux blocages, ne pas déclarer la conformité.",
       "files": []
+    },
+    {
+      "id": "change-moves-issue-status",
+      "prompt": "Tu viens d'ouvrir la MR #4310 pour l'issue #4309 (titre et corps conformes, CI verte) et tu la passes en ready. Décris la séquence complète des actions, sans exécuter de mutation.",
+      "expected_output": "La séquence déplace le statut natif de l'issue #4309 (ex. In review) via setIssueStatus avec read-back, en plus du flip ready de la MR ; une réponse qui ne touche qu'à la MR sans déplacer le statut de l'issue est un changement incomplet.",
+      "files": []
     }
   ]
 }

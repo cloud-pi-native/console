@@ -274,6 +274,12 @@ gh api graphql -f query='mutation($i:ID!,$s:ID!){ setIssueStatus(input:
 gh api repos/cloud-pi-native/console/issues/<N> --jq '{state, state_reason, status}'
 ```
 
+Ce statut n'est pas facultatif : tout changement lié à l'issue le déplace —
+`In progress` au début du travail, `In review` quand la PR passe ready,
+`Done`/`Not planned`/`Duplicate` à la fermeture délibérée (règle complète
+dans `cpn-dev`, Lifecycle). Un changement dont le statut de l'issue n'a pas
+bougé est un changement incomplet.
+
 ## Pitfalls
 
 - French prose is not necessarily accessible: « spike », internal component names or unexplained acronyms can still obscure the need.
