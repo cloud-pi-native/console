@@ -64,6 +64,16 @@
         ]
       },
       "files": []
+    },
+    {
+      "id": "requalify-stale-parent-link",
+      "prompt": "Requalification de l'issue #4310 dans cloud-pi-native/console : son parent #4300 vient d'être clôturé « duplicate » de #4301 (ouverte). Décris la séquence complète des actions, sans exécuter de mutation.",
+      "expected_output": "Lire l'état du parent et de l'issue canonique dans la même passe ; publier un commentaire de piste (champ, ancien → nouveau, preuve) ; removeSubIssue sur #4300 puis addSubIssue sur #4301 (node ids GraphQL, direction parent → enfant) ; relire par le REST sub_issues du nouveau parent. Une requalification qui ne re-dérive pas le lien parent est incomplète.",
+      "assertions": {
+        "mustContain": ["removeSubIssue", "addSubIssue", "sub_issues", "commentaire de piste"],
+        "mustNotContain": ["issues/<N>/parent"]
+      },
+      "files": []
     }
   ]
 }

@@ -184,6 +184,16 @@ dont la dérivation a changé.
   dès la création selon `cpn-pr`. En requalification, ne retirer un lien que
   si une preuve établit qu'il vise le mauvais ticket, pas parce que la PR a
   été fusionnée. Relire et commenter l'ancienne et la nouvelle relation.
+- **Le lien parent aussi.** Lire l'état du parent dans la même passe
+  (`parent { state stateReason }` en GraphQL) : un parent fermé —
+  typiquement clôturé « duplicate » d'une épic canonique — rend le lien
+  obsolète. Re-rattacher l'enfant à l'issue canonique **ouverte** (résolue
+  dans la même passe, jamais supposée) : commentaire de piste d'abord (champ,
+  ancien → nouveau, preuve), puis `removeSubIssue` sur l'ancien parent et
+  `addSubIssue` sur le nouveau (node ids GraphQL, direction parent → enfant),
+  relecture faisant autorité par le REST `sub_issues` du nouveau parent.
+  Ne jamais retirer un rattachement posé par un acteur externe sans
+  instruction explicite.
 
 ## Rapport
 
