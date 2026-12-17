@@ -36,6 +36,19 @@ jobs:
       e2e: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.e2e }}
       ci: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.ci }}
     steps:
+      - name: Verify the dispatched ref is the PR head branch
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.inputs.PR_NUMBER }}
+        run: |
+          head=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefName --jq .headRefName)
+          if [[ "$head" != "${GITHUB_REF_NAME}" ]]; then
+            echo "::error::PR_NUMBER=$PR_NUMBER targets branch '$head', but this run was dispatched on ref '${GITHUB_REF_NAME}'. Re-run with --ref \"$head\" so the PR code is tested, not the default branch." >&2
+            exit 1
+          fi
+          echo "Dispatched ref '${GITHUB_REF_NAME}' matches the head branch of PR #$PR_NUMBER."
+
       - name: Checks-out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 

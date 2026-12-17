@@ -169,10 +169,13 @@ author amends.
 3. **Approval + CI** — a human approving review from another collaborator on
    the current head, re-reviewed after new commits; `gh pr checks <N>`. The
    SonarQube Quality Gate requires 0 new issues; when every check is green
-   but `mergeStateStatus` is `BLOCKED`, enqueue:
+   but `mergeStateStatus` is `BLOCKED`, enqueue. Always pass `--ref` with
+   the PR's head branch: without `--ref`, `workflow_dispatch` starts from
+   the default branch and builds `main` under the PR's image label:
 
    ```bash
-   gh workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER=<N>
+   pr_branch=$(gh pr view <N> --repo cloud-pi-native/console --json headRefName --jq .headRefName)
+   gh workflow run 243523481 --repo cloud-pi-native/console --ref "$pr_branch" -f PR_NUMBER=<N>
    ```
 
 4. **Report only** — verdict: ledger N/N · approval state ·
