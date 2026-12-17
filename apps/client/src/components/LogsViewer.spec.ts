@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 
+import LogsViewer from './LogsViewer.vue'
+
 vi.mock('@/router/index.js', () => ({
   default: { push: vi.fn(), replace: vi.fn(), currentRoute: { value: { query: {} } } },
 }))
-
-import LogsViewer from './LogsViewer.vue'
 
 const apps: ReturnType<typeof createApp>[] = []
 const containers: HTMLElement[] = []
@@ -53,7 +53,7 @@ async function clickToggle(container: HTMLElement, testId: string) {
   await nextTick()
 }
 
-describe('LogsViewer hide toggles', () => {
+describe('logsViewer hide toggles', () => {
   it('shows the resume text instead of the JSON viewer when uncontrolled hideLogs flips', async () => {
     const container = mountLogsViewer()
     // full log rendered as JSON viewer (collapsed) — not the masked <pre>
