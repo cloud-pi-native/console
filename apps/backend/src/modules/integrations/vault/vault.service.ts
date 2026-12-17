@@ -39,7 +39,7 @@ import {
   PROJECT_SECURITY_GROUP_PATH_SUFFIX_PLUGIN_KEY,
   SECURITY_GROUP_PATH_PLUGIN_KEY,
 } from './vault.constants'
-import { generateProjectPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
+import { generateAppRoleSecretIdPath, generateProjectPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
 
 type ProjectScope = 'admin' | 'devops' | 'developer' | 'readonly' | 'security'
 
@@ -328,6 +328,7 @@ export class VaultService {
     const settled = await Promise.allSettled([
       this.client.deleteSysPoliciesAcl(policyName),
       this.client.deleteAuthApproleRole(roleName),
+      this.client.delete(generateAppRoleSecretIdPath(this.baseConfig.projectsRootDir, roleName)),
     ])
 
     for (const result of settled) {
