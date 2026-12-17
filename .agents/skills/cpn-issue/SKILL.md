@@ -33,32 +33,63 @@ Appliquer ces règles à la rédaction ou la révision d'un **titre et d'une
 description**, pas seulement à l'ouverture d'une issue. Une demande de
 rédaction n'autorise pas la publication ni les changements de métadonnées.
 
- - Write in French for anyone connected to or interested in the project, including non-developers. Explain the need, who is affected, its impact and the expected outcome. Take a step back from the implementation notes; do not merely translate their jargon.
- - **Before writing, systematically consult the relevant pages of https://cloud-pi-native.fr/** to choose the project's precise terms. Use the available browsing tools or identifiable official excerpts supplied for the task. Record the pages consulted separately from the copy-ready text; add a page to Références only when it helps understand the need, not just to prove a vocabulary lookup.
- - Preserve documented project terms and exact interface labels. Documentation guides vocabulary, but an old description does not prove current behavior. Check the reported facts separately. If a term is absent from the consulted pages, ambiguous or contradicted by current evidence, state the gap and scope of the lookup separately; use a plain description without inventing an official name. If the documentation cannot be reached, report it and mark the wording as provisional rather than claiming it is verified.
-- Make the title name the problem or expected outcome, not a component or proposed implementation. For example: « Préserver la configuration des déploiements lors du reprovisionnement », not « Corriger le fallback du mapper ». Apply only the prefix required by the effective form; do not copy markers from historical issues.
- - Keep the description focused on the need and observable acceptance criteria. Leave hypotheses, component names and implementation proposals in analysis comments; detailed technical explanations belong with the code and its documentation. Do not copy an undefined internal name into the context just because it appeared in the notes. Explain an indispensable technical term briefly, without replacing precise project vocabulary with vague wording.
- - Reread the title and body together: can someone unfamiliar with the code explain why this work matters and what result is expected? Remove repetitions and details that do not help answer that question. Do not impose an arbitrary word count or fill missing facts with invented detail.
+- Rédiger en français pour toute personne connectée au projet ou intéressée
+  par celui-ci, y compris les non-développeurs. Expliquer le besoin, qui est
+  concerné, son impact et le résultat attendu. Prendre du recul par rapport aux
+  notes d'implémentation ; ne pas se contenter de traduire leur jargon.
+- **Avant de rédiger**, consulter systématiquement les pages pertinentes de
+  https://cloud-pi-native.fr/ pour choisir les termes précis du projet.
+  Utiliser les outils de navigation disponibles ou des extraits officiels
+  identifiables fournis pour la tâche. Noter les pages consultées séparément du
+  texte prêt à l'emploi ; n'ajouter une page à Références que si elle aide à
+  comprendre le besoin, pas seulement pour prouver une recherche de vocabulaire.
+- Préserver les termes documentés du projet et les libellés exacts
+  d'interfaces. La documentation guide le vocabulaire, mais une ancienne
+  description ne prouve pas le comportement actuel. Vérifier séparément les
+  faits rapportés. Si un terme est absent des pages consultées, ambigu ou
+  contredit par les preuves actuelles, indiquer l'écart et le périmètre de la
+  consultation à part ; utiliser une description simple sans inventer de nom
+  officiel. Si la documentation est inaccessible, le signaler et marquer la
+  formulation comme provisoire plutôt que de prétendre qu'elle est vérifiée.
+- Le titre nomme le problème ou le résultat attendu, pas un composant ou une
+  implémentation proposée. Par exemple : « Préserver la configuration des
+  déploiements lors du reprovisionnement », pas « Corriger le fallback du
+  mapper ». N'appliquer que le préfixe exigé par le formulaire en vigueur ; ne
+  pas recopier les marqueurs des issues historiques.
+- Garder la description centrée sur le besoin et des critères d'acceptation
+  observables. Laisser hypothèses, noms de composants et propositions
+  d'implémentation dans les commentaires d'analyse ; les explications techniques
+  détaillées vont avec le code et sa documentation colocalisée. Ne pas recopier
+  un nom interne non défini dans le contexte rien que parce qu'il figurait
+  dans les notes. Expliquer brièvement un terme technique indispensable, sans
+  remplacer le vocabulaire précis du projet par des formulations vagues.
+- Relire le titre et le corps ensemble : une personne étrangère au code
+  peut-elle expliquer pourquoi ce travail compte et quel résultat est attendu ?
+  Retirer les répétitions et les détails qui n'aident pas à répondre à cette
+  question. Ne pas imposer de nombre de mots arbitraire ni combler les faits
+  manquants par des détails inventés.
 
 ## Ouverture
 
- 1. Search before creating — reuse a matching open issue instead of a
-    duplicate: `gh issue list --repo cloud-pi-native/console --state open
-    --search "<keywords>"`.
-2. Resolve and apply the effective form above. For a parent issue, use the
-   dedicated Épic convention below.
-3. Write the body in **French**, using the form’s headings. Describe the need,
-   scope and impact; where the form has a **Définition du fini**, use an
-   observable `- [ ]` acceptance tasklist. Do not prescribe a solution;
-   findings and analysis go in comments.
- 4. Free-text rules: terse — one statement per fact, no rephrasing (full
-    discipline in `cpn-dev`); natural paragraphs, no hard wrapping,
-    never run a formatter over a body; a literal `@` in prose triggers a
-    user/team mention — wrap it in a code span.
+1. Rechercher avant de créer — réutiliser une issue ouverte correspondante
+   plutôt qu'un doublon : `gh issue list --repo cloud-pi-native/console
+   --state open --search "<keywords>"`.
+2. Résoudre et appliquer le formulaire en vigueur ci-dessus. Pour une issue
+   parente, utiliser la convention Épic dédiée ci-dessous.
+3. Rédiger le corps en **français**, avec les titres du formulaire. Décrire
+   le besoin, le périmètre et l'impact ; quand le formulaire comporte une
+   **Définition du fini**, utiliser une tasklist d'acceptation observable
+   `- [ ]`. Ne pas prescrire de solution ; constats et analyses vont dans
+   les commentaires.
+4. Règles du texte libre : concis — un énoncé par fait, sans reformulation
+   (discipline complète dans `cpn-dev`) ; paragraphes naturels, sans retour
+   à la ligne forcé, ne jamais lancer de formateur sur un corps ; un `@`
+   littéral dans la prose déclenche une mention utilisateur/équipe —
+   l'entourer d'un code span.
 
-5. Before `gh issue create`, run the new-issue preflight in
-   `cpn-project`. Do not open the issue if the current PI Backlog cannot
-   be resolved.
+5. Avant `gh issue create`, exécuter le pré-vol de la nouvelle issue dans
+   `cpn-project`. Ne pas ouvrir l'issue si le PI Backlog courant ne peut
+   pas être résolu.
 
 ```bash
 gh issue create --repo cloud-pi-native/console \
@@ -73,75 +104,75 @@ manquantes avec l'URL de l'issue.
 
 ## Épic / issue parente
 
- Ouvrir une Épic seulement si plusieurs tickets livrables séparément
- concourent à un résultat commun qui mérite son propre suivi. Un ticket
- ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
- champ `Epic` de Socle ne créent la relation parent–enfant.
+Ouvrir une Épic seulement si plusieurs tickets livrables séparément
+concourent à un résultat commun qui mérite son propre suivi. Un ticket
+ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
+champ `Epic` de Socle ne créent la relation parent–enfant.
 
- 1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
+1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
    triage). Indiquer le formulaire dédié `EPIC.yml` résolu ci-dessus dans
    toute proposition de création d’Épic, avec le titre
-    `🌈 [EPIC] - <résultat>` et le label `epic` (le passer
-    explicitement à `gh issue create --label epic` si le corps est fourni
-    avec `--body-file`). Décrire le contexte, le besoin, le périmètre et la
-    **Définition du fini** du résultat global. Garder les références utiles
-    sans recopier les sous-issues en checklist. L’Épic n’est pas une unité
-    exécutable à placer en `Ready` pour `cpn-iterate`. Le milestone d’un
-    enfant n’est pas repris automatiquement sur l’Épic.
- 2. **Cadrage.** Selon le besoin, lier une décision d’architecture (ADR),
-    des exigences produit (PRD) ou une réflexion de fond. Si ce cadrage
-    demande du travail, le suivre dans un ticket enfant et y lier le
-    livrable ; si le livrable existe déjà, le référencer dans l’Épic. Ne
-    pas imposer les trois ni ouvrir le lot d’implémentation avant la
-    décision sur la direction à suivre.
- 3. **Tickets de travail.** Ouvrir ou réutiliser les tickets nécessaires
-    d’implémentation, de documentation et de campagne de recette (nouveauté
-    ou non-régression). Les rattacher comme sous-issues natives GitHub ;
-    poser séparément les dépendances (bloqueurs). Vérifier le parent de
-    chaque ticket avant écriture : ne rien changer s’il est déjà rattaché
-    à l’Épic, demander confirmation s’il a un autre parent, signaler un
-    accès ou un état non vérifiable au lieu de forcer le rattachement.
- 4. **MR.** Rattacher la MR au ticket qu’elle réalise via `cpn-pr`, pas
-    seulement à l’Épic. Si une campagne de recette ne change aucun fichier
-    du dépôt, consigner sa preuve dans le ticket ou un compte rendu lié,
-    sans créer de MR pour la forme.
- 5. **Clôture.** Appliquer la clôture délibérée ci-dessous à la définition
-    du fini globale et citer les preuves. La fermeture de la dernière
-    sous-issue ne suffit pas. Prendre [#3103 comme modèle](https://github.com/cloud-pi-native/console/issues/3103) :
-    l’étude et la décision y sont le résultat attendu, pas la migration.
+   `🌈 [EPIC] - <résultat>` et le label `epic` (le passer
+   explicitement à `gh issue create --label epic` si le corps est fourni
+   avec `--body-file`). Décrire le contexte, le besoin, le périmètre et la
+   **Définition du fini** du résultat global. Garder les références utiles
+   sans recopier les sous-issues en checklist. L’Épic n’est pas une unité
+   exécutable à placer en `Ready` pour `cpn-iterate`. Le milestone d’un
+   enfant n’est pas repris automatiquement sur l’Épic.
+2. **Cadrage.** Selon le besoin, lier une décision d’architecture (ADR),
+   des exigences produit (PRD) ou une réflexion de fond. Si ce cadrage
+   demande du travail, le suivre dans un ticket enfant et y lier le
+   livrable ; si le livrable existe déjà, le référencer dans l’Épic. Ne
+   pas imposer les trois ni ouvrir le lot d’implémentation avant la
+   décision sur la direction à suivre.
+3. **Tickets de travail.** Ouvrir ou réutiliser les tickets nécessaires
+   d’implémentation, de documentation et de campagne de recette (nouveauté
+   ou non-régression). Les rattacher comme sous-issues natives GitHub ;
+   poser séparément les dépendances (bloqueurs). Vérifier le parent de
+   chaque ticket avant écriture : ne rien changer s’il est déjà rattaché
+   à l’Épic, demander confirmation s’il a un autre parent, signaler un
+   accès ou un état non vérifiable au lieu de forcer le rattachement.
+4. **MR.** Rattacher la MR au ticket qu’elle réalise via `cpn-pr`, pas
+   seulement à l’Épic. Si une campagne de recette ne change aucun fichier
+   du dépôt, consigner sa preuve dans le ticket ou un compte rendu lié,
+   sans créer de MR pour la forme.
+5. **Clôture.** Appliquer la clôture délibérée ci-dessous à la définition
+   du fini globale et citer les preuves. La fermeture de la dernière
+   sous-issue ne suffit pas. Prendre [#3103 comme modèle](https://github.com/cloud-pi-native/console/issues/3103) :
+   l’étude et la décision y sont le résultat attendu, pas la migration.
 
- ### Vérifier les rattachements GitHub
- 
- Relire le parent de l’enfant et la liste paginée de l’Épic. Utiliser
- l’ID numérique de l’issue enfant, pas son numéro affiché ni son ID GraphQL.
- Vérifier d’abord que l’enfant existe et est accessible : une erreur de
- lecture ne prouve pas l’absence de parent. N’interpréter comme absence
- que le `404` « No parent issue found » de l’endpoint `parent` pour un
- enfant dont la lecture a réussi.
- 
- ```bash
- repo=cloud-pi-native/console
- child_id=$(gh api "repos/$repo/issues/$child" --jq .id) # arrêter si échec
- gh api "repos/$repo/issues/$child/parent" --jq .html_url
- # Arrêter si la lecture est ambiguë ou si le parent diffère de l’Épic.
- # Si le rattachement est autorisé et l’enfant n’a pas déjà un parent :
- gh api --method POST "repos/$repo/issues/$epic/sub_issues" -F sub_issue_id="$child_id"
- gh api "repos/$repo/issues/$epic/sub_issues" --paginate --jq '.[].html_url'
- gh api "repos/$repo/issues/$child/parent" --jq .html_url
- ```
- 
- Comparer les URL complètes attendues à la relecture. Si l’enfant vit
- ailleurs, utiliser son dépôt pour les lectures de l’enfant et de son
- parent ; l’écriture reste sur le dépôt de l’Épic.
- 
- ### Aligner des Épics existantes
- 
- Pour une passe de reprise, recenser les issues ouvertes et fermées dont
- le titre contient `Epic` ou `Épic` sans distinction de casse. Ne pas
- déduire le statut d’Épic du titre seul : lire le périmètre, les labels et
- les relations natives. Soumettre le lot motivé (titre, label, corps,
- relations ; cas inchangés ou ambigus) avant toute écriture. Préserver
- l’état et les décisions historiques, puis relire chaque changement.
+### Vérifier les rattachements GitHub
+
+Relire le parent de l’enfant et la liste paginée de l’Épic. Utiliser
+l’ID numérique de l’issue enfant, pas son numéro affiché ni son ID GraphQL.
+Vérifier d’abord que l’enfant existe et est accessible : une erreur de
+lecture ne prouve pas l’absence de parent. N’interpréter comme absence
+que le `404` « No parent issue found » de l’endpoint `parent` pour un
+enfant dont la lecture a réussi.
+
+```bash
+repo=cloud-pi-native/console
+child_id=$(gh api "repos/$repo/issues/$child" --jq .id) # arrêter si échec
+gh api "repos/$repo/issues/$child/parent" --jq .html_url
+# Arrêter si la lecture est ambiguë ou si le parent diffère de l’Épic.
+# Si le rattachement est autorisé et l’enfant n’a pas déjà un parent :
+gh api --method POST "repos/$repo/issues/$epic/sub_issues" -F sub_issue_id="$child_id"
+gh api "repos/$repo/issues/$epic/sub_issues" --paginate --jq '.[].html_url'
+gh api "repos/$repo/issues/$child/parent" --jq .html_url
+```
+
+Comparer les URL complètes attendues à la relecture. Si l’enfant vit
+ailleurs, utiliser son dépôt pour les lectures de l’enfant et de son
+parent ; l’écriture reste sur le dépôt de l’Épic.
+
+### Aligner des Épics existantes
+
+Pour une passe de reprise, recenser les issues ouvertes et fermées dont
+le titre contient `Epic` ou `Épic` sans distinction de casse. Ne pas
+déduire le statut d’Épic du titre seul : lire le périmètre, les labels et
+les relations natives. Soumettre le lot motivé (titre, label, corps,
+relations ; cas inchangés ou ambigus) avant toute écriture. Préserver
+l’état et les décisions historiques, puis relire chaque changement.
 
 ## Triage
 

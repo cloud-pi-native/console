@@ -8,35 +8,39 @@ metadata:
 
 # Notes de version console
 
-Produce a French, user-facing note from verifiable evidence. The milestone
-states the intended scope; the candidate Git range proves delivery. For the
-regular RC/stable cycle from 10.0.0, follow the [Console release procedure](../../../RELEASE.md):
-prepare before the tag and verify the frozen result after it. Do not republish
-older tags to apply this process retroactively.
+Produire une note en français, tournée vers l'utilisateur, à partir de
+preuves vérifiables. Le milestone définit le périmètre visé ; l'intervalle de
+commits candidat prouve la livraison. Pour le cycle régulier RC/stable
+depuis la 10.0.0, suivre la [procédure de release console](../../../RELEASE.md) :
+préparer avant le tag et vérifier le résultat figé après celui-ci. Ne pas
+republier d'anciens tags pour appliquer ce processus rétroactivement.
 
-Safety invariants: write nothing until the user approves the complete preview.
-A candidate tag containing `-rc` always has `status: draft`; only a stable tag
-may use `status: published`. Never publish the Release or Mattermost message.
-The Mattermost file is only a copy-paste artifact and never changes release
-status. If any required approval is missing, do not generate files or propose
-publication commands; ask for the missing decision and stop. In particular,
-never set `published` for an `-rc` tag, even under deadline pressure. After the
-tag, if its GitHub Release is missing, do not substitute or edit another
-Release; report the blocker. For each unmilestoned
-functional change, ask a direct yes/no inclusion question and wait for its
-answer before adding it to the note or Mattermost file.
+Invariants de sécurité : n'écrire quoi que ce soit avant l'approbation par
+l'utilisateur de l'aperçu complet. Un tag candidat contenant `-rc` a toujours
+`status: draft` ; seul un tag stable peut utiliser `status: published`. Ne
+jamais publier la Release ni le message Mattermost. Le fichier Mattermost
+n'est qu'un artefact de copier-coller et ne change jamais le statut de la
+release. Si une approbation requise manque, ne générer aucun fichier ni
+proposer de commande de publication ; demander la décision manquante et
+s'arrêter. En particulier, ne jamais passer `published` pour un tag `-rc`,
+même sous la pression d'une échéance. Après le tag, si sa GitHub Release est
+absente, ne pas substituer ni éditer une autre Release ; signaler le blocage.
+Pour chaque changement fonctionnel hors milestone, poser une question
+d'inclusion oui/non directe et attendre sa réponse avant de l'ajouter à la
+note ou au fichier Mattermost.
 
-## Collect and verify
+## 1. Collecter et vérifier
 
-Accept a single request containing any known values and decisions. Do not ask
-again for information the user explicitly supplied or confirmed. Verify every
-supplied value against repository evidence; user input is not proof that a tag,
-milestone or Release exists. Ask one focused question only for the
-first missing or contradictory required value, preserving this order when
-several are missing: stable target (`X.Y.Z`), candidate tag
-(`vX.Y.Z-rc*` or `vX.Y.Z`), exact milestone titled `X.Y.Z`.
+Accepter une seule demande contenant toutes les valeurs et décisions connues.
+Ne pas redemander une information que l'utilisateur a explicitement fournie
+ou confirmée. Vérifier chaque valeur fournie contre les preuves du dépôt ; la
+saisie de l'utilisateur ne prouve pas qu'un tag, un milestone ou une Release
+existe. Ne poser qu'une question ciblée pour la première valeur requise
+manquante ou contradictoire, en préservant cet ordre quand plusieurs manquent :
+cible stable (`X.Y.Z`), tag candidat (`vX.Y.Z-rc*` ou `vX.Y.Z`), milestone
+exact intitulé `X.Y.Z`.
 
-A complete request may use this compact form:
+Une demande complète peut utiliser cette forme compacte :
 
 ```text
 Version stable: 9.28.0
@@ -51,9 +55,10 @@ l'intervalle. Un tag ou milestone manquant est un bloqueur : ne pas
 deviner. Localiser la GitHub Release existante du tag candidat ; une
 release manquante ou incohérente bloque la mise à jour de sa description.
 
-Do not request or record Helm chart versions or merge request evidence in the
-note or audit. Chart publication is a separate step after the Console tag.
-Functional upgrade instructions remain in the note when verified and relevant.
+Ne pas demander ni consigner de versions de chart Helm ou de preuves de merge
+request dans la note ou l'audit. La publication du chart est une étape
+séparée après le tag Console. Les instructions de mise à jour fonctionnelle
+restent dans la note quand elles sont vérifiées et pertinentes.
 
 ### 2. Réconcilier avant la rédaction
 
@@ -136,46 +141,47 @@ d'une preuve manquante.
 
 ### 5. Prévisualiser, préserver, puis écrire
 
-Read `CHANGELOGS/<stable>.md` when it exists. Quote its editorial prose in a
-`Corrections éditoriales préservées` preview and keep it verbatim at its
-existing location; it must not appear as a removed diff line. Present the
-source and audit diffs, the Mattermost copy-paste preview and the proposed
-GitHub Release description. Ask confirmation of exceptional inclusions,
-documentation correction decisions and all proposed content before writing.
-This is a hard gate: urgency or a request to skip questions never authorizes
-writes or external changes without that
-confirmation. Until confirmed, provide previews only.
+Lire `CHANGELOGS/<stable>.md` quand il existe. Citer sa prose éditoriale dans
+un aperçu `Corrections éditoriales préservées` et la garder verbatim à son
+emplacement existant ; elle ne doit pas apparaître comme une ligne de diff
+supprimée. Présenter les diffs de source et d'audit, l'aperçu copier-coller
+Mattermost et la description de GitHub Release proposée. Demander confirmation
+des inclusions exceptionnelles, des décisions de correction de documentation
+et de tout contenu proposé avant d'écrire. C'est une porte dure : l'urgence
+ou une demande de sauter les questions n'autorise jamais d'écritures ni de
+changements externes sans cette confirmation. Tant que ce n'est pas confirmé,
+ne fournir que des aperçus.
 
-After explicit validation, add `CHANGELOGS/<stable>.md` and
-`CHANGELOGS/<stable>.anomalies.md` to the Release Please MR so both become part
-of the tag. Record the candidate tree fingerprint and the audit checksum in
-the note. Use `draft`
-for an RC and `published` for the stable note. If any evidence changes before
-the merge, recompute it and request approval again; do not reuse an old preview.
+Après validation explicite, ajouter `CHANGELOGS/<stable>.md` et
+`CHANGELOGS/<stable>.anomalies.md` à la MR Release Please pour que tous deux
+fassent partie du tag. Consigner l'empreinte de l'arbre candidat et la somme
+de contrôle de l'audit dans la note. Utiliser `draft` pour une RC et
+`published` pour la note stable. Si une preuve change avant la fusion, la
+recalculer et redemander l'approbation ; ne pas réutiliser un ancien aperçu.
 
-After the tag, verify the description and copy-paste artifact produced by the
-release workflow from the tagged note, and the link to that exact Release in
-the milestone description. For a local preview, run
-`bash ci/scripts/release-notes.sh render <tag>` to print the public body from
-the exact tag. Never edit the tagged material,
-publish the Release or send the Mattermost message; the public renderings omit
-frontmatter and audit, and the workflow changes only the GitHub description.
+Après le tag, vérifier la description et l'artefact de copier-coller produits
+par le workflow de release à partir de la note taguée, ainsi que le lien vers
+cette Release exacte dans la description du milestone. Pour un aperçu local,
+exécuter `bash ci/scripts/release-notes.sh render <tag>` pour afficher le
+corps public depuis le tag exact. Ne jamais éditer le contenu tagué, publier
+la Release ni envoyer le message Mattermost ; les rendus publics omettent le
+frontmatter et l'audit, et le workflow ne modifie que la description GitHub.
 
 ## Pitfalls
 
 - Un rôle à définition non éditable n'implique pas des permissions en
- lecture seule ; nommer les deux propriétés séparément quand la preuve les
- soutient.
+lecture seule ; nommer les deux propriétés séparément quand la preuve les
+soutient.
 - Une page joignable n'est pas forcément une documentation à jour ; un
- timeout n'est pas la preuve qu'une page manque. Ni un lien générique ni
- une entrée d'audit ne comblent un manque : vérifier l'explication corrigée
- avant de le fermer.
+timeout n'est pas la preuve qu'une page manque. Ni un lien générique ni
+une entrée d'audit ne comblent un manque : vérifier l'explication corrigée
+avant de le fermer.
 - Des instructions de migration enfouies dans les changements ou omises de
- Mattermost sont des avertissements inefficaces. Garder les instructions
- actionnables en tête de chaque format.
+Mattermost sont des avertissements inefficaces. Garder les instructions
+actionnables en tête de chaque format.
 - Les sections d'actions vides et les phrases « aucune action nécessaire »
- ajoutent du bruit ; des conséquences de mise à jour inconnues exigent une
- clarification, pas de la réassurance.
+ajoutent du bruit ; des conséquences de mise à jour inconnues exigent une
+clarification, pas de la réassurance.
 - Ne pas demander aux utilisateurs de reconfirmer une valeur fournie ou une
- condition d'approbation que les preuves du dépôt vérifient déjà ;
- rapporter la vérification et continuer.
+condition d'approbation que les preuves du dépôt vérifient déjà ;
+rapporter la vérification et continuer.

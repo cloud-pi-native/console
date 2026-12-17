@@ -8,7 +8,7 @@ metadata:
   version: '1.4.0'
 ---
 
-# Workflow dev console
+# Workflow de dev console
 
 ## Pile technique
 
@@ -136,9 +136,11 @@ flux navigateur, des données d'API, le routing, l'authentification ou les
 fixtures E2E. La suite exige la stack CI et ses données seedées ; ne jamais
 l'exécuter contre `docker:dev`.
 
-If a development stack is active, stop it with `mise run docker:dev:clean` before starting CI because
-both Compose configurations share container names and ports. Install the pinned tools with
-`mise install`; the E2E runner loads the `ci` profile without local `.env` files.
+Si une stack de développement est active, l'arrêter avec
+`mise run docker:dev:clean` avant de lancer la CI, car les deux
+configurations Compose partagent les mêmes noms de conteneurs et ports.
+Installer les outils épinglés avec `mise install` ; le lanceur E2E charge le
+profil `ci` sans fichiers `.env` locaux.
 
 Utiliser le lanceur E2E unique, puis nettoyer même en cas d'échec :
 
