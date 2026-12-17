@@ -5,7 +5,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { VaultError, VaultHttpClientService } from './vault-http-client.service'
-import { generateAppRoleSecretIdPath, generateGitlabMirrorCredPath, generateSecretGroupPath, generateSonarqubeCredPath, generateTechReadOnlyCredPath, isVaultNotFound } from './vault.utils'
+import { generateAppRoleSecretIdPath, generateGitlabMirrorCredPath, generateSecretGroupPath, generateSonarqubeCredPath, generateTechReadOnlyCredPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
 
 export interface VaultSysPoliciesAclUpsertRequest {
   policy: string
@@ -439,6 +439,10 @@ export class VaultClientService {
       return true
     } catch (error) {
       if (isVaultNotFound(error)) return false
+      // Vault answers 400 "invalid secret_id" for an unknown or revoked
+      // secret-id on an existing role — the recreated-zone case — while 404
+      // means the role itself is gone.
+      if (isVaultBadRequest(error)) return false
       if (error instanceof VaultError && error.status === 403) return false
       throw error
     }
