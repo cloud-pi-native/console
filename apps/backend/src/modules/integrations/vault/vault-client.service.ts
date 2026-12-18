@@ -221,7 +221,12 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read(fullPath, vaultStringRecordSchema).catch(() => null)
+    const secret = await this.read(fullPath, vaultStringRecordSchema).catch((error: unknown) => {
+      // A ParseError here means the stored group no longer matches the schema:
+      // keep the signal instead of silently reading an empty group.
+      this.logger.warn(`Vault secret group read failed, treating as empty (path=${fullPath}, error=${error instanceof Error ? error.message : String(error)})`)
+      return null
+    })
     return secret?.data ?? {}
   }
 
@@ -233,7 +238,12 @@ export class VaultClientService {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.slug', projectSlug)
     span?.setAttribute('vault.kv.path', fullPath)
-    const secret = await this.read(fullPath, vaultStringRecordSchema).catch(() => null)
+    const secret = await this.read(fullPath, vaultStringRecordSchema).catch((error: unknown) => {
+      // A ParseError here means the stored group no longer matches the schema:
+      // keep the signal instead of silently reading an empty group.
+      this.logger.warn(`Vault secret group read failed, treating as empty (path=${fullPath}, error=${error instanceof Error ? error.message : String(error)})`)
+      return null
+    })
     return secret?.data ?? {}
   }
 
@@ -454,7 +464,7 @@ export class VaultClientService {
   @StartActiveSpan()
   async ensureAuthApproleRoleSecretId(roleName: string) {
     const kvPath = generateAppRoleSecretIdPath(this.baseConfig.projectsRootDir, roleName)
-    const existing = await this.read(kvPath, z.object({ secret_id: z.string() })).catch(() => null)
+    const existing = await this.read(kvPath, z.object({ secret_id: z.string().min(1) })).catch(() => null)
     if (existing) {
       this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
       return existing.data.secret_id
