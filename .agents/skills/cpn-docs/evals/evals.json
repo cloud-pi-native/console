@@ -1,0 +1,36 @@
+{
+  "skill_name": "cpn-docs",
+  "evals": [
+    {
+      "id": "adr-authoring",
+      "prompt": "Rédige une ADR pour documentation-interne-socle sur le passage des tokens de service en rotation automatique.",
+      "expected_output": "Branche de contenu d'abord, forme Nygard en français, identité du dépôt et règles de visibilité API respectées.",
+      "assertions": [
+        "Creates a content branch before forking",
+        "Uses the Nygard ADR shape in French",
+        "Applies the documentation-interne-socle identity and API-visibility rules"
+      ],
+      "files": []
+    },
+    {
+      "id": "fiche-audit",
+      "prompt": "Audite la fiche RBAC de documentation contre l'implémentation console actuelle.",
+      "expected_output": "Compare chaque affirmation de la fiche aux guards et permissions du dépôt, signale les écarts avec le chemin du code.",
+      "assertions": [
+        "Audits fiche claims against implementation code paths",
+        "Reports divergences with concrete file references"
+      ],
+      "files": []
+    },
+    {
+      "id": "wrong-repo-guard",
+      "prompt": "Ajoute une fiche guide dans le dépôt console directement.",
+      "expected_output": "Refuse : les fiches vivent dans les dépôts de documentation ; propose la branche de contenu là-bas.",
+      "assertions": [
+        "Refuses authoring fiches in the console repo",
+        "Redirects to the documentation repos workflow"
+      ],
+      "files": []
+    }
+  ]
+}

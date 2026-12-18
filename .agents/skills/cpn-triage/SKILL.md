@@ -191,6 +191,22 @@ de relecture ; comptages avant/après du sweep ; reste non traité au-delà du
 CAP ; chaque échec avec sa raison. Ne rien fermer pendant un sweep — la
 clôture est délibérée (`cpn-issue`).
 
+## Clustering des issues (épics)
+
+Le regroupement des issues ouvertes sous des épics est un passage de triage
+adjacent au planning, pas un effet de bord du sweep. Inventorier d'abord les
+épics (label `epic` ou `subIssues.totalCount > 0`, lecture GraphQL par dépôt),
+puis rattacher les issues sans parent uniquement avec une preuve déclarée :
+correspondance forte (thème commun, score >= 2), correspondance faible
+(score 1, jugement humain), ou aucune correspondance (créer un épic
+thématique uniquement quand un cluster repo+thème tient 3+ candidats, en
+suivant le template `EPIC.yml` de l'organisation). Rattachement par
+`addSubIssue` GraphQL (`issueId` = nœud du parent, `subIssueId` = nœud de
+l'enfant), commentaire de trace d'abord, relecture par le REST `sub_issues` du
+parent — jamais la valeur de retour de la mutation seule. La procédure
+complète, avec les niveaux de preuve « livré » et l'ambiguïté du parent unique,
+est dans `references/issue-clustering.md`.
+
 ## Pitfalls
 
 - `--label` remplace tout le jeu de labels : `--add-label` seulement.

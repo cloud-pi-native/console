@@ -142,7 +142,7 @@ gh project item-add <NUMÉRO> --owner cloud-pi-native \
 # PR : même commande avec l'URL de la PR ; content.type les distingue
 ```
 
-L'ajout au Projet ne dépend pas du triage. Une carte ajoutée peut arriver sans `Status` : poser immédiatement celui de la phase réelle (étape 3).
+L'ajout au Projet ne dépend pas du triage. Le triage (`cpn-triage`) est le garde-fou pour passer l'issue à `Ready`, pas pour l'ajouter au projet.
 
 ### 3. Poser Status sur la phase réelle
 
@@ -180,7 +180,7 @@ lieu. Si la sélection inline échoue sur ce type, sonder d'abord son
 `ProjectV2ItemFieldSingleSelectValue` — puis sélectionner sur ce type :
 deviner deux fois sans introspection coûte deux allers-retours pour rien.
 
-## Gate des mutations en lot
+## Garde-fou des mutations en lot
 
 Un lot d'écritures Projects V2 est gated, pas tiré. Avant toute édition en
 série : table complète — item, champ, valeur actuelle, valeur cible — et
