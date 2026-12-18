@@ -1,7 +1,6 @@
-import type { HttpStatus } from '@nestjs/common'
 import type { ConfigType } from '@nestjs/config'
 import type z from 'zod'
-import { Inject, Injectable } from '@nestjs/common'
+import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { harborConfigFactory } from '../../../config/harbor.config'
 import { encodeBasicAuth } from './registry.utils'
@@ -18,6 +17,9 @@ export interface RegistryFetchOptions {
 export interface RegistryResponse<T = unknown> {
   status: HttpStatus
   data: T | null
+  // Raw error body (>= 400): unknown shape, never validated — callers that
+  // need it (e.g. isRegistryConflict) read `error`, not `data`.
+  error?: unknown
 }
 
 export type RegistryErrorKind
@@ -104,14 +106,17 @@ export class RegistryHttpClientService {
 }
 
 async function handleResponse<S extends z.ZodType>(response: Response, schema: S, context: { method: string, path: string }): Promise<RegistryResponse<z.infer<S>>> {
+  // Shared contract (#3197): a 204 no-content reads as null, unvalidated.
+  if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
   const contentTypeJson = contentType.includes('application/json')
   const body: unknown = contentTypeJson ? await response.json() : await response.text()
-  // Error bodies follow a different shape than the success schema: callers
-  // branch on status and read them raw, so they are never validated.
-  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
-  // Every success body goes through the schema — including an empty body,
-  // parsed as null — so a typed read can never bypass Zod (#3210 review).
+  // Error bodies follow a different shape than the success schema: they are
+  // carried raw on `error` (unknown, never validated) and never typed as data.
+  if (response.status >= 400) return { status: response.status, data: null, error: body }
+  // A non-empty non-JSON success body is malformed and fails loudly; an empty
+  // body still goes through the schema as null (Harbor answers some mutations
+  // with an empty 200 — emptyResponseSchema = z.null()).
   if (!contentTypeJson && body !== '') {
     throw new RegistryError('ParseError', 'Registry returned a non-JSON success body', {
       status: response.status,

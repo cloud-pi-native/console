@@ -26,7 +26,7 @@ const harborErrorBodySchema = z.object({
 export function isRegistryConflict(response: RegistryResponse<unknown>): boolean {
   if (response.status === HttpStatus.CONFLICT) return true
   if (response.status !== HttpStatus.BAD_REQUEST) return false
-  const parsed = harborErrorBodySchema.safeParse(response.data)
+  const parsed = harborErrorBodySchema.safeParse(response.error ?? response.data)
   return parsed.success && parsed.data.errors.some(error => error.code === 'CONFLICT')
 }
 
