@@ -443,7 +443,9 @@ export class VaultClientService {
       // secret-id on an existing role — the recreated-zone case — while 404
       // means the role itself is gone.
       if (isVaultBadRequest(error)) return false
-      if (error instanceof VaultError && error.status === 403) return false
+      // A 403 means the token may create secret-ids but not call the lookup
+      // endpoint — it says nothing about the secret's validity. Propagate it
+      // instead of minting a new secret on every reconciliation.
       throw error
     }
   }

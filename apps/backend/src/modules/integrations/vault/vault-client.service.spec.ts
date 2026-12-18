@@ -229,13 +229,15 @@ describe('vault', () => {
       expect(minted).toBe(false)
     })
 
-    it('mints a new secret-id when the persisted one no longer validates (deleted zone)', async () => {
+    it('propagates a 403 lookup denial without minting a new secret-id', async () => {
+      // A token allowed to create secret-ids but not to call /secret-id/lookup gets a
+      // 403 even with a valid secret: renewing on 403 would re-mint on every
+      // reconciliation and accumulate credentials.
       const projectSlug = makeProjectSlug()
       let minted = false
-      let persisted: unknown
       server.use(
         http.get(`${vaultUrl}/v1/kv/data/*`, () => {
-          return HttpResponse.json({ data: { data: { secret_id: 'stale-secret' }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+          return HttpResponse.json({ data: { data: { secret_id: 'persisted-secret' }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
         }),
         http.post(`${vaultUrl}/v1/auth/approle/role/*/secret-id/lookup`, () => {
           return HttpResponse.json({ errors: ['permission denied'] }, { status: HttpStatus.FORBIDDEN })
@@ -244,17 +246,10 @@ describe('vault', () => {
           minted = true
           return HttpResponse.json({ data: { secret_id: 'fresh-secret' } })
         }),
-        http.post(`${vaultUrl}/v1/kv/data/*`, async ({ request }) => {
-          persisted = await request.json()
-          return HttpResponse.json({})
-        }),
       )
 
-      const secretId = await service.ensureAuthApproleRoleSecretId(projectSlug)
-
-      expect(secretId).toBe('fresh-secret')
-      expect(minted).toBe(true)
-      expect(persisted).toEqual({ data: { secret_id: 'fresh-secret' } })
+      await expect(service.ensureAuthApproleRoleSecretId(projectSlug)).rejects.toMatchObject({ status: HttpStatus.FORBIDDEN })
+      expect(minted).toBe(false)
     })
 
     it('mints a new secret-id when the lookup answers 400 invalid secret_id (recreated zone)', async () => {
