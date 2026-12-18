@@ -54,7 +54,7 @@ jobs:
             exit 1
           fi
           if [[ "$head_oid" != "${GITHUB_SHA}" ]]; then
-            echo "::error::PR #$PR_NUMBER head $head_oid does not match the dispatched GITHUB_SHA ${GITHUB_SHA} — a commit was pushed after dispatch (or the ref is a same-named fork branch). Re-run with --ref \"$head_oid\"." >&2
+            echo "::error::PR #$PR_NUMBER head $head_oid does not match the dispatched GITHUB_SHA ${GITHUB_SHA} — a commit was pushed after dispatch (or the ref is a same-named fork branch). Re-run with --ref \"$head\" on the PR branch (the dispatch API only accepts a branch or tag, not a SHA), so the branch's current head is tested." >&2
             exit 1
           fi
           echo "Dispatched ref '${GITHUB_REF_NAME}' at ${GITHUB_SHA} matches the head of PR #$PR_NUMBER."
