@@ -14,6 +14,8 @@ export interface NexusFetchOptions {
 export interface NexusResponse<T = unknown> {
   status: HttpStatus
   data: T | null
+  // Raw error body (>= 400): unknown shape, never validated, never typed as data.
+  error?: unknown
 }
 
 export type NexusErrorKind
@@ -131,10 +133,25 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
   if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
   const contentTypeJson = contentType.includes('application/json')
-  const body: unknown = contentTypeJson ? await response.json() : await response.text()
-  // Error bodies follow a different shape than the success schema: callers
-  // branch on status and read them raw, so they are never validated.
-  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
+  let body: unknown
+  if (contentTypeJson) {
+    try {
+      body = await response.json()
+    } catch {
+      // A truncated body with a JSON content-type must surface as a contract
+      // violation, not as a bare SyntaxError outside the ParseError contract.
+      throw new NexusError('ParseError', 'Nexus returned an unreadable JSON body', {
+        status: response.status,
+        method: context.method,
+        path: context.path,
+      })
+    }
+  } else {
+    body = await response.text()
+  }
+  // Error bodies follow a different shape than the success schema: they are
+  // carried raw on `error` (unknown, never validated) and never typed as data.
+  if (response.status >= 400) return { status: response.status, data: null, error: body }
   // A 204 no-content is already covered above; any other non-JSON success
   // body is malformed (e.g. an empty 200) and must fail loudly instead of
   // being read as an empty list downstream.
