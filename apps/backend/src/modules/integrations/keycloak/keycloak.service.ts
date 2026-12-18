@@ -142,8 +142,6 @@ export class KeycloakService {
       'keycloak.users.count': users.length,
     })
     this.logger.debug(`Reconciling Keycloak state (projects=${projects.length}, adminRoles=${adminRoles.length}, users=${users.length})`)
-    // Sequential on purpose: admin-role and project groups can add the same user,
-    // and a rekeyed id must land before the next add — see ensureProjectGroups.
     await this.ensureAdminRoleGroups(adminRoles, users)
     await this.ensureProjectGroups(projects)
     await this.purgeOrphanGroups(projects)
@@ -155,9 +153,6 @@ export class KeycloakService {
     const span = trace.getActiveSpan()
     span?.setAttribute('keycloak.projects.count', projects.length)
     this.logger.verbose(`Reconciling Keycloak project groups (${projects.length})`)
-    // Sequential on purpose: a rekeyed user id is applied to the in-memory project
-    // before later groups add the same user, so one rekey transaction per pass and
-    // no rekey cache is needed.
     for (const project of projects) {
       await this.ensureProjectGroup(project)
     }
@@ -178,8 +173,6 @@ export class KeycloakService {
 
     span?.setAttribute('keycloak.project_group.id', projectGroup.id)
 
-    // Sequential on purpose: both paths can add the same user, and a rekeyed id
-    // must be applied to the in-memory project before the next add — see ensureProjectGroups.
     await this.ensureProjectGroupMembers(project, projectGroup)
     await this.ensureConsoleGroup(project, projectGroup)
     this.logger.verbose(`Keycloak project group reconciled (${project.slug}): groupId=${projectGroup.id}`)
@@ -210,7 +203,6 @@ export class KeycloakService {
     })
     const rolesWithOidcGroup = adminRoles.filter(r => isNonEmptyGroupPath(r.oidcGroup) && !isExternalRoleType(r.type))
     span?.setAttribute('keycloak.admin_roles.oidc_group.count', rolesWithOidcGroup.length)
-    // Sequential on purpose: same user may sit in several role groups — see ensureProjectGroups.
     for (const role of rolesWithOidcGroup) {
       await this.ensureAdminRoleGroup(role, users)
     }
@@ -248,7 +240,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, roleGroup.id, roleGroup.name)
+        await this.maybeAddUserToAdminGroup(userId, roleGroup.id, roleGroup.name, users)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -323,7 +315,19 @@ export class KeycloakService {
     }
   }
 
-  private async maybeAddUserToGroup(userId: string, groupId: string, groupName: string, project?: ProjectWithDetails) {
+  private async maybeAddUserToGroup(project: ProjectWithDetails, userId: string, groupId: string, groupName: string) {
+    await this.addUserToGroupWithRekey(userId, groupId, groupName, (oldId, newId) => this.applyRekeyToProject(project, oldId, newId))
+  }
+
+  private async maybeAddUserToAdminGroup(userId: string, groupId: string, groupName: string, users: UserWithAdminRoles[]) {
+    await this.addUserToGroupWithRekey(userId, groupId, groupName, (oldId, newId) => {
+      for (const u of users) {
+        if (u.id === oldId) u.id = newId
+      }
+    })
+  }
+
+  private async addUserToGroupWithRekey(userId: string, groupId: string, groupName: string, applyRekey: (oldId: string, newId: string) => void) {
     try {
       await this.keycloak.addUserToGroup(userId, groupId)
       this.logger.log(`Added user to Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
@@ -332,10 +336,7 @@ export class KeycloakService {
       if (status === 404) {
         const rekeyed = await this.reconcileUserId(userId)
         if (rekeyed) {
-          // Keep the new id as the desired identity for every membership of the
-          // same reconciliation, not just this group: later desired sets read the
-          // in-memory project, so rekey it in place.
-          if (project) this.applyRekeyToProject(project, userId, rekeyed.id)
+          applyRekey(userId, rekeyed.id)
           await this.keycloak.addUserToGroup(rekeyed.id, groupId)
           this.logger.log(`Added re-keyed user to Keycloak group: userId=${rekeyed.id} groupId=${groupId} groupName=${groupName}`)
           return
@@ -387,7 +388,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name, project)
+        await this.maybeAddUserToGroup(project, userId, group.id, group.name)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -417,7 +418,6 @@ export class KeycloakService {
     const rolesWithOidcGroup = project.roles.filter(r => isNonEmptyGroupPath(r.oidcGroup))
     span?.setAttribute('project.roles.oidc_group.count', rolesWithOidcGroup.length)
 
-    // Sequential on purpose: same user may sit in several role groups — see ensureProjectGroups.
     for (const role of rolesWithOidcGroup) {
       await this.ensureRoleGroup(project, role, group)
     }
@@ -444,7 +444,7 @@ export class KeycloakService {
       keep: new Set(holders),
       keyOf: member => member.id,
       add: async (userId) => {
-        await this.maybeAddUserToGroup(userId, ownerGroup.id, ownerGroup.name, project)
+        await this.maybeAddUserToGroup(project, userId, ownerGroup.id, ownerGroup.name)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -571,11 +571,10 @@ export class KeycloakService {
     span?.setAttribute('keycloak.group.members.desired', desiredMemberIds.length)
 
     let addedCount = 0
-    // Sequential on purpose: see ensureProjectGroups (no concurrent rekey of the same user).
     for (const member of project.members) {
       if (!members.some(m => m.id === member.user.id) && member.roleIds.includes(role.id)) {
         addedCount++
-        await this.maybeAddUserToGroup(member.user.id, group.id, group.name, project)
+        await this.maybeAddUserToGroup(project, member.user.id, group.id, group.name)
       }
     }
 
@@ -583,7 +582,7 @@ export class KeycloakService {
     // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
     if (isAdminRole(project, role)) {
       addedCount++
-      await this.maybeAddUserToGroup(project.ownerId, group.id, group.name, project)
+      await this.maybeAddUserToGroup(project, project.ownerId, group.id, group.name)
     }
 
     span?.setAttribute('keycloak.group.members.added', addedCount)
@@ -620,7 +619,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name, project)
+        await this.maybeAddUserToGroup(project, userId, group.id, group.name)
       },
       remove: async (member) => {
         if (!member.id) {
