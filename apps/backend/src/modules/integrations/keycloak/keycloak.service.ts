@@ -421,6 +421,9 @@ export class KeycloakService {
         .filter(r => isNonEmptyGroupPath(r.oidcGroup))
         .map(r => toRoleRelativeGroupPath(r, consoleGroup)),
     )
+    // The virtual owner group is re-created by ensureOwnerGroup just before
+    // this purge; no system role maps to it, so protect it explicitly.
+    desiredRelativePaths.add('/owner')
     span?.setAttribute('keycloak.role_groups.desired', desiredRelativePaths.size)
 
     const protectedPaths = new Set(
