@@ -284,11 +284,9 @@ export class KeycloakService {
     this.logger.log(`Orphan Keycloak group cleanup completed (purged=${purgedCount})`)
   }
 
-  /**
-   * Re-keys a console user whose stored id no longer exists in Keycloak:
-   * re-resolves by email, moves FK children, swaps User.id. Humans only
-   * (bots are not Keycloak-keyed); undefined when nothing changed.
-   */
+  // Re-keys a console user whose stored id no longer exists in Keycloak:
+  // re-resolves by email, moves FK children, swaps User.id. Humans only
+  // (bots are not Keycloak-keyed); undefined when nothing changed
   private async reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
     const stored = await this.datastore.getUserWithChildren(userId)
     if (!stored || stored.type !== 'human') return undefined
@@ -306,10 +304,8 @@ export class KeycloakService {
     return rekeyed
   }
 
-  /**
-   * In-memory counterpart of the DB rekey: subsequent desired-member sets in the
-   * same reconciliation must use the new id, not the stale stored one.
-   */
+  // In-memory counterpart of the DB rekey: subsequent desired-member sets in the
+  // same reconciliation must use the new id, not the stale stored one
   private applyRekeyToProject(project: ProjectWithDetails, oldId: string, newId: string) {
     if (project.ownerId === oldId) (project as { ownerId: string }).ownerId = newId
     for (const member of project.members) {
@@ -488,12 +484,10 @@ export class KeycloakService {
     await this.purgeOrphanRoleGroupChildren(project, consoleGroup.id, consoleGroup.path, protectedPaths)
   }
 
-  /**
-   * Deletes console-created children of parentGroup that no protected path
-   * claims, recursing into kept children so nested orphans are pruned too.
-   * Protected paths are console-absolute so every recursion level compares
-   * childPath in the same frame.
-   */
+  // Deletes console-created children of parentGroup that no protected path
+  // claims, recursing into kept children so nested orphans are pruned too
+  // Protected paths are console-absolute so every recursion level compares
+  // childPath in the same frame
   private async purgeOrphanRoleGroupChildren(
     project: ProjectWithDetails,
     parentId: string,
