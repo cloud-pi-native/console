@@ -193,7 +193,6 @@ export class SonarqubeService implements OnModuleInit {
     await this.vault.deleteSonarqubeUser(project.slug)
     this.logger.verbose(`Deleted SonarQube vault credentials (slug=${project.slug})`)
 
-    // Last: the groups still carry permissions on the repositories deleted above.
     const rolePaths = await this.getProjectRoleGroupPaths(project)
     const groups = listRoleGroupPaths(rolePaths)
     const results = await Promise.all([...groups].map(group => this.deleteAuthorizationsGroupByName(group)))
@@ -376,8 +375,6 @@ export class SonarqubeService implements OnModuleInit {
   private async deleteAuthorizationsGroupByName(name: string): Promise<boolean> {
     const { groups } = await this.client.searchAuthorizationsGroups({ q: name })
     const group = groups.find(g => g.name === name)
-    // Deletion must be idempotent: the project DELETE is replayable after a failed
-    // cleanup, and the replay finds the groups already removed by the first pass.
     if (!group) {
       this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
       return false
@@ -386,8 +383,6 @@ export class SonarqubeService implements OnModuleInit {
       await this.client.deleteAuthorizationsGroupById(group.id)
       return true
     } catch (error) {
-      // A concurrent cleanup (or two roles configured on the same group) can remove
-      // the group between the search and this DELETE — the 404 is not a real failure.
       if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
         this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
         return false
@@ -499,10 +494,7 @@ export class SonarqubeService implements OnModuleInit {
   }
 }
 
-// Every SonarQube group the project owns: each path is prefixed with its slug (#3114).
 function listRoleGroupPaths(rolePaths: SonarqubeRolePaths): Set<string> {
-  // Two configured roles can point to the same group (e.g. devops suffix set to
-  // /console/admin): deleting the same group twice races and the loser gets a 404.
   return new Set([
     ...rolePaths.admin,
     ...rolePaths.devops,
