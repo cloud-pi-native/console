@@ -431,6 +431,27 @@ describe('nexusClientService', () => {
       await expect(service.getSecurityUsers(makeUserId())).resolves.toEqual([])
     })
 
+    it('rejects a malformed 200 (empty, non-JSON) instead of reading it as an empty list', async () => {
+      server.use(
+        http.get(`${nexusUrl}/service/rest/v1/security/users`, () => new HttpResponse(null, { status: HttpStatus.OK })),
+      )
+
+      await expect(service.getSecurityUsers(makeUserId())).rejects.toMatchObject({ kind: 'ParseError', status: HttpStatus.OK })
+    })
+
+    it('does not swallow a malformed listing on collision reload (empty 200)', async () => {
+      const user = makeNexusUser()
+      server.use(
+        http.post(`${nexusUrl}/service/rest/v1/security/users`, () =>
+          HttpResponse.json({ errorMessage: 'User already exists' }, { status: HttpStatus.CONFLICT })),
+        http.get(`${nexusUrl}/service/rest/v1/security/users`, () => new HttpResponse(null, { status: HttpStatus.OK })),
+      )
+
+      // The malformed 200 must surface as ParseError, never as an empty list
+      // that ensure() would read as "user absent".
+      await expect(service.ensureSecurityUsers(user)).rejects.toMatchObject({ kind: 'ParseError', status: HttpStatus.OK })
+    })
+
     it('ensures a user: reloads the listing on collision', async () => {
       const user = makeNexusUser()
       server.use(

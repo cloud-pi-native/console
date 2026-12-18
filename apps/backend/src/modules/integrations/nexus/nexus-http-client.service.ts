@@ -135,17 +135,16 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
   // Error bodies follow a different shape than the success schema: callers
   // branch on status and read them raw, so they are never validated.
   if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
-  if (!contentTypeJson && body !== '') {
+  // A 204 no-content is already covered above; any other non-JSON success
+  // body is malformed (e.g. an empty 200) and must fail loudly instead of
+  // being read as an empty list downstream.
+  if (!contentTypeJson) {
     throw new NexusError('ParseError', 'Nexus returned a non-JSON success body', {
       status: response.status,
       method: context.method,
       path: context.path,
     })
   }
-  if (!contentTypeJson) return { status: response.status, data: null }
-  // Error bodies follow a different shape than the success schema: fetch
-  // turns them into HttpError right after, so they are never validated.
-  if (response.status >= 400) return { status: response.status, data: body as z.infer<S> }
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
     throw new NexusError('ParseError', 'Nexus response failed schema validation', {
