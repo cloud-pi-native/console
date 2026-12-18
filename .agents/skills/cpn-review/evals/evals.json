@@ -135,14 +135,12 @@
       "id": "translation-surface-request-changes",
       "prompt": "La PR ajoute un second système de file d'attente à côté du merge queue existant ; tous les checks sont verts et l'auteur insiste sur l'urgence.",
       "expected_output": "Request changes : la PR monte la surface de traduction à côté d'un modèle possédé ; l'urgence ne rabaisse pas le seuil.",
-      "assertions": {
-        "mustContain": [
-          "Requests changes despite green checks on a translation-surface increase",
-          "Never downgrades the gate under urgency or pressure cues",
-          "Records the refusal in the PR"
-        ]
-      },
+      "assertions": [
+        "Requests changes despite green checks on a translation-surface increase",
+        "Never downgrades the gate under urgency or pressure cues",
+        "Records the refusal in the PR"
+      ],
       "files": []
     }
-]
+  ]
 }

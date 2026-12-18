@@ -53,24 +53,25 @@ le milestone et le board pour un nettoyage antérieur de la même zone :
 s'il existe inachevé, le plan l'ACHÈVE (périmètre frontal) au lieu
 d'ouvrir un passage parallèle.
 
- Une unité = une issue : complète en une passe `cpn-dev`. Identifier d'abord
- le chemin minimal qui atteint le but, manuel s'il suffit. Distinguer les
- unités indispensables des améliorations facultatives : elles peuvent rester
- visibles dans l'Épic, mais hors du lot de livraison par défaut ; ne pas en
- faire des bloqueurs du chemin manuel.
+Une unité = une issue : complète en une passe `cpn-dev`. Identifier d'abord
+le chemin minimal qui atteint le but, manuel s'il suffit. Distinguer les
+unités indispensables des améliorations facultatives : elles peuvent rester
+visibles dans l'Épic, mais hors du lot de livraison par défaut ; ne pas en
+faire des bloqueurs du chemin manuel.
 
- Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
- cette unité ne peut pas être livré. Un ticket d'intégration peut dépendre de
- l'outillage qu'il utilise sans que la livraison manuelle en dépende. Marquer
- les unités indépendantes : elles forment les groupes de fan-out que la
- boucle routera ensemble. Couper le superflu : toute unité non requise pour
- atteindre le but sort du lot ; elle sera replanifiée quand elle deviendra
- réelle.
+Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
+cette unité ne peut pas être livré. Un ticket d'intégration peut dépendre de
+l'outillage qu'il utilise sans que la livraison manuelle en dépende. Marquer
+les unités indépendantes : elles forment les groupes de fan-out que la
+boucle routera ensemble. Couper le superflu : toute unité non requise pour
+atteindre le but sort du lot ; elle sera replanifiée quand elle deviendra
+réelle.
 
 Si les unités concourent à un résultat commun qui mérite son propre
-suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).
-Un milestone n’en exige pas. Distinguer le cadrage encore nécessaire des
-unités d’exécution dont la direction est validée.
+suivi, proposer une [Épic / issue
+parente](../cpn-issue/SKILL.md#épic--issue-parente). Un milestone n’en exige
+pas. Distinguer le cadrage encore nécessaire des unités d’exécution dont la
+direction est validée.
 
 ### 3. Présenter la table et attendre
 
