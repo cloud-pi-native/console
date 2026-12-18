@@ -7,8 +7,8 @@
 Le module `observability` possède l’intégration Grafana de la console :
 dépôts de valeurs Helm et de tableaux de bord dans GitLab, groupes
 Keycloak de rôles Grafana (lecture/écriture par environnement) et
-génération des manifests d’observabilité par projet. Plugin historique :
-`plugins/observability/src/`.
+génération des manifests d’observabilité par projet. Aucun plugin historique :
+le module vit directement dans `apps/backend/src/modules/integrations/observability/`.
 
 Ce module est composite : il ne dialogue avec aucun service HTTP propre
 et n’expose donc pas de service `*-health.service.ts`. Sa disponibilité
