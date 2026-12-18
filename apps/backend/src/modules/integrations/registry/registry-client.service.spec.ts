@@ -265,6 +265,24 @@ describe('registryService', () => {
       })
     })
 
+    it('rejects a success body that fails the quota schema instead of bypassing Zod', async () => {
+      server.use(
+        http.get(`${harborUrl}/api/v2.0/quotas`, () =>
+          HttpResponse.json([{ hard: { storage: 'not-a-number' } }])),
+      )
+
+      await expect(service.listQuotas(123)).rejects.toThrow('failed schema validation')
+    })
+
+    it('validates an empty success body as null through the schema (no Zod bypass)', async () => {
+      server.use(
+        http.get(`${harborUrl}/api/v2.0/quotas`, () =>
+          new HttpResponse(null, { status: HttpStatus.OK })),
+      )
+
+      await expect(service.listQuotas(123)).rejects.toThrow('failed schema validation')
+    })
+
     it('updates a quota hard storage limit', async () => {
       server.use(
         http.put(`${harborUrl}/api/v2.0/quotas/123`, async ({ request }) => {
@@ -326,7 +344,7 @@ describe('registryService', () => {
           const query = new URL(request.url).searchParams
           expect(query.get('q')).toBe('Level=project,ProjectID=123')
           expect(query.get('page')).toBe('1')
-          return HttpResponse.json([{ id: 3, name: 'robot$myproj+ro' }])
+          return HttpResponse.json([{ id: 3, name: 'robot$myproj+ro', duration: null }])
         }),
       )
 
@@ -335,7 +353,7 @@ describe('registryService', () => {
         robots.push(robot)
       }
 
-      expect(robots).toMatchObject([{ id: 3, name: 'robot$myproj+ro' }])
+      expect(robots).toMatchObject([{ id: 3, name: 'robot$myproj+ro', duration: null }])
     })
 
     it('rejects a robot listing Harbor refused', async () => {
@@ -461,6 +479,15 @@ describe('registryService', () => {
       )
 
       await expect(service.ensureRetention('myproj', policy)).rejects.toThrow('Harbor retention policy failed (500)')
+    })
+
+    it('returns null when Harbor reports a null retention id', async () => {
+      server.use(
+        http.get(`${harborUrl}/api/v2.0/projects/myproj`, () =>
+          HttpResponse.json({ project_id: 123, metadata: { retention_id: null } })),
+      )
+
+      await expect(service.getRetentionId('myproj')).resolves.toBeNull()
     })
 
     it('returns null when the project is missing so no retention id exists', async () => {
