@@ -8,7 +8,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { VaultClientService } from './vault-client.service'
 import { VaultDatastoreService } from './vault-datastore.service'
-import { makeProjectWithDetails, makeVaultSecret, makeZoneWithDetails } from './vault-testing.utils'
+import { makeProjectWithDetails, makeZoneWithDetails } from './vault-testing.utils'
 import { VaultService } from './vault.service'
 
 describe('vaultService', () => {
@@ -31,7 +31,7 @@ describe('vaultService', () => {
       deleteSysPoliciesAcl: vi.fn().mockResolvedValue(undefined),
       ensureAuthApproleRole: vi.fn().mockResolvedValue(undefined),
       deleteAuthApproleRole: vi.fn().mockResolvedValue(undefined),
-      getIdentityGroupName: vi.fn(async (groupName: string) => makeVaultSecret({ data: { id: groupName, name: groupName } })),
+      getIdentityGroupName: vi.fn(async (groupName: string) => ({ data: { id: groupName, name: groupName } })),
       getSysAuth: vi.fn().mockResolvedValue({ 'oidc/': { accessor: 'oidc-accessor', type: 'oidc' } }),
       createIdentityGroupAlias: vi.fn().mockResolvedValue(undefined),
       listKvMetadata: vi.fn().mockResolvedValue([]),
@@ -178,7 +178,7 @@ describe('vaultService', () => {
     const aliasNameByGroup: Record<string, string | undefined> = {
       [`project-${project.slug}-admin`]: `/${project.slug}/console/admin`,
     }
-    client.getIdentityGroupName.mockImplementation(async (groupName: string) => makeVaultSecret({
+    client.getIdentityGroupName.mockImplementation(async (groupName: string) => ({
       data: {
         id: groupName,
         name: groupName,

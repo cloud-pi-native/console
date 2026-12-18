@@ -25,7 +25,7 @@ import {
   ROBOT_NAME_RW,
 } from './registry.constants'
 import { RegistryService } from './registry.service'
-import { generateRobotFullName } from './registry.utils'
+import { generateRobotFullName, vaultRobotSecretSchema } from './registry.utils'
 
 describe('registryService', () => {
   let service: RegistryService
@@ -212,8 +212,8 @@ describe('registryService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(vault.read).toHaveBeenCalledTimes(2)
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/ro-robot`)
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/rw-robot`)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/ro-robot`, vaultRobotSecretSchema)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/rw-robot`, vaultRobotSecretSchema)
       expect(client.getProjectRobots).toHaveBeenCalledTimes(3)
       expect(client.updateRobot).not.toHaveBeenCalled()
       expect(client.ensureRobot).not.toHaveBeenCalled()
@@ -470,9 +470,9 @@ describe('registryService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.updateQuota).toHaveBeenCalledWith(1, 1024 ** 3)
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/ro-robot`)
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/rw-robot`)
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/${ROBOT_NAME_PROJECT}`)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/ro-robot`, vaultRobotSecretSchema)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/rw-robot`, vaultRobotSecretSchema)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/${ROBOT_NAME_PROJECT}`, vaultRobotSecretSchema)
     })
 
     it('provisions the project robot from the admin config when the project setting is default', async () => {
@@ -489,7 +489,7 @@ describe('registryService', () => {
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
 
-      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/${ROBOT_NAME_PROJECT}`)
+      expect(vault.read).toHaveBeenCalledWith(`forge/${project.slug}/REGISTRY/${ROBOT_NAME_PROJECT}`, vaultRobotSecretSchema)
     })
 
     it('revokes the project robot and its vault secret when publishing is disabled', async () => {
