@@ -157,7 +157,7 @@ describe('keycloakService', () => {
 
       await service.handleCron()
 
-      // Rekeyed once; the second group is then reconciled directly with the new id.
+      // Rekeyed once; the second group is then reconciled directly with the new id
       expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
       expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, 'dev-group-id')
       expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, 'ro-group-id')
@@ -194,12 +194,12 @@ describe('keycloakService', () => {
       keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
       keycloak.getGroupMembers.mockResolvedValue([])
 
-      // First run: transient Keycloak failure during the email lookup.
+      // First run: transient Keycloak failure during the email lookup
       keycloak.getUserByEmail.mockRejectedValueOnce(new Error('Keycloak timeout'))
       await expect(service.handleCron()).rejects.toThrow('Keycloak timeout')
       expect(datastore.rekeyUser).not.toHaveBeenCalled()
 
-      // Second run: no rejected promise is remembered, the lookup is retried and succeeds.
+      // Second run: no rejected promise is remembered, the lookup is retried and succeeds
       await service.handleCron()
       expect(keycloak.getUserByEmail).toHaveBeenCalledTimes(2)
       expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
@@ -903,7 +903,7 @@ describe('keycloakService', () => {
       await events.emitAsync('projectRole.delete', { projectId: 'project-id' })
 
       // #3049: revoking a project role must reach the Keycloak group
-      // reconciliation — the granular projectRole.delete routes here.
+      // reconciliation — the granular projectRole.delete routes here
       expect(datastore.getProject).toHaveBeenCalledWith('project-id')
       expect(keycloak.ensureGroupByPath).toHaveBeenCalledWith('/test-project')
     })

@@ -93,7 +93,7 @@ export class KeycloakService {
     const span = trace.getActiveSpan()
     span?.setAttribute('admin_role.id', roleId)
     // Emit runs before the deleting transaction, so the intact role row is still
-    // readable here — the members list drives the per-user group revocation.
+    // readable here — the members list drives the per-user group revocation
     const roles = await this.datastore.getAllAdminRoles()
     const role = roles.find(({ id }) => id === roleId)
     const roleGroupPath = toGroupPath(role?.oidcGroup ?? null)
@@ -187,7 +187,7 @@ export class KeycloakService {
     await this.ensureRoleGroups(project, consoleGroup)
     await this.ensureOwnerGroup(project, consoleGroup)
     // A deleted role emits only project.upsert and the ensure pass is purely
-    // additive: without this purge the role's Keycloak group survives forever.
+    // additive: without this purge the role's Keycloak group survives forever
     await this.purgeOrphanRoleGroups(project, consoleGroup)
   }
 
@@ -307,7 +307,7 @@ export class KeycloakService {
   }
 
   // In-memory counterpart of the DB rekey: subsequent desired-member sets in the
-  // same reconciliation must use the new id, not the stale stored one.
+  // same reconciliation must use the new id, not the stale stored one
   private applyRekeyToProject(project: ProjectWithDetails, oldId: string, newId: string) {
     if (project.ownerId === oldId) (project as { ownerId: string }).ownerId = newId
     for (const member of project.members) {
@@ -357,7 +357,7 @@ export class KeycloakService {
     } catch (e) {
       if (getErrorResponseStatus(e) === 404) {
         // Removal ids come from Keycloak's live member list, not stored ids: a 404
-        // here means not-a-member, never a re-attributed id — skip, do not re-key.
+        // here means not-a-member, never a re-attributed id — skip, do not re-key
         this.logger.warn(`User not found in Keycloak, skipping removal: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else {
         throw e
@@ -433,7 +433,7 @@ export class KeycloakService {
     const ownerGroup = await this.keycloak.ensureRoleGroup(consoleGroup, '/owner')
     span?.setAttribute('keycloak.group.id', ownerGroup.id)
     const groupMembers = await this.keycloak.getGroupMembers(ownerGroup.id)
-    // A custom role can map to /console/owner: reconcile must not purge its holders.
+    // A custom role can map to /console/owner: reconcile must not purge its holders
     const ownerPath = `${consoleGroup.path}/owner`
     const holders = project.members
       .filter(m => project.roles.some(r => r.oidcGroup === ownerPath && m.roleIds.includes(r.id)))
@@ -458,7 +458,7 @@ export class KeycloakService {
   // Keycloak has no find-children-by-path read: a candidate is deleted only
   // when getGroupByPath resolves it to the same id, proving it was
   // console-created for a role; foreign groups stay untouched. A nested role
-  // path keeps every ancestor segment alive.
+  // path keeps every ancestor segment alive
   @StartActiveSpan()
   private async purgeOrphanRoleGroups(
     project: ProjectWithDetails,
@@ -487,9 +487,9 @@ export class KeycloakService {
   }
 
   // Deletes console-created children of parentGroup that no protected path
-  // claims, recursing into kept children so nested orphans are pruned too.
+  // claims, recursing into kept children so nested orphans are pruned too
   // Protected paths are console-absolute so every recursion level compares
-  // childPath in the same frame.
+  // childPath in the same frame
   private async purgeOrphanRoleGroupChildren(
     project: ProjectWithDetails,
     parentId: string,
@@ -578,8 +578,8 @@ export class KeycloakService {
       }
     }
 
-    // Managed roles only: the orphan purge would evict the owner otherwise.
-    // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
+    // Managed roles only: the orphan purge would evict the owner otherwise
+    // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed
     if (isAdminRole(project, role)) {
       addedCount++
       await this.maybeAddUserToGroup(project, project.ownerId, group.id, group.name)
@@ -607,7 +607,7 @@ export class KeycloakService {
     let addedCount = 0
     let removedCount = 0
     // Holders of a sibling role mapped to the same group keep access
-    // even when this role is withdrawn (single group, several roles).
+    // even when this role is withdrawn (single group, several roles)
     const siblingKeep = project.members
       .filter(m => m.user.id !== project.ownerId
         && project.roles.some(r => r.oidcGroup === role.oidcGroup && m.roleIds.includes(r.id)))
