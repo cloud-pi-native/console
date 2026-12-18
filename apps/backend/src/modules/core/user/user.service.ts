@@ -71,7 +71,7 @@ export class UserService {
         id: role.id,
         oidcGroup: role.oidcGroup,
         members: roleMembers,
-      }, { action: 'Update Users', userId, requestId }, { id: role.id, memberCount: roleMembers.length })
+      }, { action: 'Update Users', userId, requestId })
 
       if (getFailedPlugins(results).length) {
         failedRoleIds.push(role.id)
