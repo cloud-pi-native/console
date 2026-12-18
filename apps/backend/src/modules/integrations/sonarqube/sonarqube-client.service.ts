@@ -357,8 +357,6 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   async updateUser(userId: string, params: UpdateUserParams) {
-    // The v2 users PATCH expects a JSON merge patch and only carries attributes (email, name…),
-    // never the password — see updateUserPassword for that operation.
     await this.http.fetch(`v2/users-management/users/${userId}`, {
       method: 'PATCH',
       body: params,
@@ -368,14 +366,11 @@ export class SonarqubeClientService {
 
   @StartActiveSpan()
   async updateUserPassword(login: string, password: string) {
-    // No v2 route changes a password: the supported operation stays the v1 change_password endpoint.
     await this.http.fetch('users/change_password', { method: 'POST', query: { login, password } })
   }
 
   @StartActiveSpan()
   async deactivateUser(userId: string, params: DeactivateUserParams = {}) {
-    // 26.10 exposes DELETE /api/v2/users-management/users/{id} (with anonymize as a query flag);
-    // the POST /deactivate route does not exist.
     await this.http.fetch(`v2/users-management/users/${userId}`, {
       method: 'DELETE',
       query: { anonymize: params.anonymize ?? true },

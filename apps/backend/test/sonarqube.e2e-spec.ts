@@ -246,7 +246,6 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
     expect(after?.data?.SONAR_TOKEN).toBeTruthy()
     expect(after!.data!.SONAR_TOKEN).not.toBe(oldToken)
 
-    // The revoked token must no longer authenticate, the fresh one must
     const sonarApiBase = new URL('api/', process.env.SONARQUBE_INTERNAL_URL ?? process.env.SONARQUBE_URL ?? '')
     const validateToken = async (token: string) => {
       const response = await fetch(new URL('authentication/validate', sonarApiBase), {

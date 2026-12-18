@@ -261,7 +261,6 @@ describe('sonarqubeService', () => {
 
       expect(client.ensureUser).not.toHaveBeenCalled()
       expect(client.updateUserPassword).toHaveBeenCalledWith(existingUser.login, expect.any(String))
-      // the random faker email differs from the per-project email, so the attribute PATCH fires too
       expect(client.updateUser).toHaveBeenCalledWith(existingUser.id, { email: `${project.slug}@cloud-pi-native.fr` })
       expect(client.generateUserToken).toHaveBeenCalledWith(expect.objectContaining({ login: project.slug }))
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith(project.slug, expect.objectContaining({ SONAR_USERNAME: project.slug, SONAR_PASSWORD: expect.any(String), SONAR_TOKEN: expect.any(String) }))
