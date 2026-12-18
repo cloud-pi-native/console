@@ -1,4 +1,5 @@
 import type { ConfigType } from '@nestjs/config'
+import type z from 'zod'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { nexusConfigFactory } from '../../../config/nexus.config'
@@ -13,11 +14,14 @@ export interface NexusFetchOptions {
 export interface NexusResponse<T = unknown> {
   status: HttpStatus
   data: T | null
+  // Raw error body (>= 400): unknown shape, never validated, never typed as data.
+  error?: unknown
 }
 
 export type NexusErrorKind
   = | 'NotConfigured'
     | 'HttpError'
+    | 'ParseError'
     | 'Unexpected'
 
 export class NexusError extends Error {
@@ -49,9 +53,38 @@ export class NexusHttpClientService {
   ) {}
 
   @StartActiveSpan()
-  async fetch<T = unknown>(path: string, options: NexusFetchOptions = {}): Promise<NexusResponse<T>> {
-    const span = trace.getActiveSpan()
+  async fetch<S extends z.ZodType>(path: string, schema: S, options: NexusFetchOptions = {}): Promise<NexusResponse<z.infer<S>>> {
     const method = options.method ?? 'GET'
+    const response = await this.execute(path, method, options)
+    const result = await handleResponse(response, schema, { method, path })
+    if (!response.ok) {
+      throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${result.status} ${response.statusText}`, {
+        status: result.status,
+        method,
+        path,
+        statusText: response.statusText,
+      })
+    }
+    return result
+  }
+
+  async send(path: string, options: NexusFetchOptions = {}): Promise<void> {
+    const method = options.method ?? 'GET'
+    const response = await this.execute(path, method, options)
+    if (!response.ok) {
+      await response.text().catch(() => '')
+      throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${response.status} ${response.statusText}`, {
+        status: response.status,
+        method,
+        path,
+        statusText: response.statusText,
+      })
+    }
+    await response.text().catch(() => undefined)
+  }
+
+  private async execute(path: string, method: string, options: NexusFetchOptions): Promise<Response> {
+    const span = trace.getActiveSpan()
     span?.setAttribute('nexus.method', method)
     span?.setAttribute('nexus.path', path)
 
@@ -64,16 +97,7 @@ export class NexusHttpClientService {
       )
     })
     span?.setAttribute('nexus.http.status', response.status)
-    const result = await handleResponse<T>(response)
-    if (!response.ok) {
-      throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${result.status} ${response.statusText}`, {
-        status: result.status,
-        method,
-        path,
-        statusText: response.statusText,
-      })
-    }
-    return result
+    return response
   }
 
   private get apiBaseUrl() {
@@ -105,11 +129,47 @@ export class NexusHttpClientService {
   }
 }
 
-async function handleResponse<T>(response: Response): Promise<NexusResponse<T>> {
+async function handleResponse<S extends z.ZodType>(response: Response, schema: S, context: { method: string, path: string }): Promise<NexusResponse<z.infer<S>>> {
   if (response.status === HttpStatus.NO_CONTENT) return { status: response.status, data: null }
   const contentType = response.headers.get('content-type') ?? ''
-  const parsed = contentType.includes('application/json')
-    ? await response.json()
-    : await response.text()
-  return { status: response.status, data: parsed as T }
+  const contentTypeJson = contentType.includes('application/json')
+  let body: unknown
+  if (contentTypeJson) {
+    try {
+      body = await response.json()
+    } catch {
+      // A truncated body with a JSON content-type must surface as a contract
+      // violation, not as a bare SyntaxError outside the ParseError contract.
+      throw new NexusError('ParseError', 'Nexus returned an unreadable JSON body', {
+        status: response.status,
+        method: context.method,
+        path: context.path,
+      })
+    }
+  } else {
+    body = await response.text()
+  }
+  // Error bodies follow a different shape than the success schema: they are
+  // carried raw on `error` (unknown, never validated) and never typed as data.
+  if (response.status >= 400) return { status: response.status, data: null, error: body }
+  // A 204 no-content is already covered above; any other non-JSON success
+  // body is malformed (e.g. an empty 200) and must fail loudly instead of
+  // being read as an empty list downstream.
+  if (!contentTypeJson) {
+    throw new NexusError('ParseError', 'Nexus returned a non-JSON success body', {
+      status: response.status,
+      method: context.method,
+      path: context.path,
+    })
+  }
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    throw new NexusError('ParseError', 'Nexus response failed schema validation', {
+      method: context.method,
+      path: context.path,
+      status: response.status,
+      statusText: response.statusText,
+    })
+  }
+  return { status: response.status, data: parsed.data }
 }
