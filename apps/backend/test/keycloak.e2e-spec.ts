@@ -30,6 +30,7 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
   let eventEmitter: EventEmitter2
   let keycloak: KeycloakClientService
   let keycloakAdminClient: KcAdminClient
+  let keycloakDatastore: KeycloakDatastoreService
   let prisma: PrismaService
 
   let ownerId: string
@@ -47,6 +48,7 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
 
     keycloak = moduleRef.get<KeycloakClientService>(KeycloakClientService)
     keycloakAdminClient = moduleRef.get<KcAdminClient>(KEYCLOAK_ADMIN_CLIENT)
+    keycloakDatastore = moduleRef.get(KeycloakDatastoreService)
     prisma = moduleRef.get<PrismaService>(PrismaService)
     eventEmitter = moduleRef.get<EventEmitter2>(EventEmitter2)
 
@@ -102,6 +104,9 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
       // Clean DB
       if (prisma) {
         await prisma.projectMembers.deleteMany({ where: { projectId: testProjectId } })
+        await prisma.projectMembers.deleteMany({ where: { user: { lastName: 'RekeySpec' } } })
+        await prisma.project.deleteMany({ where: { slug: { startsWith: 'e2e-rekey-' } } })
+        await prisma.user.deleteMany({ where: { lastName: 'RekeySpec' } })
         // Prisma cascade delete should handle roles/envs if configured correctly, but explicit delete is safer
         // We catch errors to avoid failing cleanup if tables/relations are different
         await prisma.project.deleteMany({ where: { id: testProjectId } }).catch(() => {})
@@ -549,95 +554,70 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
     expect(deletedConsoleGroup).toBeUndefined()
   }, KEYCLOAK_GROUP_SYNC_TIMEOUT)
 
-  describe('KeycloakDatastoreService.rekeyUser (e2e)', () => {
-    let service: KeycloakDatastoreService
-    let oldId: string
-    let newId: string
+  it('should rekey a user id and cascade FK children in one transaction', async () => {
+    const oldId = faker.string.uuid()
+    const newId = faker.string.uuid()
+    const projectId = faker.string.uuid()
 
-    const seedUser = (id: string) => ({
-      id,
-      email: `${id}@e2e.example.fr`,
-      firstName: 'E2E',
+    await prisma.user.create({
+      data: {
+        id: oldId,
+        email: `${oldId}@e2e.example.fr`,
+        firstName: 'E2E',
+        lastName: 'RekeySpec',
+        type: 'human',
+        adminRoleIds: ['00000000-0000-4000-8000-000000000001'],
+        logs: { create: { data: {}, action: 'e2e-rekey' } },
+        adminTokens: {
+          create: {
+            name: 'e2e-rekey-admin-token',
+            permissions: BigInt('0b110000000000000000'),
+            hash: createHash('sha256').update(faker.string.alphanumeric(48)).digest('hex'),
+          },
+        },
+      },
+    })
+    await prisma.project.create({
+      data: {
+        id: projectId,
+        name: 'e2e-rekey-project',
+        slug: `e2e-rekey-${oldId.slice(0, 8)}`,
+        ownerId: oldId,
+        hprodCpu: 1,
+        hprodGpu: 0,
+        hprodMemory: 1,
+        prodCpu: 1,
+        prodGpu: 0,
+        prodMemory: 1,
+      },
+    })
+    await prisma.projectMembers.create({
+      data: {
+        projectId,
+        userId: oldId,
+        roleIds: ['00000000-0000-4000-8000-000000000002'],
+      },
+    })
+
+    const result = await keycloakDatastore.rekeyUser({
+      oldId,
+      newId,
+      email: `${oldId}@e2e.example.fr`,
+      firstName: 'Marie',
       lastName: 'RekeySpec',
-      type: 'human',
       adminRoleIds: ['00000000-0000-4000-8000-000000000001'],
     })
 
-    beforeAll(async () => {
-      service = moduleRef.get(KeycloakDatastoreService)
+    expect(result.id).toBe(newId)
+    expect(result.projectMemberships).toEqual([{ projectId: expect.any(String) }])
 
-      oldId = faker.string.uuid()
-      newId = faker.string.uuid()
-      const projectId = faker.string.uuid()
+    const parent = await prisma.user.findUnique({ where: { id: newId }, include: { logs: true, adminTokens: true, projectMembers: true } })
+    expect(parent?.logs).toHaveLength(1)
+    expect(parent?.adminTokens).toHaveLength(1)
+    expect(parent?.projectMembers).toHaveLength(1)
 
-      await prisma.user.create({
-        data: {
-          id: oldId,
-          email: `${oldId}@e2e.example.fr`,
-          firstName: 'E2E',
-          lastName: 'RekeySpec',
-          type: 'human',
-          adminRoleIds: ['00000000-0000-4000-8000-000000000001'],
-          logs: { create: { data: {}, action: 'e2e-rekey' } },
-          adminTokens: {
-            create: {
-              name: 'e2e-rekey-admin-token',
-              permissions: BigInt('0b110000000000000000'),
-              hash: createHash('sha256').update(faker.string.alphanumeric(48)).digest('hex'),
-            },
-          },
-        },
-      })
-      await prisma.project.create({
-        data: {
-          id: projectId,
-          name: 'e2e-rekey-project',
-          slug: `e2e-rekey-${oldId.slice(0, 8)}`,
-          ownerId: oldId,
-          hprodCpu: 1,
-          hprodGpu: 0,
-          hprodMemory: 1,
-          prodCpu: 1,
-          prodGpu: 0,
-          prodMemory: 1,
-        },
-      })
-      await prisma.projectMembers.create({
-        data: {
-          projectId,
-          userId: oldId,
-          roleIds: ['00000000-0000-4000-8000-000000000002'],
-        },
-      })
-    })
-
-    afterAll(async () => {
-      await prisma.projectMembers.deleteMany({ where: { user: { lastName: 'RekeySpec' } } })
-      await prisma.project.deleteMany({ where: { slug: { startsWith: 'e2e-rekey-' } } })
-      await prisma.user.deleteMany({ where: { lastName: 'RekeySpec' } })
-    })
-
-    it('swaps the id and cascades children in one transaction', async () => {
-      const result = await service.rekeyUser({
-        oldId,
-        newId,
-        email: seedUser(oldId).email,
-        firstName: 'Marie',
-        lastName: 'RekeySpec',
-        adminRoleIds: ['00000000-0000-4000-8000-000000000001'],
-      })
-
-      expect(result.id).toBe(newId)
-      expect(result.projectMemberships).toEqual([{ projectId: expect.any(String) }])
-
-      const parent = await prisma.user.findUnique({ where: { id: newId }, include: { logs: true, adminTokens: true, projectMembers: true } })
-      expect(parent?.logs).toHaveLength(1)
-      expect(parent?.adminTokens).toHaveLength(1)
-      expect(parent?.projectMembers).toHaveLength(1)
-
-      expect(await prisma.user.findUnique({ where: { id: oldId } })).toBeNull()
-      const project = await prisma.project.findUnique({ where: { slug: `e2e-rekey-${oldId.slice(0, 8)}` } })
-      expect(project?.ownerId).toBe(newId)
-    })
+    expect(await prisma.user.findUnique({ where: { id: oldId } })).toBeNull()
+    const project = await prisma.project.findUnique({ where: { slug: `e2e-rekey-${oldId.slice(0, 8)}` } })
+    expect(project?.ownerId).toBe(newId)
   })
 })
