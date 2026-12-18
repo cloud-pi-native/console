@@ -120,6 +120,7 @@ export function makeProjectEnvironment(
     gpu: 0,
     memory: 1,
     autosync: true,
+    labels: {},
     ...overrides,
   } satisfies ProjectWithDetails['environments'][number]
 }

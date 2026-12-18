@@ -32,6 +32,7 @@ export function makeEnvironment(overrides: Partial<Environment> = {}): Environme
     cpu: 1,
     gpu: 0,
     autosync: true,
+    labels: {},
     createdAt: faker.date.past(),
     updatedAt: faker.date.past(),
     clusterId: faker.string.uuid(),

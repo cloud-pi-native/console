@@ -318,6 +318,7 @@ describe('argoCDService', () => {
                 namespace: generateNamespaceName(mockProject.id, mockProject.environments[0].id),
                 name: 'cluster-1',
               },
+              namespaceLabels: {},
               autosync: true,
               vault: {
                 projectsRootDir: 'forge',
@@ -393,6 +394,7 @@ describe('argoCDService', () => {
                 namespace: generateNamespaceName(mockProject.id, mockProject.environments[1].id),
                 name: 'cluster-1',
               },
+              namespaceLabels: {},
               autosync: true,
               vault: {
                 projectsRootDir: 'forge',
@@ -653,6 +655,7 @@ describe('argoCDService', () => {
                 namespace: generateNamespaceName(mockProject.id, mockDevEnv.id),
                 name: 'cluster-1',
               },
+              namespaceLabels: {},
               autosync: true,
               vault: {
                 projectsRootDir: 'forge',
@@ -908,6 +911,44 @@ describe('argoCDService', () => {
       'https://gitlab.internal/group/project-1/**',
       'repo2',
     ])
+  })
+
+  it.each([
+    ['valid labels', { team: 'alpha', 'example.com/cost-center': '1234' }, { team: 'alpha', 'example.com/cost-center': '1234' }],
+    ['a stored reserved key', { team: 'alpha', 'pod-security.kubernetes.io/enforce': 'privileged' }, {}],
+    ['a stored non-object value', null, {}],
+  ])('should write the environment namespace labels with %s', async (_, labels, expected) => {
+    const mockProject = makeProjectWithDetails({
+      slug: 'project-1',
+      name: 'Project 1',
+      environments: [
+        makeProjectEnvironment({ name: 'dev', labels, cluster: { id: 'c1', label: 'cluster-1', zone: { slug: 'zone-1' } } }),
+      ],
+      repositories: [],
+      plugins: [],
+      deployments: [],
+    })
+
+    const infraProject = makeProjectSchema({ id: 100, http_url_to_repo: 'https://gitlab.internal/infra' })
+    datastore.getAllProjects.mockResolvedValue([mockProject])
+    gitlab.ensureInfraGroupRepo.mockResolvedValue(infraProject)
+    gitlab.ensureProjectGroupPublicUrl.mockResolvedValue('https://gitlab.internal/group')
+    gitlab.ensureInfraGroupRepoPublicUrl.mockResolvedValue('https://gitlab.internal/infra-repo')
+    gitlab.listFiles.mockResolvedValue([])
+    vault.getAuthApproleRoleRoleId.mockResolvedValue('role-id')
+    vault.ensureAuthApproleRoleSecretId.mockResolvedValue('secret-id')
+    gitlab.generateCreateOrUpdateAction.mockImplementation(async (_repoId, _ref, filePath: string, content: string) => {
+      return makeCommitAction({ filePath, content })
+    })
+
+    await expect(service.handleCron()).resolves.not.toThrow()
+
+    const actions = gitlab.maybeCreateCommit.mock.calls[0][2]
+    const values = actions
+      .filter((action): action is typeof action & { content: string } => 'content' in action)
+      .map(action => parse(action.content))
+      .find(v => v.application)
+    expect(values.application.namespaceLabels).toStrictEqual(expected)
   })
 
   describe('cluster events', () => {
