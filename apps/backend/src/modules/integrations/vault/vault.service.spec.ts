@@ -89,6 +89,8 @@ describe('vaultService', () => {
 
       expect(datastore.getZoneById).toHaveBeenCalledWith(zone.id)
       expect(client.deleteSysMounts).toHaveBeenCalledWith(`zone-${zone.slug}`)
+      expect(client.deleteAuthApproleRole).toHaveBeenCalledWith(`zone-${zone.slug}`)
+      expect(client.delete).toHaveBeenCalledWith(`forge/zone-${zone.slug}/APPROLE_SECRET_ID`)
       expect(result.vault.status).toBe('OK')
     })
   })

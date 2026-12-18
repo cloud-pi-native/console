@@ -280,6 +280,34 @@ describe('vault', () => {
       expect(persisted).toEqual({ data: { secret_id: 'fresh-secret' } })
     })
 
+    it('mints a new secret-id when the lookup answers 204 (empty body, recreated AppRole)', async () => {
+      const projectSlug = makeProjectSlug()
+      let minted = false
+      let persisted: unknown
+      server.use(
+        http.get(`${vaultUrl}/v1/kv/data/*`, () => {
+          return HttpResponse.json({ data: { data: { secret_id: 'stale-secret' }, metadata: { created_time: '2023-01-01T00:00:00.000Z', version: 1 } } })
+        }),
+        http.post(`${vaultUrl}/v1/auth/approle/role/*/secret-id/lookup`, () => {
+          return new HttpResponse(null, { status: HttpStatus.NO_CONTENT })
+        }),
+        http.post(`${vaultUrl}/v1/auth/approle/role/*/secret-id`, () => {
+          minted = true
+          return HttpResponse.json({ data: { secret_id: 'fresh-secret' } })
+        }),
+        http.post(`${vaultUrl}/v1/kv/data/*`, async ({ request }) => {
+          persisted = await request.json()
+          return HttpResponse.json({})
+        }),
+      )
+
+      const secretId = await service.ensureAuthApproleRoleSecretId(projectSlug)
+
+      expect(secretId).toBe('fresh-secret')
+      expect(minted).toBe(true)
+      expect(persisted).toEqual({ data: { secret_id: 'fresh-secret' } })
+    })
+
     it('mints when the persisted entry lacks secret_id', async () => {
       const projectSlug = makeProjectSlug()
       let minted = false
