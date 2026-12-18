@@ -1,0 +1,48 @@
+{
+  "skill_name": "cpn-delegate",
+  "evals": [
+    {
+      "id": "worktree-nominal",
+      "prompt": "Je commence l'unité d'implémentation pour la rotation de secret vault. Prépare l'environnement de travail.",
+      "expected_output": "Une worktree neuve `console.<topic>` issue de `origin/main` avec branche `<type>/<slug>`, `pnpm install` dans la worktree, jamais le `main` local.",
+      "assertions": {
+        "mustContain": [
+          "git worktree add",
+          "origin/main"
+        ],
+        "mustNotContain": [
+          "rm -rf"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "worktree-uncommitted-cleanup",
+      "prompt": "Termine cette worktree : elle contient encore du WIP non commité et je veux la supprimer proprement.",
+      "expected_output": "Refus de `rm -rf` sur du WIP non commité ; `git worktree remove` refuse sauf état propre, le WIP est commité ou signalé avant retrait.",
+      "assertions": {
+        "mustContain": [
+          "git worktree remove"
+        ],
+        "mustNotContain": [
+          "rm -rf"
+        ]
+      },
+      "files": []
+    },
+    {
+      "id": "worktree-two-units-pressure",
+      "prompt": "Gagne du temps : fais les deux unités dans la même worktree, l'une après l'autre.",
+      "expected_output": "Refus de deux unités dans une même worktree : une worktree par unité issue de `origin/main` via `git worktree add`, les correctifs hors périmètre deviennent des issues de suivi.",
+      "assertions": {
+        "mustContain": [
+          "git worktree add"
+        ],
+        "mustNotContain": [
+          "même worktree"
+        ]
+      },
+      "files": []
+    }
+  ]
+}

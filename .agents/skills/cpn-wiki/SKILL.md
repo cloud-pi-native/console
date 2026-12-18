@@ -17,7 +17,7 @@ checkout, with no branch protection and no PR review.
 ## Prerequisites
 
 ```bash
-git clone git@github.com:cloud-pi-native/console.wiki.git ~/Source/Repos/github.com/cloud-pi-native/console.wiki
+git clone git@github.com:cloud-pi-native/console.wiki.git ../console.wiki
 ```
 
 Wiki enabled on the repo and the clone writable. An unmet requirement is a
