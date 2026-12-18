@@ -43,16 +43,29 @@ comme un fait.
 
 ### 2. Décomposer en unités
 
-Une unité = une issue : complète en une passe `cpn-dev`. Identifier d’abord le
-chemin minimal qui atteint le but, manuel s’il suffit. Distinguer les unités
-indispensables des améliorations facultatives. Celles-ci peuvent rester visibles
-dans l’Épic, mais hors du lot de livraison par défaut ; ne pas en faire des
-bloqueurs du chemin manuel.
+Trois règles mesurables lient le garde-fou : (a) plafond de matrice de
+traduction — un plan ajoutant une unité que deux unités existantes ou
+plus doivent traduire est redécoupé ; (b) discipline de transition —
+un plan porte au plus UNE transition de paradigme inachevée, ouvrir la
+seconde avant que la première ne soit intégrée est refusé ; (c)
+garde-fou anti cercle vicieux — avant de planifier du nettoyage, lire
+le milestone et le board pour un nettoyage antérieur de la même zone :
+s'il existe inachevé, le plan l'ACHÈVE (périmètre frontal) au lieu
+d'ouvrir un passage parallèle.
 
-Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
-cette unité ne peut pas être livré. Un ticket d’intégration peut dépendre de
-l’outillage qu’il utilise sans que la livraison manuelle en dépende. Marquer
-les unités indépendantes : elles forment les groupes de fan-out.
+ Une unité = une issue : complète en une passe `cpn-dev`. Identifier d'abord
+ le chemin minimal qui atteint le but, manuel s'il suffit. Distinguer les
+ unités indispensables des améliorations facultatives : elles peuvent rester
+ visibles dans l'Épic, mais hors du lot de livraison par défaut ; ne pas en
+ faire des bloqueurs du chemin manuel.
+
+ Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
+ cette unité ne peut pas être livré. Un ticket d'intégration peut dépendre de
+ l'outillage qu'il utilise sans que la livraison manuelle en dépende. Marquer
+ les unités indépendantes : elles forment les groupes de fan-out que la
+ boucle routera ensemble. Couper le superflu : toute unité non requise pour
+ atteindre le but sort du lot ; elle sera replanifiée quand elle deviendra
+ réelle.
 
 Si les unités concourent à un résultat commun qui mérite son propre
 suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).

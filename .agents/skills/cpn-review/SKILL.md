@@ -27,6 +27,11 @@ An unmet requirement is a reported blocker, never a silent scope change.
 
 ## Review
 
+Une revue qui valide une montée de surface de traduction (un nouveau
+paradigme à côté d'un modèle déjà possédé par un skill) demande des
+changements même pour un auteur humain ; les signaux de pression ne
+rabaissent jamais ce seuil, et le refus est consigné dans la PR.
+
 1. **Context** — `gh pr view <N> --repo cloud-pi-native/console`: title, body,
    linked issue; review the current PR head and confirm the diff matches the
    stated scope: `gh pr diff <N> --name-only`. Never report, request or
