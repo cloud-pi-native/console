@@ -161,7 +161,10 @@ export function generateProjectWhereInput(opts: {
   // archive()). Rows archived by older versions may carry the suffix
   // without status='archived' and leak through the status filter alone.
   if (statusNotIn?.split(',').includes('archived')) {
-    whereAnd.push({ NOT: { slug: { endsWith: '_archived' } } })
+    // Prisma translates endsWith to LIKE '%<value>' without escaping: in
+    // '%_archived' the _ is a single-char wildcard and would also match an
+    // active slug like 'demoarchived'. Escape it for PostgreSQL LIKE.
+    whereAnd.push({ NOT: { slug: { endsWith: '\\_archived' } } })
   }
 
   if (rest.lastSuccessProvisionningVersion) {
