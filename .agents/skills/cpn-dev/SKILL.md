@@ -51,6 +51,14 @@ behind it; no bare-request implementation.
 5. **Human approving review is the merge gate** — do not self-merge.
 6. **Close deliberately**: verify every acceptance box, then close the issue
    with an evidence comment. Never rely on PR-merge auto-close.
+7. **Issue status on every transition.** Each phase moves the linked issue's
+   native planning status — `setIssueStatus` with the per-repo status ids from
+   `repository.planningStatuses`, read back after the write (mechanism in
+   `cpn-issue`, « Issue statuses »): `In progress` when work starts,
+   `In review` when the PR flips ready, `Done`/`Not planned`/`Duplicate`
+   only through the deliberate close. A change whose linked issue status did
+   not move is an incomplete change — the issue list must never lag the
+   PR behind it.
 
 Written artifacts — issues, PR bodies, comments — stay terse: one statement
 per fact, no rephrasing, no filler. Inflation buries signal.
