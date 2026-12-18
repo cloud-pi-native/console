@@ -58,7 +58,13 @@ export const useUserStore = defineStore('user', () => {
 
   const refreshSession = async () => {
     const keycloak = getKeycloak()
-    await keycloak.updateToken(-1)
+    try {
+      await keycloak.updateToken(-1)
+    } catch {
+      // Session already ended: leave the failure to the caller's snackbar or
+      // the login redirect in extractData.
+      return
+    }
     await setUserProfile()
   }
 
