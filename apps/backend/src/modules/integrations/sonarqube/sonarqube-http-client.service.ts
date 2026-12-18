@@ -7,6 +7,7 @@ export interface SonarqubeFetchOptions {
   method?: string
   query?: Record<string, string | number | boolean | undefined>
   body?: Record<string, unknown>
+  headers?: Record<string, string>
 }
 
 export interface SonarqubeResponse<T = unknown> {
@@ -82,6 +83,7 @@ export class SonarqubeHttpClientService {
     }
     const headers: Record<string, string> = { ...this.defaultHeaders }
     if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+    Object.assign(headers, options.headers)
     return new Request(url.toString(), { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) })
   }
 }

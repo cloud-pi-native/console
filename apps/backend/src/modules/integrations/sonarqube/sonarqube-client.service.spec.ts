@@ -144,32 +144,42 @@ describe('sonarqubeClientService', () => {
   })
 
   describe('usersUpdate', () => {
-    it('should PATCH api/v2/users-management/users/{id} with a JSON body', async () => {
+    it('should PATCH api/v2/users-management/users/{id} as a JSON merge patch (attributes only)', async () => {
       const user = makeSonarqubeUser({ login: 'patched-user' })
       server.use(
         http.patch(`${sonarUrl}/api/v2/users-management/users/${user.id}`, async ({ request }) => {
-          expect(request.headers.get('content-type')).toBe('application/json')
-          expect(await request.json()).toMatchObject({ email: `${user.login}@example.com`, password: 'new-password' })
+          expect(request.headers.get('content-type')).toBe('application/merge-patch+json')
+          expect(await request.json()).toMatchObject({ email: `${user.login}@example.com` })
           return HttpResponse.json(user)
         }),
       )
-      await expect(service.updateUser(user.id, { email: `${user.login}@example.com`, password: 'new-password' })).resolves.not.toThrow()
+      await expect(service.updateUser(user.id, { email: `${user.login}@example.com` })).resolves.not.toThrow()
+    })
+
+    it('should POST api/users/change_password for the password (no v2 route)', async () => {
+      const login = faker.internet.username()
+      server.use(
+        http.post(`${sonarUrl}/api/users/change_password`, async ({ request }) => {
+          const url = new URL(request.url)
+          expect(url.searchParams.get('login')).toBe(login)
+          expect(url.searchParams.get('password')).toBe('new-password')
+          return HttpResponse.json(null, { status: 204 })
+        }),
+      )
+      await expect(service.updateUserPassword(login, 'new-password')).resolves.not.toThrow()
     })
   })
 
   describe('usersDeactivate', () => {
-    it('should POST api/v2/users-management/users/deactivate with a JSON body', async () => {
-      const user = {
-        login: faker.internet.username(),
-      } satisfies DeactivateUserParams
+    it('should DELETE api/v2/users-management/users/{id} with anonymize as a query flag', async () => {
+      const user = makeSonarqubeUser()
       server.use(
-        http.post(`${sonarUrl}/api/v2/users-management/users/deactivate`, async ({ request }) => {
-          expect(request.headers.get('content-type')).toBe('application/json')
-          expect(await request.json()).toMatchObject({ login: user.login })
+        http.delete(`${sonarUrl}/api/v2/users-management/users/${user.id}`, async ({ request }) => {
+          expect(new URL(request.url).searchParams.get('anonymize')).toBe('true')
           return HttpResponse.json(null, { status: 204 })
         }),
       )
-      await service.deactivateUser(user)
+      await service.deactivateUser(user.id, { anonymize: true } satisfies DeactivateUserParams)
     })
   })
 

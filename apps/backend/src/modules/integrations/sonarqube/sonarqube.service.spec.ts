@@ -43,6 +43,7 @@ describe('sonarqubeService', () => {
       searchUsers: vi.fn().mockImplementation(async function* () { yield* makeEmptyUsersResponse().users }),
       ensureUser: vi.fn().mockResolvedValue(undefined),
       updateUser: vi.fn().mockResolvedValue(undefined),
+      updateUserPassword: vi.fn().mockResolvedValue(undefined),
       deactivateUser: vi.fn().mockResolvedValue(undefined),
       revokeUserToken: vi.fn().mockResolvedValue(undefined),
       searchProject: vi.fn().mockImplementation(async function* () { yield* makeEmptyProjectsResponse().components }),
@@ -178,7 +179,8 @@ describe('sonarqubeService', () => {
       getRandomValues.mockRestore()
 
       expect(client.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ login: 'collided', password }))
-      expect(client.updateUser).toHaveBeenCalledWith(adoptedUser.id, { password })
+      expect(client.updateUserPassword).toHaveBeenCalledWith(adoptedUser.login, password)
+      expect(client.updateUser).not.toHaveBeenCalled()
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith('collided', expect.objectContaining({
         SONAR_USERNAME: 'collided',
         SONAR_PASSWORD: password,
@@ -195,6 +197,7 @@ describe('sonarqubeService', () => {
 
       expect(client.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ login: 'fresh' }))
       expect(client.updateUser).not.toHaveBeenCalled()
+      expect(client.updateUserPassword).not.toHaveBeenCalled()
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith('fresh', expect.objectContaining({ SONAR_USERNAME: 'fresh', SONAR_TOKEN: expect.any(String) }))
     })
 
@@ -257,7 +260,9 @@ describe('sonarqubeService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(existingUser.id, expect.objectContaining({ password: expect.any(String) }))
+      expect(client.updateUserPassword).toHaveBeenCalledWith(existingUser.login, expect.any(String))
+      // the random faker email differs from the per-project email, so the attribute PATCH fires too
+      expect(client.updateUser).toHaveBeenCalledWith(existingUser.id, { email: `${project.slug}@cloud-pi-native.fr` })
       expect(client.generateUserToken).toHaveBeenCalledWith(expect.objectContaining({ login: project.slug }))
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith(project.slug, expect.objectContaining({ SONAR_USERNAME: project.slug, SONAR_PASSWORD: expect.any(String), SONAR_TOKEN: expect.any(String) }))
     })
@@ -275,10 +280,8 @@ describe('sonarqubeService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, expect.objectContaining({
-        email: 'with-owner@cloud-pi-native.fr',
-      }))
-      expect(client.updateUser).not.toHaveBeenCalledWith(staleUser.id, expect.objectContaining({ password: expect.any(String) }))
+      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, { email: 'with-owner@cloud-pi-native.fr' })
+      expect(client.updateUserPassword).not.toHaveBeenCalled()
     })
 
     it('should not call updateUser when an existing robot account already has the cloud-pi-native.fr email', async () => {
@@ -293,6 +296,7 @@ describe('sonarqubeService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.updateUser).not.toHaveBeenCalled()
+      expect(client.updateUserPassword).not.toHaveBeenCalled()
     })
 
     it('should update both email and password when an existing robot account has a stale email and the vault secret is missing', async () => {
@@ -308,10 +312,8 @@ describe('sonarqubeService', () => {
       await service.handleUpsert({ projectId: project.id })
 
       expect(client.ensureUser).not.toHaveBeenCalled()
-      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, expect.objectContaining({
-        email: 'stale@cloud-pi-native.fr',
-        password: expect.any(String),
-      }))
+      expect(client.updateUser).toHaveBeenCalledWith(staleUser.id, { email: 'stale@cloud-pi-native.fr' })
+      expect(client.updateUserPassword).toHaveBeenCalledWith(staleUser.login, expect.any(String))
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith('stale', expect.objectContaining({ SONAR_USERNAME: 'stale', SONAR_PASSWORD: expect.any(String), SONAR_TOKEN: expect.any(String) }))
     })
 
@@ -374,13 +376,14 @@ describe('sonarqubeService', () => {
       client.searchProject.mockImplementation(async function* () {
         yield { key: doomedKey, name: '', qualifier: SONARQUBE_PROJECT_QUALIFIER_PROJECT, visibility: 'private' }
       })
-      client.searchUsers.mockImplementation(async function* () { yield makeSonarqubeUser({ login: 'doomed' }) })
+      const doomedUser = makeSonarqubeUser({ login: 'doomed' })
+      client.searchUsers.mockImplementation(async function* () { yield doomedUser })
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
       expect(client.deleteProject).toHaveBeenCalledWith({ project: doomedKey })
-      expect(client.deactivateUser).toHaveBeenCalledWith({ login: 'doomed' })
+      expect(client.deactivateUser).toHaveBeenCalledWith(doomedUser.id, { anonymize: true })
       expect(vault.deleteSonarqubeUser).toHaveBeenCalledWith('doomed')
     })
 
