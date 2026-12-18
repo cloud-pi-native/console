@@ -300,7 +300,7 @@ mise run docker:dev
 | `USE_VAULT` | `false` | Active le plugin Vault (`true`) |
 | `VAULT_URL` | — | URL publique Vault |
 | `VAULT_INTERNAL_URL` | — | URL interne Vault |
-| `VAULT_TOKEN` | — | Token de service Vault |
+| `VAULT_TOKEN` | — | Token de service Vault — doit pouvoir lire/écrire les secrets KV du socle **et** appeler `update` sur `auth/approle/role/*/secret-id/lookup` (revalidation du secret-id AppRole mis en cache ; un 403 sur ce chemin bloque la réconciliation des zones sans explication) |
 | `VAULT_KV_NAME` | `forge-dso` | Nom du secret KV Vault |
 | `VAULT__DEPLOY_VAULT_CONNECTION_IN_NS` | — | Déploie la connexion Vault dans les namespaces (`true`) |
 
