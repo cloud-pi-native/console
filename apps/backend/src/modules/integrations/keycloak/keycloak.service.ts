@@ -19,11 +19,6 @@ import { isAdminRole, isNonEmptyGroupPath, isOwnedProjectGroup, splitGroupPath, 
 export class KeycloakService {
   private readonly logger = new Logger(KeycloakService.name)
 
-  // Rekeys are idempotent per stale id: the in-flight promise is cached so concurrent
-  // group adds in the same reconciliation share one DB rekey; only successful rekeys
-  // stay cached, misses are retried on the next pass.
-  private readonly rekeyCache = new Map<string, Promise<RekeyUserResult | undefined>>()
-
   constructor(
     @Inject(KeycloakClientService) private readonly keycloak: KeycloakClientService,
     @Inject(KeycloakDatastoreService) private readonly datastore: KeycloakDatastoreService,
@@ -147,10 +142,10 @@ export class KeycloakService {
       'keycloak.users.count': users.length,
     })
     this.logger.debug(`Reconciling Keycloak state (projects=${projects.length}, adminRoles=${adminRoles.length}, users=${users.length})`)
-    await Promise.all([
-      this.ensureAdminRoleGroups(adminRoles, users),
-      this.ensureProjectGroups(projects),
-    ])
+    // Sequential on purpose: admin-role and project groups can add the same user,
+    // and a rekeyed id must land before the next add — see ensureProjectGroups.
+    await this.ensureAdminRoleGroups(adminRoles, users)
+    await this.ensureProjectGroups(projects)
     await this.purgeOrphanGroups(projects)
     this.logger.log(`Keycloak reconciliation completed (projects=${projects.length}, adminRoles=${adminRoles.length})`)
   }
@@ -160,7 +155,12 @@ export class KeycloakService {
     const span = trace.getActiveSpan()
     span?.setAttribute('keycloak.projects.count', projects.length)
     this.logger.verbose(`Reconciling Keycloak project groups (${projects.length})`)
-    await Promise.all(projects.map(project => this.ensureProjectGroup(project)))
+    // Sequential on purpose: a rekeyed user id is applied to the in-memory project
+    // before later groups add the same user, so one rekey transaction per pass and
+    // no rekey cache is needed.
+    for (const project of projects) {
+      await this.ensureProjectGroup(project)
+    }
   }
 
   @StartActiveSpan()
@@ -178,10 +178,10 @@ export class KeycloakService {
 
     span?.setAttribute('keycloak.project_group.id', projectGroup.id)
 
-    await Promise.all([
-      this.ensureProjectGroupMembers(project, projectGroup),
-      this.ensureConsoleGroup(project, projectGroup),
-    ])
+    // Sequential on purpose: both paths can add the same user, and a rekeyed id
+    // must be applied to the in-memory project before the next add — see ensureProjectGroups.
+    await this.ensureProjectGroupMembers(project, projectGroup)
+    await this.ensureConsoleGroup(project, projectGroup)
     this.logger.verbose(`Keycloak project group reconciled (${project.slug}): groupId=${projectGroup.id}`)
   }
 
@@ -210,7 +210,10 @@ export class KeycloakService {
     })
     const rolesWithOidcGroup = adminRoles.filter(r => isNonEmptyGroupPath(r.oidcGroup) && !isExternalRoleType(r.type))
     span?.setAttribute('keycloak.admin_roles.oidc_group.count', rolesWithOidcGroup.length)
-    await Promise.all(rolesWithOidcGroup.map(role => this.ensureAdminRoleGroup(role, users)))
+    // Sequential on purpose: same user may sit in several role groups — see ensureProjectGroups.
+    for (const role of rolesWithOidcGroup) {
+      await this.ensureAdminRoleGroup(role, users)
+    }
   }
 
   @StartActiveSpan()
@@ -294,28 +297,7 @@ export class KeycloakService {
    * re-resolves by email, moves FK children, swaps User.id. Humans only
    * (bots are not Keycloak-keyed); undefined when nothing changed.
    */
-  private reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
-    let pending = this.rekeyCache.get(userId)
-    if (!pending) {
-      pending = this.doReconcileUserId(userId).then(
-        (result) => {
-          if (result) this.rekeyCache.set(userId, Promise.resolve(result))
-          else this.rekeyCache.delete(userId)
-          return result
-        },
-        (error) => {
-          // A transient Keycloak/DB error must not stay cached as a rejected
-          // promise: later calls would rethrow it without retrying the lookup.
-          this.rekeyCache.delete(userId)
-          throw error
-        },
-      )
-      this.rekeyCache.set(userId, pending)
-    }
-    return pending
-  }
-
-  private async doReconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
+  private async reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
     const stored = await this.datastore.getUserWithChildren(userId)
     if (!stored || stored.type !== 'human') return undefined
     const keycloakUser = await this.keycloak.getUserByEmail(stored.email)
@@ -435,7 +417,10 @@ export class KeycloakService {
     const rolesWithOidcGroup = project.roles.filter(r => isNonEmptyGroupPath(r.oidcGroup))
     span?.setAttribute('project.roles.oidc_group.count', rolesWithOidcGroup.length)
 
-    await Promise.all(rolesWithOidcGroup.map(role => this.ensureRoleGroup(project, role, group)))
+    // Sequential on purpose: same user may sit in several role groups — see ensureProjectGroups.
+    for (const role of rolesWithOidcGroup) {
+      await this.ensureRoleGroup(project, role, group)
+    }
   }
 
   @StartActiveSpan()
@@ -586,12 +571,13 @@ export class KeycloakService {
     span?.setAttribute('keycloak.group.members.desired', desiredMemberIds.length)
 
     let addedCount = 0
-    await Promise.all(project.members.map(async (member) => {
+    // Sequential on purpose: see ensureProjectGroups (no concurrent rekey of the same user).
+    for (const member of project.members) {
       if (!members.some(m => m.id === member.user.id) && member.roleIds.includes(role.id)) {
         addedCount++
         await this.maybeAddUserToGroup(member.user.id, group.id, group.name, project)
       }
-    }))
+    }
 
     // Managed roles only: the orphan purge would evict the owner otherwise.
     // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
