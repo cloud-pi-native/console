@@ -435,8 +435,11 @@ export class VaultClientService {
   async validateApproleSecretId(roleName: string, secretId: string): Promise<boolean> {
     const path = `auth/approle/role/${roleName}/secret-id/lookup`
     try {
-      await this.http.fetch(path, { method: 'POST', body: { secret_id: secretId } })
-      return true
+      const response = await this.http.fetch(path, { method: 'POST', body: { secret_id: secretId } })
+      // Vault answers 204 with an empty body when the secret-id entry no longer
+      // exists (recreated AppRole; the 2.x handler returns nil as well): the
+      // secret cannot be validated, so it counts as invalid and is re-minted.
+      return response?.data != null
     } catch (error) {
       if (isVaultNotFound(error)) return false
       // Vault answers 400 "invalid secret_id" for an unknown or revoked
