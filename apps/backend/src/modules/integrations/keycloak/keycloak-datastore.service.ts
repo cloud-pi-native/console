@@ -129,14 +129,12 @@ export class KeycloakDatastoreService {
     return user ?? undefined
   }
 
-  /**
-   * Re-keys a user onto a new Keycloak id in one transaction: the User row id
-   * swaps first and every referencing FK is ON UPDATE CASCADE, so PostgreSQL
-   * propagates the new id to all children (Logs, ApiKeys, PersonalAccessTokens,
-   * ProjectMembers, owned Projects) within the same statement. Throws on a
-   * unique-constraint hit (new id already used) — the caller lets the
-   * reconciliation error propagate.
-   */
+  // Re-keys a user onto a new Keycloak id in one transaction: the User row id
+  // swaps first and every referencing FK is ON UPDATE CASCADE, so PostgreSQL
+  // propagates the new id to all children (Logs, ApiKeys, PersonalAccessTokens,
+  // ProjectMembers, owned Projects) within the same statement. Throws on a
+  // unique-constraint hit (new id already used) — the caller lets the
+  // reconciliation error propagate.
   async rekeyUser({ oldId, newId, email, firstName, lastName, adminRoleIds }: {
     oldId: string
     newId: string
