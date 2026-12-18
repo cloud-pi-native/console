@@ -297,11 +297,19 @@ export class KeycloakService {
   private reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
     let pending = this.rekeyCache.get(userId)
     if (!pending) {
-      pending = this.doReconcileUserId(userId).then((result) => {
-        if (result) this.rekeyCache.set(userId, Promise.resolve(result))
-        else this.rekeyCache.delete(userId)
-        return result
-      })
+      pending = this.doReconcileUserId(userId).then(
+        (result) => {
+          if (result) this.rekeyCache.set(userId, Promise.resolve(result))
+          else this.rekeyCache.delete(userId)
+          return result
+        },
+        (error) => {
+          // A transient Keycloak/DB error must not stay cached as a rejected
+          // promise: later calls would rethrow it without retrying the lookup.
+          this.rekeyCache.delete(userId)
+          throw error
+        },
+      )
       this.rekeyCache.set(userId, pending)
     }
     return pending

@@ -185,6 +185,25 @@ describe('keycloakService', () => {
       expect(keycloak.getUserByEmail).not.toHaveBeenCalled()
       expect(datastore.rekeyUser).not.toHaveBeenCalled()
     })
+
+    it('should evict the cache entry when the re-key lookup fails, so a later run retries it', async () => {
+      const project = makeProjectWithDetails({ members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })] })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+
+      // First run: transient Keycloak failure during the email lookup.
+      keycloak.getUserByEmail.mockRejectedValueOnce(new Error('Keycloak timeout'))
+      await expect(service.handleCron()).rejects.toThrow('Keycloak timeout')
+      expect(datastore.rekeyUser).not.toHaveBeenCalled()
+
+      // Second run: the rejected promise was evicted from the cache, the lookup is retried and succeeds.
+      await service.handleCron()
+      expect(keycloak.getUserByEmail).toHaveBeenCalledTimes(2)
+      expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('reconcile', () => {
