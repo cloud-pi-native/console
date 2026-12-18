@@ -55,10 +55,12 @@ An unmet requirement is a reported blocker, never a silent scope change.
 ```bash
 gh pr list --state open --limit 100 --json number,title,headRefName \
   --jq '.[] | "\(.number)\t\(.title)\t\(.headRefName)"'
-gh pr list --state closed --limit 100 --search "updated:>=$(date -d '30 days ago' +%F)" \
+gh pr list --state closed --limit 200 --search "updated:>=$(date -d '30 days ago' +%F)" \
   --json number,title,state \
   --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
+
+`--limit 200` couvre la fenetre de 30 jours meme en forte activite (112 PR fermees observees sur une fenetre recente) ; si le resultat atteint encore la limite, ne pas conclure : ajouter une recherche ciblee sur l'intention du changement (`--search "<mots-cles du diff>"`) et parcourir les pages, ou signaler explicitement que la recherche anti-doublon est incomplete.
 
 - Rebase onto `main` first: `git fetch origin && git rebase origin/main`.
   Never push a conflicted branch.
