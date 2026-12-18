@@ -196,8 +196,9 @@ export class SonarqubeService implements OnModuleInit {
     // Last: the groups still carry permissions on the repositories deleted above.
     const rolePaths = await this.getProjectRoleGroupPaths(project)
     const groups = listRoleGroupPaths(rolePaths)
-    await Promise.all([...groups].map(group => this.deleteAuthorizationsGroupByName(group)))
-    this.logger.log(`Deleted ${groups.size} SonarQube groups for project ${project.slug}`)
+    const results = await Promise.all([...groups].map(group => this.deleteAuthorizationsGroupByName(group)))
+    const deletedCount = results.filter(Boolean).length
+    this.logger.log(`Deleted ${deletedCount}/${groups.size} SonarQube groups for project ${project.slug}`)
   }
 
   @StartActiveSpan()
@@ -375,23 +376,24 @@ export class SonarqubeService implements OnModuleInit {
     ))
   }
 
-  private async deleteAuthorizationsGroupByName(name: string): Promise<void> {
+  private async deleteAuthorizationsGroupByName(name: string): Promise<boolean> {
     const { groups } = await this.client.searchAuthorizationsGroups({ q: name })
     const group = groups.find(g => g.name === name)
     // Deletion must be idempotent: the project DELETE is replayable after a failed
     // cleanup, and the replay finds the groups already removed by the first pass.
     if (!group) {
       this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
-      return
+      return false
     }
     try {
       await this.client.deleteAuthorizationsGroupById(group.id)
+      return true
     } catch (error) {
       // A concurrent cleanup (or two roles configured on the same group) can remove
       // the group between the search and this DELETE — the 404 is not a real failure.
       if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
         this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
-        return
+        return false
       }
       throw error
     }
