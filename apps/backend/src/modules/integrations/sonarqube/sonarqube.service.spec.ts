@@ -1,5 +1,6 @@
 import type { ConfigType } from '@nestjs/config'
 import type { DeepMockProxy } from 'vitest-mock-extended'
+import { HttpStatus } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -10,11 +11,13 @@ import { VaultClientService } from '../vault/vault-client.service'
 import { makeVaultSecret } from '../vault/vault-testing.utils'
 import { SonarqubeClientService } from './sonarqube-client.service'
 import { SonarqubeDatastoreService } from './sonarqube-datastore.service'
+import { SonarqubeError } from './sonarqube-http-client.service'
 import {
   makeEmptyGroupsResponse,
   makeEmptyProjectsResponse,
   makeEmptyUsersResponse,
   makeProjectWithDetails,
+  makeSonarqubeGroup,
   makeSonarqubePaging,
   makeSonarqubeUser,
   makeUserToken,
@@ -48,7 +51,7 @@ describe('sonarqubeService', () => {
       searchProject: vi.fn().mockImplementation(async function* () { yield* makeEmptyProjectsResponse().components }),
       ensureProject: vi.fn().mockResolvedValue(undefined),
       deleteProject: vi.fn().mockResolvedValue(undefined),
-      deleteAuthorizationsGroup: vi.fn().mockResolvedValue(undefined),
+      deleteAuthorizationsGroupById: vi.fn().mockResolvedValue(undefined),
     })
     datastore = mockDeep<SonarqubeDatastoreService>({
       getAdminPluginConfig: vi.fn().mockResolvedValue(null),
@@ -377,6 +380,7 @@ describe('sonarqubeService', () => {
       })
       client.searchUsers.mockImplementation(async function* () { yield makeSonarqubeUser({ login: 'doomed' }) })
 
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
@@ -388,6 +392,7 @@ describe('sonarqubeService', () => {
     it('should skip anonymization when the user does not exist', async () => {
       const project = makeProjectWithDetails({ slug: 'no-user' })
 
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
@@ -398,10 +403,11 @@ describe('sonarqubeService', () => {
     it('should delete one SonarQube group per project role group (#3114)', async () => {
       const project = makeProjectWithDetails({ slug: 'doomed' })
 
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
-      expect(client.deleteAuthorizationsGroup.mock.calls.map(([params]) => params.name)).toEqual([
+      expect(client.deleteAuthorizationsGroupById.mock.calls.map(([id]) => id)).toEqual([
         '/doomed/console/admin',
         '/doomed/console/devops',
         '/doomed/console/developer',
@@ -416,10 +422,11 @@ describe('sonarqubeService', () => {
         plugins: [{ pluginName: PLUGIN_NAME, key: 'projectAdminSuffix', value: '/console/admin,/console/owner' }],
       })
 
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
-      const deleted = client.deleteAuthorizationsGroup.mock.calls.map(([params]) => params.name)
+      const deleted = client.deleteAuthorizationsGroupById.mock.calls.map(([id]) => id)
       expect(deleted).toEqual([
         '/owned/console/admin',
         '/owned/console/owner',
@@ -436,16 +443,40 @@ describe('sonarqubeService', () => {
         plugins: [{ pluginName: PLUGIN_NAME, key: 'projectDevopsSuffix', value: '/console/admin' }],
       })
 
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
       datastore.getProject.mockResolvedValue(project)
       await service.handleDelete({ projectId: project.id })
 
-      const deleted = client.deleteAuthorizationsGroup.mock.calls.map(([params]) => params.name)
+      const deleted = client.deleteAuthorizationsGroupById.mock.calls.map(([id]) => id)
       expect(deleted).toEqual([
         '/shared/console/admin',
         '/shared/console/developer',
         '/shared/console/security',
         '/shared/console/readonly',
       ])
+    })
+
+    it('should skip the DELETE when the group search comes back empty (#3114)', async () => {
+      const project = makeProjectWithDetails({ slug: 'gone' })
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
+      datastore.getProject.mockResolvedValue(project)
+      client.searchAuthorizationsGroups.mockResolvedValue(makeEmptyGroupsResponse())
+      await service.handleDelete({ projectId: project.id })
+
+      expect(client.searchAuthorizationsGroups).toHaveBeenCalled()
+      expect(client.deleteAuthorizationsGroupById).not.toHaveBeenCalled()
+    })
+
+    it('should tolerate a 404 from a concurrent cleanup between search and DELETE (#3114)', async () => {
+      const project = makeProjectWithDetails({ slug: 'raced' })
+      client.deleteAuthorizationsGroupById.mockRejectedValue(
+        new SonarqubeError('ClientError', 'not found', { status: HttpStatus.NOT_FOUND }),
+      )
+
+      client.searchAuthorizationsGroups.mockImplementation(async ({ q }) => ({ paging: makeSonarqubePaging({ total: 1 }), groups: [makeSonarqubeGroup({ id: q, name: q })] }))
+      datastore.getProject.mockResolvedValue(project)
+      await expect(service.handleDelete({ projectId: project.id })).resolves.toBeDefined()
+      expect(client.deleteAuthorizationsGroupById).toHaveBeenCalled()
     })
 
     it('should use a per-project cloud-pi-native.fr email (never the owner real email) when creating user', async () => {

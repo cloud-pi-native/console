@@ -4,7 +4,7 @@ import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { SonarqubeUserSecret } from '../vault/vault-client.service'
 import type { SonarqubeProjectResult, SonarqubeUser, UpdateUserParams } from './sonarqube-client.service'
 import type { ProjectWithDetails } from './sonarqube-datastore.service'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
 import { generateProjectKey, generateRandomPassword } from '../../../utils/crypto.utils'
@@ -15,6 +15,7 @@ import { GitlabClientService } from '../gitlab/gitlab-client.service'
 import { VaultClientService } from '../vault/vault-client.service'
 import { SonarqubeClientService } from './sonarqube-client.service'
 import { SonarqubeDatastoreService } from './sonarqube-datastore.service'
+import { SonarqubeError } from './sonarqube-http-client.service'
 import {
   ADMIN_GROUP_PATH_PLUGIN_KEY,
   BASE_ADMIN_PROJECT_GROUP_PATH_SUFFIX,
@@ -195,8 +196,8 @@ export class SonarqubeService implements OnModuleInit {
     // Last: the groups still carry permissions on the repositories deleted above.
     const rolePaths = await this.getProjectRoleGroupPaths(project)
     const groups = listRoleGroupPaths(rolePaths)
-    await Promise.all(groups.map(group => this.client.deleteAuthorizationsGroup({ name: group })))
-    this.logger.log(`Deleted ${groups.length} SonarQube groups for project ${project.slug}`)
+    await Promise.all([...groups].map(group => this.deleteAuthorizationsGroupByName(group)))
+    this.logger.log(`Deleted ${groups.size} SonarQube groups for project ${project.slug}`)
   }
 
   @StartActiveSpan()
@@ -268,7 +269,7 @@ export class SonarqubeService implements OnModuleInit {
   }
 
   private async ensureProjectSonarGroups(rolePaths: SonarqubeRolePaths): Promise<void> {
-    await Promise.all(listRoleGroupPaths(rolePaths).map(group => this.ensureGroup(group)))
+    await Promise.all([...listRoleGroupPaths(rolePaths)].map(group => this.ensureGroup(group)))
   }
 
   @StartActiveSpan()
@@ -372,6 +373,28 @@ export class SonarqubeService implements OnModuleInit {
     await Promise.all(permissions.map(permission =>
       this.client.addPermissionGroup({ groupName, permission }),
     ))
+  }
+
+  private async deleteAuthorizationsGroupByName(name: string): Promise<void> {
+    const { groups } = await this.client.searchAuthorizationsGroups({ q: name })
+    const group = groups.find(g => g.name === name)
+    // Deletion must be idempotent: the project DELETE is replayable after a failed
+    // cleanup, and the replay finds the groups already removed by the first pass.
+    if (!group) {
+      this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
+      return
+    }
+    try {
+      await this.client.deleteAuthorizationsGroupById(group.id)
+    } catch (error) {
+      // A concurrent cleanup (or two roles configured on the same group) can remove
+      // the group between the search and this DELETE — the 404 is not a real failure.
+      if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
+        this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
+        return
+      }
+      throw error
+    }
   }
 
   private async ensureGroup(groupName: string): Promise<void> {
@@ -478,16 +501,16 @@ export class SonarqubeService implements OnModuleInit {
 }
 
 // Every SonarQube group the project owns: each path is prefixed with its slug (#3114).
-function listRoleGroupPaths(rolePaths: SonarqubeRolePaths): string[] {
+function listRoleGroupPaths(rolePaths: SonarqubeRolePaths): Set<string> {
   // Two configured roles can point to the same group (e.g. devops suffix set to
   // /console/admin): deleting the same group twice races and the loser gets a 404.
-  return [...new Set([
+  return new Set([
     ...rolePaths.admin,
     ...rolePaths.devops,
     ...rolePaths.developer,
     ...rolePaths.security,
     ...rolePaths.readonly,
-  ])]
+  ])
 }
 
 function getProjectPluginConfig(project: ProjectWithDetails, key: string) {
