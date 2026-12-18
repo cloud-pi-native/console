@@ -2,7 +2,7 @@ import type { ExperimentalFeatureTarget } from '@cpn-console/shared'
 import { ADMIN_PERMS } from '@cpn-console/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
-import { listExperimentalFeatureTargets, requestExperimentalFeatureActivation } from '@/api/experimental-feature.js'
+import { authorizeExperimentalFeatureTarget, listExperimentalFeatureTargets, requestExperimentalFeatureActivation } from '@/api/experimental-feature.js'
 import ExperimentalFeatures from './ExperimentalFeatures.vue'
 
 const user = vi.hoisted(() => ({ adminPerms: 0n }))
@@ -42,6 +42,30 @@ afterEach(() => {
 })
 
 describe('experimental features administration', () => {
+  it('authorizes the selected scope through the DSFR form', async () => {
+    const scope = { kind: 'cluster', id: targetId } satisfies ExperimentalFeatureTarget['scope']
+    vi.mocked(authorizeExperimentalFeatureTarget).mockResolvedValue({ ...makeTarget(), scope })
+    await mountPage()
+
+    const select = container.querySelector('.fr-select-group select')
+    const input = container.querySelector('.fr-input-group input')
+    expect(select).toBeInstanceOf(HTMLSelectElement)
+    expect(input).toBeInstanceOf(HTMLInputElement)
+    if (!(select instanceof HTMLSelectElement) || !(input instanceof HTMLInputElement)) return
+    expect(select.labels?.[0]?.textContent).toContain('Type de périmètre')
+    expect(input.labels?.[0]?.textContent).toContain('Identifiant du périmètre')
+    expect(input.required).toBe(true)
+
+    select.value = scope.kind
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    input.value = scope.id
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    getButton('authorize-target').click()
+    await nextTick()
+
+    expect(authorizeExperimentalFeatureTarget).toHaveBeenCalledExactlyOnceWith(scope)
+  })
+
   it('distinguishes an activation request from its actual application', async () => {
     vi.mocked(listExperimentalFeatureTargets).mockResolvedValue([{ ...makeTarget(), requested: true }])
     await mountPage()

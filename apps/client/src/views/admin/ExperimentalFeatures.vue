@@ -18,6 +18,7 @@ const scopeLabels: Record<ExperimentalFeatureScope['kind'], string> = {
   project: 'Projet',
   environment: 'Environnement',
 }
+const scopeOptions = Object.entries(scopeLabels).map(([value, text]) => ({ value, text }))
 const actionLabels = { authorize: 'Autorisation', activate: 'Activation demandée', suspend: 'Suspension demandée' }
 
 async function run(action: () => Promise<void>) {
@@ -76,27 +77,42 @@ onMounted(reload)
   <p v-if="error" role="alert" class="fr-error-text">
     {{ error }}
   </p>
-  <button type="button" class="fr-btn fr-btn--secondary fr-mb-3w" data-testid="reload-targets" :disabled="busy" @click="reload">
-    Actualiser
-  </button>
+  <DsfrButton
+    type="button"
+    label="Actualiser"
+    secondary
+    class="fr-mb-3w"
+    data-testid="reload-targets"
+    :disabled="busy"
+    @click="reload"
+  />
   <form v-if="canManage" class="fr-mb-4w" @submit.prevent="authorize">
     <h2>Autoriser un périmètre</h2>
-    <label class="fr-label" for="experimental-feature-scope">Type de périmètre</label>
-    <select id="experimental-feature-scope" v-model="kind" class="fr-select fr-mb-2w" :disabled="busy">
-      <option v-for="(label, value) in scopeLabels" :key="value" :value="value">
-        {{ label }}
-      </option>
-    </select>
-    <template v-if="kind !== 'instance'">
-      <label class="fr-label" for="experimental-feature-scope-id">
-        Identifiant du périmètre
-        <span class="fr-hint-text">Identifiant technique du projet, de l’environnement ou du cluster existant, pas son nom.</span>
-      </label>
-      <input id="experimental-feature-scope-id" v-model="scopeId" class="fr-input fr-mb-2w" :disabled="busy" required>
-    </template>
-    <button type="submit" class="fr-btn" data-testid="authorize-target" :disabled="busy">
-      Autoriser ce périmètre
-    </button>
+    <DsfrSelect
+      v-model="kind"
+      select-id="experimental-feature-scope"
+      label="Type de périmètre"
+      class="fr-mb-2w"
+      :options="scopeOptions"
+      :disabled="busy"
+    />
+    <DsfrInputGroup
+      v-if="kind !== 'instance'"
+      id="experimental-feature-scope-id"
+      v-model="scopeId"
+      label-visible
+      label="Identifiant du périmètre"
+      hint="Identifiant technique du projet, de l’environnement ou du cluster existant, pas son nom."
+      wrapper-class="fr-mb-2w"
+      :disabled="busy"
+      required
+    />
+    <DsfrButton
+      type="submit"
+      label="Autoriser ce périmètre"
+      data-testid="authorize-target"
+      :disabled="busy"
+    />
   </form>
   <p v-if="!targets.length && !busy && !error">
     Aucun périmètre autorisé.
@@ -105,9 +121,14 @@ onMounted(reload)
     <h2>{{ scopeLabels[target.scope.kind] }} — {{ target.scope.id }}</h2>
     <p>{{ requestLabel(target) }}</p>
     <p>Application réelle : non observée</p>
-    <button v-if="canManage" type="button" class="fr-btn" :data-testid="`${target.requested ? 'suspend' : 'activate'}-${target.id}`" :disabled="busy" @click="request(target, !target.requested)">
-      {{ target.requested ? 'Demander la suspension' : 'Demander l’activation' }}
-    </button>
+    <DsfrButton
+      v-if="canManage"
+      type="button"
+      :label="target.requested ? 'Demander la suspension' : 'Demander l’activation'"
+      :data-testid="`${target.requested ? 'suspend' : 'activate'}-${target.id}`"
+      :disabled="busy"
+      @click="request(target, !target.requested)"
+    />
     <details class="fr-mt-2w">
       <summary>Historique des décisions</summary>
       <ul>
