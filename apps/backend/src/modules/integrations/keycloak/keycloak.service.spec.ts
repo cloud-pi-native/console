@@ -57,6 +57,155 @@ describe('keycloakService', () => {
     expect(service).toBeDefined()
   })
 
+  describe('keycloak id reconciliation', () => {
+    const staleId = 'stale-user-id'
+    const newId = 'new-user-id'
+    const email = 'marie@exemple.fr'
+
+    beforeEach(() => {
+      keycloak.getSubGroups.mockImplementation(async function* () { /* empty */ })
+      keycloak.addUserToGroup.mockImplementation(async (userId: string) => {
+        if (userId === staleId) {
+          throw Object.assign(new Error('User not found'), { response: new Response(null, { status: 404 }) })
+        }
+      })
+      datastore.getUserWithChildren.mockResolvedValue({
+        id: staleId,
+        email,
+        firstName: 'Marie',
+        lastName: 'Fr',
+        adminRoleIds: ['admin-role-id'],
+        type: 'human',
+      })
+      keycloak.getUserByEmail.mockResolvedValue(makeUserRepresentation({ id: newId, email }))
+      datastore.rekeyUser.mockResolvedValue({
+        id: newId,
+        projectMemberships: [{ projectId: 'project-id' }],
+      })
+    })
+
+    it('should re-key a stale id by email and add the re-keyed user to the project group', async () => {
+      const project = makeProjectWithDetails({ members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })] })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+
+      await service.handleCron()
+
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(staleId, 'kc-project-group-id')
+      expect(datastore.getUserWithChildren).toHaveBeenCalledWith(staleId)
+      expect(keycloak.getUserByEmail).toHaveBeenCalledWith(email)
+      expect(datastore.rekeyUser).toHaveBeenCalledWith(expect.objectContaining({
+        oldId: staleId,
+        newId,
+        email,
+        adminRoleIds: ['admin-role-id'],
+      }))
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, 'kc-project-group-id')
+    })
+
+    it('should skip and warn when no Keycloak user carries the email', async () => {
+      const project = makeProjectWithDetails({ members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })] })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+      keycloak.getUserByEmail.mockResolvedValue(undefined)
+
+      await service.handleCron()
+
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(staleId, 'kc-project-group-id')
+      expect(keycloak.getUserByEmail).toHaveBeenCalledWith(email)
+      expect(datastore.rekeyUser).not.toHaveBeenCalled()
+      expect(keycloak.addUserToGroup).not.toHaveBeenCalledWith(newId, 'kc-project-group-id')
+    })
+
+    it('should keep the re-keyed id as desired identity for every group of the same reconciliation', async () => {
+      const devRole = makeProjectRole({ id: 'role-dev', permissions: 0n, oidcGroup: '/test-project/console/dev', type: 'managed' })
+      const roRole = makeProjectRole({ id: 'role-ro', permissions: 0n, oidcGroup: '/test-project/console/readonly', type: 'managed' })
+      const project = makeProjectWithDetails({
+        slug: 'test-project',
+        ownerId: 'owner-id',
+        members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: ['role-dev', 'role-ro'] })],
+        roles: [devRole, roRole],
+      })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+
+      const projectGroup = makeGroupRepresentation({ id: 'group-id', name: 'test-project' })
+      const consoleGroup = { id: 'console-id', name: 'console', path: '/test-project/console' }
+      const devGroup = makeGroupRepresentation({ id: 'dev-group-id', name: 'dev', path: '/test-project/console/dev' })
+      const roGroup = makeGroupRepresentation({ id: 'ro-group-id', name: 'readonly', path: '/test-project/console/readonly' })
+      const ownerGroup = makeGroupRepresentation({ id: 'owner-group-id', name: 'owner', path: '/test-project/console/owner' })
+
+      keycloak.ensureGroupByPath.mockImplementation((path) => {
+        if (path === '/test-project') return Promise.resolve(projectGroup)
+        throw new Error(`Unexpected ensureGroupByPath call: ${path}`)
+      })
+      keycloak.ensureConsoleGroup.mockResolvedValue(consoleGroup)
+      keycloak.ensureRoleGroup.mockImplementation((_g, rel) => {
+        if (rel === '/dev') return Promise.resolve(devGroup)
+        if (rel === '/readonly') return Promise.resolve(roGroup)
+        if (rel === '/owner') return Promise.resolve(ownerGroup)
+        throw new Error(`Unexpected role group: ${rel}`)
+      })
+      keycloak.getGroupMembers.mockResolvedValue([])
+
+      await service.handleCron()
+
+      // Rekeyed once; the second group is then reconciled directly with the new id
+      expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, 'dev-group-id')
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, 'ro-group-id')
+    })
+
+    it('should not reconcile bot users', async () => {
+      const project = makeProjectWithDetails({ members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })] })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+      datastore.getUserWithChildren.mockResolvedValue({
+        id: staleId,
+        email,
+        firstName: 'Bot',
+        lastName: 'User',
+        adminRoleIds: [],
+        type: 'bot',
+      })
+
+      await service.handleCron()
+
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(staleId, 'kc-project-group-id')
+      expect(keycloak.getUserByEmail).not.toHaveBeenCalled()
+      expect(datastore.rekeyUser).not.toHaveBeenCalled()
+    })
+
+    it('should retry the re-key lookup on the next run after a transient failure (nothing is cached)', async () => {
+      const project = makeProjectWithDetails({ members: [makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })] })
+      datastore.getAllProjects.mockResolvedValue([project])
+      datastore.getAllAdminRoles.mockResolvedValue([])
+      datastore.getAllUsersWithAdminRoleIds.mockResolvedValue([])
+      keycloak.ensureGroupByPath.mockResolvedValue(makeGroupRepresentation({ id: 'kc-project-group-id', name: 'console', path: '/test-project/console' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+
+      // First run: transient Keycloak failure during the email lookup
+      keycloak.getUserByEmail.mockRejectedValueOnce(new Error('Keycloak timeout'))
+      await expect(service.handleCron()).rejects.toThrow('Keycloak timeout')
+      expect(datastore.rekeyUser).not.toHaveBeenCalled()
+
+      // Second run: no rejected promise is remembered, the lookup is retried and succeeds
+      await service.handleCron()
+      expect(keycloak.getUserByEmail).toHaveBeenCalledTimes(2)
+      expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('reconcile', () => {
     const mockProject: ProjectWithDetails = makeProjectWithDetails({
       id: 'project-id',
@@ -754,7 +903,7 @@ describe('keycloakService', () => {
       await events.emitAsync('projectRole.delete', { projectId: 'project-id' })
 
       // #3049: revoking a project role must reach the Keycloak group
-      // reconciliation — the granular projectRole.delete routes here.
+      // reconciliation — the granular projectRole.delete routes here
       expect(datastore.getProject).toHaveBeenCalledWith('project-id')
       expect(keycloak.ensureGroupByPath).toHaveBeenCalledWith('/test-project')
     })

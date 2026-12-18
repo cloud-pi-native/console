@@ -1,7 +1,7 @@
 import type UserRepresentation from '@keycloak/keycloak-admin-client/lib/defs/userRepresentation'
 import type { AdminRoleEventPayload, ProjectEventPayload } from '../../core/events/app-events.service'
 import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
-import type { AdminRoleWithDetails, ProjectWithDetails, UserWithAdminRoles } from './keycloak-datastore.service'
+import type { AdminRoleWithDetails, ProjectWithDetails, RekeyUserResult, UserWithAdminRoles } from './keycloak-datastore.service'
 import type { GroupRepresentationWith, GroupRepresentationWithIdNamePath } from './keycloak.utils'
 import { getBaseRoleType, isExternalRoleType, reconcile } from '@cpn-console/shared'
 import { Inject, Injectable, Logger } from '@nestjs/common'
@@ -93,7 +93,7 @@ export class KeycloakService {
     const span = trace.getActiveSpan()
     span?.setAttribute('admin_role.id', roleId)
     // Emit runs before the deleting transaction, so the intact role row is still
-    // readable here — the members list drives the per-user group revocation.
+    // readable here — the members list drives the per-user group revocation
     const roles = await this.datastore.getAllAdminRoles()
     const role = roles.find(({ id }) => id === roleId)
     const roleGroupPath = toGroupPath(role?.oidcGroup ?? null)
@@ -142,10 +142,8 @@ export class KeycloakService {
       'keycloak.users.count': users.length,
     })
     this.logger.debug(`Reconciling Keycloak state (projects=${projects.length}, adminRoles=${adminRoles.length}, users=${users.length})`)
-    await Promise.all([
-      this.ensureAdminRoleGroups(adminRoles, users),
-      this.ensureProjectGroups(projects),
-    ])
+    await this.ensureAdminRoleGroups(adminRoles, users)
+    await this.ensureProjectGroups(projects)
     await this.purgeOrphanGroups(projects)
     this.logger.log(`Keycloak reconciliation completed (projects=${projects.length}, adminRoles=${adminRoles.length})`)
   }
@@ -155,7 +153,9 @@ export class KeycloakService {
     const span = trace.getActiveSpan()
     span?.setAttribute('keycloak.projects.count', projects.length)
     this.logger.verbose(`Reconciling Keycloak project groups (${projects.length})`)
-    await Promise.all(projects.map(project => this.ensureProjectGroup(project)))
+    for (const project of projects) {
+      await this.ensureProjectGroup(project)
+    }
   }
 
   @StartActiveSpan()
@@ -173,10 +173,8 @@ export class KeycloakService {
 
     span?.setAttribute('keycloak.project_group.id', projectGroup.id)
 
-    await Promise.all([
-      this.ensureProjectGroupMembers(project, projectGroup),
-      this.ensureConsoleGroup(project, projectGroup),
-    ])
+    await this.ensureProjectGroupMembers(project, projectGroup)
+    await this.ensureConsoleGroup(project, projectGroup)
     this.logger.verbose(`Keycloak project group reconciled (${project.slug}): groupId=${projectGroup.id}`)
   }
 
@@ -189,7 +187,7 @@ export class KeycloakService {
     await this.ensureRoleGroups(project, consoleGroup)
     await this.ensureOwnerGroup(project, consoleGroup)
     // A deleted role emits only project.upsert and the ensure pass is purely
-    // additive: without this purge the role's Keycloak group survives forever.
+    // additive: without this purge the role's Keycloak group survives forever
     await this.purgeOrphanRoleGroups(project, consoleGroup)
   }
 
@@ -205,7 +203,9 @@ export class KeycloakService {
     })
     const rolesWithOidcGroup = adminRoles.filter(r => isNonEmptyGroupPath(r.oidcGroup) && !isExternalRoleType(r.type))
     span?.setAttribute('keycloak.admin_roles.oidc_group.count', rolesWithOidcGroup.length)
-    await Promise.all(rolesWithOidcGroup.map(role => this.ensureAdminRoleGroup(role, users)))
+    for (const role of rolesWithOidcGroup) {
+      await this.ensureAdminRoleGroup(role, users)
+    }
   }
 
   @StartActiveSpan()
@@ -240,7 +240,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, roleGroup.id, roleGroup.name)
+        await this.maybeAddUserToAdminGroup(userId, roleGroup.id, roleGroup.name, users)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -284,13 +284,61 @@ export class KeycloakService {
     this.logger.log(`Orphan Keycloak group cleanup completed (purged=${purgedCount})`)
   }
 
-  private async maybeAddUserToGroup(userId: string, groupId: string, groupName: string) {
+  // Re-keys a console user whose stored id no longer exists in Keycloak:
+  // re-resolves by email, moves FK children, swaps User.id. Humans only
+  // (bots are not Keycloak-keyed); undefined when nothing changed
+  private async reconcileUserId(userId: string): Promise<RekeyUserResult | undefined> {
+    const stored = await this.datastore.getUserWithChildren(userId)
+    if (!stored || stored.type !== 'human') return undefined
+    const keycloakUser = await this.keycloak.getUserByEmail(stored.email)
+    if (!keycloakUser?.id || keycloakUser.id === stored.id) return undefined
+    const rekeyed = await this.datastore.rekeyUser({
+      oldId: stored.id,
+      newId: keycloakUser.id,
+      email: stored.email,
+      firstName: stored.firstName,
+      lastName: stored.lastName,
+      adminRoleIds: stored.adminRoleIds,
+    })
+    this.logger.warn(`Reconciled a Keycloak user id change (email=${stored.email}, oldId=${stored.id}, newId=${keycloakUser.id})`)
+    return rekeyed
+  }
+
+  // In-memory counterpart of the DB rekey: subsequent desired-member sets in the
+  // same reconciliation must use the new id, not the stale stored one
+  private applyRekeyToProject(project: ProjectWithDetails, oldId: string, newId: string) {
+    if (project.ownerId === oldId) (project as { ownerId: string }).ownerId = newId
+    for (const member of project.members) {
+      if (member.user.id === oldId) (member.user as { id: string }).id = newId
+    }
+  }
+
+  private async maybeAddUserToGroup(project: ProjectWithDetails, userId: string, groupId: string, groupName: string) {
+    await this.addUserToGroupWithRekey(userId, groupId, groupName, (oldId, newId) => this.applyRekeyToProject(project, oldId, newId))
+  }
+
+  private async maybeAddUserToAdminGroup(userId: string, groupId: string, groupName: string, users: UserWithAdminRoles[]) {
+    await this.addUserToGroupWithRekey(userId, groupId, groupName, (oldId, newId) => {
+      for (const u of users) {
+        if (u.id === oldId) u.id = newId
+      }
+    })
+  }
+
+  private async addUserToGroupWithRekey(userId: string, groupId: string, groupName: string, applyRekey: (oldId: string, newId: string) => void) {
     try {
       await this.keycloak.addUserToGroup(userId, groupId)
       this.logger.log(`Added user to Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
     } catch (e) {
       const status = getErrorResponseStatus(e)
       if (status === 404) {
+        const rekeyed = await this.reconcileUserId(userId)
+        if (rekeyed) {
+          applyRekey(userId, rekeyed.id)
+          await this.keycloak.addUserToGroup(rekeyed.id, groupId)
+          this.logger.log(`Added re-keyed user to Keycloak group: userId=${rekeyed.id} groupId=${groupId} groupName=${groupName}`)
+          return
+        }
         this.logger.warn(`User not found in Keycloak, skipping addition: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else if (status === 409) {
         this.logger.verbose(`User already a member of Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
@@ -306,6 +354,8 @@ export class KeycloakService {
       this.logger.log(`Removed user from Keycloak group: userId=${userId} groupId=${groupId} groupName=${groupName}`)
     } catch (e) {
       if (getErrorResponseStatus(e) === 404) {
+        // Removal ids come from Keycloak's live member list, not stored ids: a 404
+        // here means not-a-member, never a re-attributed id — skip, do not re-key
         this.logger.warn(`User not found in Keycloak, skipping removal: userId=${userId} groupId=${groupId} groupName=${groupName}`)
       } else {
         throw e
@@ -336,7 +386,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name)
+        await this.maybeAddUserToGroup(project, userId, group.id, group.name)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -366,7 +416,9 @@ export class KeycloakService {
     const rolesWithOidcGroup = project.roles.filter(r => isNonEmptyGroupPath(r.oidcGroup))
     span?.setAttribute('project.roles.oidc_group.count', rolesWithOidcGroup.length)
 
-    await Promise.all(rolesWithOidcGroup.map(role => this.ensureRoleGroup(project, role, group)))
+    for (const role of rolesWithOidcGroup) {
+      await this.ensureRoleGroup(project, role, group)
+    }
   }
 
   @StartActiveSpan()
@@ -379,7 +431,7 @@ export class KeycloakService {
     const ownerGroup = await this.keycloak.ensureRoleGroup(consoleGroup, '/owner')
     span?.setAttribute('keycloak.group.id', ownerGroup.id)
     const groupMembers = await this.keycloak.getGroupMembers(ownerGroup.id)
-    // A custom role can map to /console/owner: reconcile must not purge its holders.
+    // A custom role can map to /console/owner: reconcile must not purge its holders
     const ownerPath = `${consoleGroup.path}/owner`
     const holders = project.members
       .filter(m => project.roles.some(r => r.oidcGroup === ownerPath && m.roleIds.includes(r.id)))
@@ -390,7 +442,7 @@ export class KeycloakService {
       keep: new Set(holders),
       keyOf: member => member.id,
       add: async (userId) => {
-        await this.maybeAddUserToGroup(userId, ownerGroup.id, ownerGroup.name)
+        await this.maybeAddUserToGroup(project, userId, ownerGroup.id, ownerGroup.name)
       },
       remove: async (member) => {
         if (!member.id) {
@@ -404,7 +456,7 @@ export class KeycloakService {
   // Keycloak has no find-children-by-path read: a candidate is deleted only
   // when getGroupByPath resolves it to the same id, proving it was
   // console-created for a role; foreign groups stay untouched. A nested role
-  // path keeps every ancestor segment alive.
+  // path keeps every ancestor segment alive
   @StartActiveSpan()
   private async purgeOrphanRoleGroups(
     project: ProjectWithDetails,
@@ -433,9 +485,9 @@ export class KeycloakService {
   }
 
   // Deletes console-created children of parentGroup that no protected path
-  // claims, recursing into kept children so nested orphans are pruned too.
+  // claims, recursing into kept children so nested orphans are pruned too
   // Protected paths are console-absolute so every recursion level compares
-  // childPath in the same frame.
+  // childPath in the same frame
   private async purgeOrphanRoleGroupChildren(
     project: ProjectWithDetails,
     parentId: string,
@@ -517,18 +569,18 @@ export class KeycloakService {
     span?.setAttribute('keycloak.group.members.desired', desiredMemberIds.length)
 
     let addedCount = 0
-    await Promise.all(project.members.map(async (member) => {
+    for (const member of project.members) {
       if (!members.some(m => m.id === member.user.id) && member.roleIds.includes(role.id)) {
         addedCount++
-        await this.maybeAddUserToGroup(member.user.id, group.id, group.name)
+        await this.maybeAddUserToGroup(project, member.user.id, group.id, group.name)
       }
-    }))
+    }
 
-    // Managed roles only: the orphan purge would evict the owner otherwise.
-    // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
+    // Managed roles only: the orphan purge would evict the owner otherwise
+    // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed
     if (isAdminRole(project, role)) {
       addedCount++
-      await this.maybeAddUserToGroup(project.ownerId, group.id, group.name)
+      await this.maybeAddUserToGroup(project, project.ownerId, group.id, group.name)
     }
 
     span?.setAttribute('keycloak.group.members.added', addedCount)
@@ -553,7 +605,7 @@ export class KeycloakService {
     let addedCount = 0
     let removedCount = 0
     // Holders of a sibling role mapped to the same group keep access
-    // even when this role is withdrawn (single group, several roles).
+    // even when this role is withdrawn (single group, several roles)
     const siblingKeep = project.members
       .filter(m => m.user.id !== project.ownerId
         && project.roles.some(r => r.oidcGroup === role.oidcGroup && m.roleIds.includes(r.id)))
@@ -565,7 +617,7 @@ export class KeycloakService {
       keyOf: member => member.id,
       add: async (userId) => {
         addedCount++
-        await this.maybeAddUserToGroup(userId, group.id, group.name)
+        await this.maybeAddUserToGroup(project, userId, group.id, group.name)
       },
       remove: async (member) => {
         if (!member.id) {
