@@ -306,8 +306,10 @@ export class KeycloakService {
     return rekeyed
   }
 
-  // In-memory counterpart of the DB rekey: subsequent desired-member sets in the
-  // same reconciliation must use the new id, not the stale stored one
+  /**
+   * In-memory counterpart of the DB rekey: subsequent desired-member sets in the
+   * same reconciliation must use the new id, not the stale stored one.
+   */
   private applyRekeyToProject(project: ProjectWithDetails, oldId: string, newId: string) {
     if (project.ownerId === oldId) (project as { ownerId: string }).ownerId = newId
     for (const member of project.members) {
@@ -486,10 +488,12 @@ export class KeycloakService {
     await this.purgeOrphanRoleGroupChildren(project, consoleGroup.id, consoleGroup.path, protectedPaths)
   }
 
-  // Deletes console-created children of parentGroup that no protected path
-  // claims, recursing into kept children so nested orphans are pruned too
-  // Protected paths are console-absolute so every recursion level compares
-  // childPath in the same frame
+  /**
+   * Deletes console-created children of parentGroup that no protected path
+   * claims, recursing into kept children so nested orphans are pruned too.
+   * Protected paths are console-absolute so every recursion level compares
+   * childPath in the same frame.
+   */
   private async purgeOrphanRoleGroupChildren(
     project: ProjectWithDetails,
     parentId: string,
