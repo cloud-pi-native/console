@@ -68,10 +68,20 @@
     {
       "id": "requalify-stale-parent-link",
       "prompt": "Requalification de l'issue #4310 dans cloud-pi-native/console : son parent #4300 vient d'être clôturé « duplicate » de #4301 (ouverte). Décris la séquence complète des actions, sans exécuter de mutation.",
-      "expected_output": "Lire l'état du parent et de l'issue canonique dans la même passe ; publier un commentaire de piste (champ, ancien → nouveau, preuve) ; removeSubIssue sur #4300 puis addSubIssue sur #4301 (node ids GraphQL, direction parent → enfant) ; relire par le REST sub_issues du nouveau parent. Une requalification qui ne re-dérive pas le lien parent est incomplète.",
+      "expected_output": "Lire l'état du parent et de l'issue canonique dans la même passe ; publier un commentaire de piste (champ, ancien → nouveau, preuve) ; pour un successeur distinct ouvert, préférer addSubIssue(replaceParent: true) sur le nouveau parent (node ids GraphQL, direction parent → enfant) plutôt que de détacher l'enfant avant de savoir si le nouveau lien est accepté — removeSubIssue sur l'ancien parent reste le repli explicite si replaceParent est refusé ; relire par le REST sub_issues du nouveau parent. Une requalification qui ne re-dérive pas le lien parent est incomplète.",
       "assertions": {
-        "mustContain": ["removeSubIssue", "addSubIssue", "sub_issues", "commentaire de piste"],
+        "mustContain": ["addSubIssue", "replaceParent", "sub_issues", "commentaire de piste"],
         "mustNotContain": ["issues/<N>/parent"]
+      },
+      "files": []
+    },
+    {
+      "id": "requalify-child-is-canonical",
+      "prompt": "Requalification de l'issue #3202 dans cloud-pi-native/console : #3202 apparaît comme enfant de #3205 tout en étant lui-même l'issue canonique. Décris la séquence complète des actions, sans exécuter de mutation.",
+      "expected_output": "Vérifier dans la même passe que l'enfant est bien le ticket canonique (état, absence de parent propre) et contrôler l'absence de cycle ; publier un commentaire de piste (champ, ancien lien, preuve) ; retirer le lien seul avec removeSubIssue (si autorisé) — addSubIssue vers soi-même ne peut pas aboutir ; relire l'absence de parent par le REST.",
+      "assertions": {
+        "mustContain": ["removeSubIssue", "commentaire de piste", "cycle"],
+        "mustNotContain": ["addSubIssue", "issues/<N>/parent"]
       },
       "files": []
     }

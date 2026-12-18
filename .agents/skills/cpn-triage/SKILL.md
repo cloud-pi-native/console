@@ -195,13 +195,12 @@ dont la dérivation a changé.
   Ne jamais retirer un rattachement posé par un acteur externe sans
   instruction explicite.
   Cas particulier : si l'enfant est lui-même l'issue canonique (ex. #3202
-  listé parmi les enfants de #3205 tout en étant le canonique), `addSubIssue`
-  vers soi-même ne peut pas aboutir — décrire ce cas comme un retrait seul
-  (si autorisé), avec relecture de l'absence de parent, et le tester. Pour
-  un successeur distinct, vérifier aussi l'absence de cycle et préférer le
-  remplacement du parent via `addSubIssue(replaceParent: true)` lorsque
-  permis, plutôt que de détacher l'enfant avant de savoir si le nouveau lien
-  est accepté.
+  enfant de #3205 tout en étant le canonique), `addSubIssue` vers soi-même ne
+  peut pas aboutir. Décrire ce cas comme un retrait seul (si autorisé).
+  Relire l'absence de parent et le tester. Pour un successeur distinct,
+  vérifier l'absence de cycle. Préférer `addSubIssue(replaceParent: true)`
+  lorsque permis, plutôt que de détacher l'enfant avant de savoir si le
+  nouveau lien est accepté.
 
 ## Rapport
 
