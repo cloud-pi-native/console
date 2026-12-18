@@ -10,7 +10,7 @@ ordinaire suffit pour une seule unité. Ni le milestone de livraison ni le
 champ `Epic` de Socle ne créent la relation parent–enfant.
 
 1. **Épic.** Appliquer le parcours d’ouverture standard (dont Socle et
-   triage). Indiquer le formulaire dédié [`EPIC.yml`](../../../.github/ISSUE_TEMPLATE/EPIC.yml)
+   triage). Indiquer le formulaire dédié [`EPIC.yml`](https://github.com/cloud-pi-native/.github/blob/HEAD/.github/ISSUE_TEMPLATE/EPIC.yml) (dépôt de profil de l'organisation, pas ce dépôt)
    dans toute proposition de création d’Épic, avec le titre
    `🌈 [EPIC] - <résultat>` et le label `epic` (le passer
    explicitement à `gh issue create --label epic` si le corps est fourni
