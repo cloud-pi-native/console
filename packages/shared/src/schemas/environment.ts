@@ -22,6 +22,8 @@ export function isReservedEnvironmentLabelKey(key: string): boolean {
 }
 
 export function isValidEnvironmentLabelKey(key: string): boolean {
+  // Kubernetes caps the whole key — prefix + '/' + name — at 253 characters.
+  if (key.length > 253) return false
   const parts = key.split('/')
   if (parts.length > 2) return false
   const name = parts.at(-1) ?? ''
@@ -36,7 +38,7 @@ export function isValidEnvironmentLabelValue(value: string): boolean {
 
 export const EnvironmentLabelKeySchema = z.string()
   .refine(isValidEnvironmentLabelKey, {
-    message: 'Clé de label invalide : [préfixe/]nom, nom de 63 caractères maximum (lettres, chiffres, -, _, .), préfixe au format DNS',
+    message: 'Clé de label invalide : [préfixe/]nom, clé totale de 253 caractères maximum, nom de 63 caractères maximum (lettres, chiffres, -, _, .), préfixe au format DNS',
   })
   .refine(key => !isReservedEnvironmentLabelKey(key), {
     message: 'Clé de label réservée : les préfixes kubernetes.io, k8s.io, openshift.io et dso sont interdits',
