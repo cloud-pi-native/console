@@ -10,6 +10,7 @@ import {
   generateTenantId,
   getListPerms,
   isPluginDisabled,
+  observabilityDataSchema,
 } from './observability.utils'
 
 const PROD_STAGE = { name: 'prod' } as const
@@ -220,5 +221,31 @@ describe('isPluginDisabled', () => {
       plugins: [{ pluginName: PLUGIN_NAME, key: ENABLED_PLUGIN_KEY, value: DEFAULT }],
     })
     expect(isPluginDisabled(project)).toBe(false)
+  })
+})
+
+describe('observabilityDataSchema', () => {
+  it('accepts a valid observability YAML document', () => {
+    const doc = {
+      global: {
+        tenants: { 'tenant-1': { 'env-1': { groups: ['g1'], tenants: {} } } },
+        projects: {
+          'proj-1': {
+            projectName: 'proj-1',
+            projectRepository: { url: 'https://gitlab.example.com/p.git', path: 'values.yaml' },
+            envs: { prod: { tenants: {} } },
+          },
+        },
+      },
+    }
+    expect(observabilityDataSchema.parse(doc)).toEqual(doc)
+  })
+
+  it('rejects non-JSON values (undefined, functions, symbols) instead of accepting them as z.unknown()', () => {
+    const notJson: unknown = () => {}
+    const withUndefined = { global: { tenants: { t: { e: { tenants: { k: undefined } } } } } }
+    const withFunction = { global: { projects: { p: { projectName: 'p', projectRepository: { url: 'u', path: 'f' }, envs: { prod: { tenants: { k: notJson } } } } } } }
+    expect(() => observabilityDataSchema.parse(withUndefined)).toThrow()
+    expect(() => observabilityDataSchema.parse(withFunction)).toThrow()
   })
 })
