@@ -124,18 +124,18 @@ describe('vaultService', () => {
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`tech--${project.slug}--ro`, expect.any(Object))
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--devops`, expect.any(Object))
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--developer`, expect.any(Object))
-    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--readonly`, expect.any(Object))
+    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--reader`, expect.any(Object))
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--security`, expect.any(Object))
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith('platform--admin', expect.any(Object))
-    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith('platform--readonly', expect.any(Object))
+    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith('platform--reader', expect.any(Object))
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith('platform--security', expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith('console-admin', expect.any(Object))
-    expect(client.ensureIdentityGroupName).toHaveBeenCalledWith('console-readonly', expect.any(Object))
+    expect(client.ensureIdentityGroupName).toHaveBeenCalledWith('console-reader', expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith('console-security', expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-admin`, expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-devops`, expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-developer`, expect.any(Object))
-    expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-readonly`, expect.any(Object))
+    expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-reader`, expect.any(Object))
     expect(client.ensureIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-security`, expect.any(Object))
     expect(client.createIdentityGroupAlias).toHaveBeenCalledWith(expect.objectContaining({
       name: `/${project.slug}/console/admin`,
@@ -147,7 +147,7 @@ describe('vaultService', () => {
         `path "${project.slug}/metadata/*" { capabilities = ["read", "list"] }`,
       ].join('\n'),
     })
-    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--readonly`, {
+    expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--reader`, {
       policy: `path "${project.slug}/data/*" { capabilities = ["list"] }`,
     })
     expect(client.ensureSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--security`, {
@@ -205,13 +205,13 @@ describe('vaultService', () => {
     expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`tech--${project.slug}--ro`)
     expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--devops`)
     expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--developer`)
-    expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--readonly`)
+    expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--reader`)
     expect(client.deleteSysPoliciesAcl).toHaveBeenCalledWith(`project--${project.slug}--security`)
     expect(client.deleteAuthApproleRole).toHaveBeenCalledWith(project.slug)
     expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-admin`)
     expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-devops`)
     expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-developer`)
-    expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-readonly`)
+    expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-reader`)
     expect(client.deleteIdentityGroupName).toHaveBeenCalledWith(`project-${project.slug}-security`)
   })
 
