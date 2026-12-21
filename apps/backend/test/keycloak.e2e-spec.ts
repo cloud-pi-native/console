@@ -18,6 +18,7 @@ import { PermissionModule } from '../src/modules/infrastructure/permission/permi
 import { KEYCLOAK_ADMIN_CLIENT, KeycloakClientService } from '../src/modules/integrations/keycloak/keycloak-client.service'
 import { KeycloakDatastoreService, projectSelect } from '../src/modules/integrations/keycloak/keycloak-datastore.service'
 import { KeycloakModule } from '../src/modules/integrations/keycloak/keycloak.module'
+import { KeycloakService } from '../src/modules/integrations/keycloak/keycloak.service'
 import { KEYCLOAK_GROUP_SYNC_TIMEOUT } from './constants'
 
 const canRunKeycloakE2E
@@ -31,6 +32,7 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
   let keycloak: KeycloakClientService
   let keycloakAdminClient: KcAdminClient
   let keycloakDatastore: KeycloakDatastoreService
+  let keycloakService: KeycloakService
   let prisma: PrismaService
 
   let ownerId: string
@@ -49,6 +51,7 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
     keycloak = moduleRef.get<KeycloakClientService>(KeycloakClientService)
     keycloakAdminClient = moduleRef.get<KcAdminClient>(KEYCLOAK_ADMIN_CLIENT)
     keycloakDatastore = moduleRef.get(KeycloakDatastoreService)
+    keycloakService = moduleRef.get(KeycloakService)
     prisma = moduleRef.get<PrismaService>(PrismaService)
     eventEmitter = moduleRef.get<EventEmitter2>(EventEmitter2)
 
@@ -620,4 +623,60 @@ describeWithKeycloak('KeycloakService (e2e)', () => {
     const project = await prisma.project.findUnique({ where: { slug: `e2e-rekey-${oldId.slice(0, 8)}` } })
     expect(project?.ownerId).toBe(newId)
   })
+
+  it('should keep the re-keyed id in every project group of the same pass', async () => {
+    const oldId = faker.string.uuid()
+    const email = `${oldId}@e2e.example.fr`
+    const slugs = [`e2e-rekey-a-${oldId.slice(0, 8)}`, `e2e-rekey-b-${oldId.slice(0, 8)}`]
+
+    const kcUser = await keycloakAdminClient.users.create({
+      username: `e2e-rekey-${oldId}`,
+      email,
+      enabled: true,
+      firstName: 'E2E',
+      lastName: 'RekeySpec',
+    })
+    const newId = kcUser.id
+    await prisma.user.create({
+      data: { id: oldId, email, firstName: 'E2E', lastName: 'RekeySpec', type: 'human' },
+    })
+    for (const slug of slugs) {
+      await prisma.project.create({
+        data: {
+          id: faker.string.uuid(),
+          name: slug,
+          slug,
+          ownerId,
+          hprodCpu: 0,
+          hprodGpu: 0,
+          hprodMemory: 0,
+          prodCpu: 0,
+          prodGpu: 0,
+          prodMemory: 0,
+          members: { create: { userId: oldId, roleIds: [] } },
+        },
+      })
+    }
+    const groupA = await keycloak.ensureGroupByPath(`/${slugs[0]}`)
+    const groupB = await keycloak.ensureGroupByPath(`/${slugs[1]}`)
+    await keycloak.addUserToGroup(newId, groupB.id)
+
+    await keycloakService.handleCron()
+
+    for (const group of [groupA, groupB]) {
+      const members = await keycloak.getGroupMembers(group.id)
+      expect(members.some(m => m.id === newId)).toBe(true)
+      expect(members.some(m => m.id === oldId)).toBe(false)
+    }
+    expect(await prisma.user.findUnique({ where: { id: newId } })).toBeTruthy()
+    expect(await prisma.user.findUnique({ where: { id: oldId } })).toBeNull()
+
+    for (const group of [groupA, groupB]) {
+      await keycloak.deleteGroup(group.id)
+    }
+    await keycloakAdminClient.users.del({ id: newId }).catch(() => {})
+    await prisma.projectMembers.deleteMany({ where: { userId: newId } })
+    await prisma.project.deleteMany({ where: { slug: { in: slugs } } })
+    await prisma.user.deleteMany({ where: { id: { in: [oldId, newId] } } })
+  }, KEYCLOAK_GROUP_SYNC_TIMEOUT)
 })

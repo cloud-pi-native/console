@@ -204,6 +204,28 @@ describe('keycloakService', () => {
       expect(keycloak.getUserByEmail).toHaveBeenCalledTimes(2)
       expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
     })
+
+    it('should carry the re-keyed id to the other projects of the same pass', async () => {
+      const staleMember = () => makeProjectMember({ user: makeProjectUser({ id: staleId, email }), roleIds: [] })
+      datastore.getAllProjects.mockResolvedValue([
+        makeProjectWithDetails({ slug: 'project-a', members: [staleMember()] }),
+        makeProjectWithDetails({ slug: 'project-b', members: [staleMember()] }),
+      ])
+      keycloak.ensureGroupByPath.mockImplementation(path => Promise.resolve(makeGroupRepresentation({ id: path, name: path.slice(1), path })))
+      // The DB rekey drops the old id, so a later lookup by it must miss
+      datastore.rekeyUser.mockImplementation(async () => {
+        datastore.getUserWithChildren.mockResolvedValue(undefined)
+        return { id: newId, projectMemberships: [] }
+      })
+      keycloak.getGroupMembers.mockImplementation(groupId => Promise.resolve(groupId === '/project-b' ? [makeUserRepresentation({ id: newId, email })] : []))
+
+      await service.handleCron()
+
+      expect(datastore.rekeyUser).toHaveBeenCalledTimes(1)
+      expect(keycloak.addUserToGroup).toHaveBeenCalledWith(newId, '/project-a')
+      expect(keycloak.addUserToGroup).not.toHaveBeenCalledWith(staleId, '/project-b')
+      expect(keycloak.removeUserFromGroup).not.toHaveBeenCalledWith(newId, '/project-b')
+    })
   })
 
   describe('reconcile', () => {
