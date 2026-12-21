@@ -9,6 +9,7 @@ import type {
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
+import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
 import { specificallyEnabled } from '../../core/plugin/plugin-config.utils'
 import { capturePluginResult } from '../../core/plugin/plugin.utils'
@@ -449,7 +450,7 @@ export class NexusService {
     const vaultPath = generateNexusCredPath(this.baseConfig.projectsRootDir, project.slug)
     let existingPassword: string | undefined
     try {
-      existingPassword = await this.vault.read(vaultPath).then(res => res.data?.NEXUS_PASSWORD)
+      existingPassword = await this.vault.read(vaultPath, z.object({ NEXUS_PASSWORD: z.string().optional() })).then(res => res.data.NEXUS_PASSWORD)
     } catch (error) {
       if (isVaultNotFound(error)) {
         existingPassword = undefined
