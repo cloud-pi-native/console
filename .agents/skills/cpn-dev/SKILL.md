@@ -5,7 +5,7 @@ description:
   isolation, quality gates, PR workflow, or local Playwright E2E testing."
 license: Apache-2.0
 metadata:
-  version: '1.3.0'
+  version: '1.4.0'
 ---
 
 # Console dev workflow
@@ -38,13 +38,15 @@ behind it; no bare-request implementation.
    `💡 [REQUEST] - <summary>`, via `.github/ISSUE_TEMPLATE/`. Body = problem
    statement plus a `- [ ]` acceptance tasklist, Définition du fini — never
    the solution; analysis goes in comments. Search existing issues before
-   creating. Complete opening via `cpn-issue` and `cpn-project`: reread Socle,
-   `PI` and `Epic`.
+   creating. Open via `cpn-issue` and verify the Socle initialization via
+   `cpn-project`: current PI Backlog, `Status = Backlog`, `PI` unset and `Category`.
 2. **Triage before work**: set each empty, determinable field — labels
    from `gh label list`, never invented. Set and verify Assignee and Milestone
-   at creation via `cpn-triage`.
-3. **Branch from `origin/main`**, implement, commit.
-4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Epic`, draft state, exclusive
+   at creation via `cpn-triage`. Triage alone does not schedule the issue.
+3. **Work on a planned issue**: follow the Socle selection below; never
+   promote a new issue as part of opening or triaging it. Branch from
+   `origin/main`, implement, commit.
+4. **Draft PR** via `cpn-pr`: verify Socle, `PI`, `Category`, draft state, exclusive
    team review request, the native issue link, Assignee and Milestone before handing off.
 5. **Human approving review is the merge gate** — do not self-merge.
 6. **Close deliberately**: verify every acceptance box, then close the issue
@@ -102,15 +104,15 @@ Run the full Playwright E2E suite when the change affects browser flows, API dat
 authentication, or E2E fixtures. The suite requires the CI stack and its seeded data; never run it
 against `docker:dev`.
 
-If a development stack is active, stop it with `pnpm docker:dev:clean` before starting CI because
-both Compose configurations share container names and ports. If required `.env` files are missing,
-run `bash ci/scripts/init-env.sh`; it copies templates without overwriting existing files.
+If a development stack is active, stop it with `mise run docker:dev:clean` before starting CI because
+both Compose configurations share container names and ports. Install the pinned tools with
+`mise install`; the E2E runner loads the `ci` profile without local `.env` files.
 
 Use the single E2E runner, then clean up even when the tests fail:
 
 ```bash
-pnpm docker:e2e-ci
-pnpm docker:e2e-ci:delete
+mise run docker:e2e-ci
+mise run docker:e2e-ci:delete
 ```
 
 ## Pitfalls

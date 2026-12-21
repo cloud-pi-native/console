@@ -3,17 +3,18 @@ name: cpn-plan
 description:
   "Use when planning a milestone from a goal: converge the direction,
   decompose into dependency-ordered units, fill the milestone with triaged,
-  boarded issues ready for the work loop."
+  boarded issues and delivery dependencies."
 license: Apache-2.0
 metadata:
-  version: '1.0.0'
+  version: '1.2.0'
 ---
 
 # Planification de milestone
 
 Stratégie au-dessus de la boucle d'exécution : transformer un but en
-milestone rempli — issues triées, boardées, dépendances posées — prêt pour
-`cpn-iterate`. La création d'issue est `cpn-issue`, le remplissage des
+milestone rempli — issues triées, boardées, dépendances posées. Ce lot
+prépare la livraison sans engager d'issues dans une itération. La création
+d'issue est `cpn-issue`, le remplissage des
 champs `cpn-triage`, les cartes et le champ Status `cpn-project`, le cycle
 d'exécution `cpn-dev` ; ce skill possède la décomposition, l'ordre et le
 remplissage du milestone, pas leur mécanique.
@@ -42,11 +43,16 @@ comme un fait.
 
 ### 2. Décomposer en unités
 
-Une unité = une issue : complète en une passe `cpn-dev`. Pour chaque unité,
-nommer ses dépendances et marquer les indépendantes — elles forment les
-groupes de fan-out que la boucle routera ensemble. Couper le superflu :
-toute unité non requise pour atteindre le but sort du lot ; elle sera
-replanifiée quand elle deviendra réelle.
+Une unité = une issue : complète en une passe `cpn-dev`. Identifier d’abord le
+chemin minimal qui atteint le but, manuel s’il suffit. Distinguer les unités
+indispensables des améliorations facultatives. Celles-ci peuvent rester visibles
+dans l’Épic, mais hors du lot de livraison par défaut ; ne pas en faire des
+bloqueurs du chemin manuel.
+
+Pour chaque unité, ne poser une dépendance que si, sans elle, le résultat de
+cette unité ne peut pas être livré. Un ticket d’intégration peut dépendre de
+l’outillage qu’il utilise sans que la livraison manuelle en dépende. Marquer
+les unités indépendantes : elles forment les groupes de fan-out.
 
 Si les unités concourent à un résultat commun qui mérite son propre
 suivi, proposer une [Épic / issue parente](../cpn-issue/SKILL.md#épic--issue-parente).
@@ -55,9 +61,12 @@ unités d’exécution dont la direction est validée.
 
 ### 3. Présenter la table et attendre
 
-Table : unité, dépend de, groupe de fan-out ; si une Épic est proposée,
-indiquer son périmètre et les unités à lui rattacher. Ouvrir les issues
-est un lot gated : aucune écriture avant approbation explicite de la table.
+Table : unité, indispensable ou facultative, dépend de, groupe de fan-out.
+Si une Épic est proposée, indiquer son périmètre et les unités à lui rattacher.
+Si un schéma est utile, distinguer l’ordre du parcours des blocages entre
+tickets ; identifier chaque étape à livrer par son ticket ou « à cadrer ».
+Ouvrir les issues est un lot gated : aucune écriture avant approbation
+explicite de la table.
 
 ### 4. Remplir le milestone
 
@@ -77,24 +86,21 @@ jamais inventée pour remplir un champ.
 
 ### 5. Ouvrir et trier chaque issue
 
-Création par `cpn-issue` (template français, ledger d'acceptation
-command-décidable) puis champs par `cpn-triage`. Les dépendances sont
-posées sur les issues (relations), pas seulement dans la prose du plan. Le
-triage ne pose pas de milestone : chaque unité est assignée au milestone
-ici (ou à l’étape 4 quand l’issue existe déjà). Si une Épic a été
-approuvée, la créer ou la réutiliser et vérifier les liens natifs des
-unités selon `cpn-issue`. Ne pas compter la méta-issue parmi les unités
-à mettre en `Ready`.
+Créer via `cpn-issue` (formulaire français, critères d'acceptation
+observables), puis renseigner les champs via `cpn-triage` en lui passant
+le milestone résolu. Poser les dépendances sur les issues, pas seulement
+dans la prose du plan. Si une Épic a été approuvée, la créer ou la
+réutiliser et vérifier les liens natifs des unités selon `cpn-issue`.
 
-### 6. Boarder le lot
+### 6. Vérifier les cartes et rendre compte
 
-Chaque carte Status `Ready` sur le board (`cpn-project`) — le board est ce
-que `cpn-iterate` lit ; pas de board, pas de boucle.
-
-### 7. Clore la boucle de planification
-
-Rapport final : milestone, unités, dépendances, carte par carte — la main
-passe à `cpn-iterate`.
+Vérifier l'initialisation Socle de chaque nouvelle issue (Épic et
+sous-tickets compris) selon `cpn-project`. Les issues réutilisées ne sont
+pas réinitialisées. Rapporter le milestone, les unités, les dépendances,
+les valeurs relues et les blocages. Ne pas promouvoir les nouvelles
+issues à `To do`, leur affecter une itération ni les transmettre à
+`cpn-iterate` : l'approbation du lot de création n'est pas la décision
+distincte de planification d'une itération (`cpn-project`).
 
 ## Pitfalls
 
@@ -118,9 +124,9 @@ passe à `cpn-iterate`.
 gh api repos/cloud-pi-native/console/milestones --jq '.[].title'
 gh issue list -R cloud-pi-native/console --json number,milestone \
   --jq '.[] | select(.milestone.title == "<version>") | .number'
-# plus le read-back de cpn-project : chaque carte boardée, Status Ready
+# plus la relecture Socle de cpn-project pour chaque nouvelle issue
 ```
 
-Fini quand chaque unité approuvée est une issue ouverte et triée sur le
-milestone, boardée `Ready`, dépendances posées sur les issues, et que le
-rapport nomme la passe à `cpn-iterate`.
+Fini quand chaque unité approuvée est ouverte et triée sur le milestone,
+les dépendances et liens natifs sont vérifiés, et chaque nouvelle issue
+est confirmée dans le Backlog du PI courant, sans affectation à `PI`.

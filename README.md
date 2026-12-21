@@ -27,41 +27,16 @@ cd console
 - [Docker >= v27](https://docs.docker.com/get-docker/) Orchestrateur de conteneurs
   - [Plugin compose >= v2.35](https://github.com/docker/compose) (attention à ne pas avoir une vieille version qui traînerait dans `~/.docker/cli-plugins/` !). Permet de composer plusieurs conteneurs Docker
   - [Plugin buildx](https://github.com/docker/buildx) Permet d'étendre les capacités de Docker à l'aide de BuildKit
-- [Node.js >= v26](https://nodejs.org/en/download/) Environnement d'exécution JavaScript
-- [PnPM >= v11.8](https://pnpm.io/installation) Gestionnaire de paquets pour JavaScript
+- [mise](https://mise.jdx.dev/) pour installer les versions de Node.js, pnpm et fnox fixées par le dépôt.
+- Pour les secrets de démonstration, consulter le [support de fnox par environnement](./ENVIRONMENTS.md#support-de-fnox-par-environnement). Sous Windows, utiliser de préférence WSL 2.
 
 #### Prérequis de configuration du projet
 
-Afin de pouvoir démarrer l'application, il vous faudra également récupérer (ou bien créer vous-même) les fichiers :
-
-- `apps/client/.env.docker`
-- `apps/client/.env.integ`
-- `apps/backend/.env.docker`
-- `apps/backend/.env.integ`
-
-Si vous ne les avez pas déjà, référez-vous à [`ENVIRONMENTS.md`](./ENVIRONMENTS.md) (singulier) qui est la documentation consacrée au sujet.
+Il n’y a plus de fichiers `.env` à copier pour le client et le backend. Utilisez les profils décrits dans [ENVIRONMENTS.md](./ENVIRONMENTS.md) pour renseigner la configuration publique et les secrets séparément.
 
 ### Lancement rapide utilisant l'application en local et les services sur un environnement distant
 
-Maintenant que vous avez les prérequis projets (prérequis techniques et de configuration), vous pouvez construire et lancer l'application localement, en la couplant avec les services (par exemple Keycloak) d'un environnement d'intégration :
-
-```bash
-# Installer toutes les dépendances
-$ pnpm install
-
-# Initialiser la base de données PostgreSQL lancée localement
-$ pnpm db:generate
-
-# Construire les applications client et backend
-$ pnpm build
-
-# Construire les images dockers client et backend, puis lancer la stack docker compose d'intégration
-$ export KUBECONFIG_HOST_PATH="$HOME/.kube/config" && pnpm run docker:integ
-```
-
-Cette série de commandes va installer les diverses dépendances, construire l'intégralité de l'application Console (client et serveur) dans des images docker locales, et finalement lancer l'application en la connectant dans votre infrastructure d'Intégration existante.
-
-Si vous voulez une vue plus approfondie du lancement de l'application, vous pouvez vous référer à la [section détaillée à ce sujet](#développement).
+Suivez la [préparation de l’environnement d’intégration](./ENVIRONMENTS.md#configuration-pour-le-développement-hybride-avec-un-environnement-dintégration-existant), puis lancez `mise run docker:integ` pour une stack conteneurisée ou `mise run integ` pour l’infrastructure seule.
 
 ## Architecture
 
@@ -108,17 +83,18 @@ Le développement s'effectue à l'aide de Docker *(le client et le serveur peuve
 Une fois le projet cloné, lancez les commandes suivantes dans votre terminal pour installer le projet et construire l'ensemble de l'application `console` :
 
 ```shell
-# Installer les dépendances du projet
-pnpm install
+# Installer les outils déclarés par le projet (Node, pnpm et fnox)
+mise install
 
-# Créer les fichiers d'environnement exemples
-./ci/scripts/init-env.sh
+# Installer les dépendances et initialiser les secrets locaux de démonstration
+mise exec -- pnpm install
+mise run setup
 
 # Générer le client Prisma côté serveur
-pnpm --filter @cpn-console/backend run db:generate
+mise exec -- pnpm --filter @cpn-console/backend run db:generate
 
 # Construire tous les paquets applicatifs
-pnpm build
+mise exec -- pnpm build
 ```
 
 #### Lancer l'application
@@ -129,34 +105,34 @@ __Déploiement local du client et du serveur de la console, le reste dans des co
 
 ```shell
 # Lancer keycloak, postgres et pgadmin dans des conteneurs
-pnpm run dev
+mise run dev
 
 # Lancer le serveur dans un shell (la commande va afficher les logs)
-pnpm --filter @cpn-console/backend run start:dev
+mise run backend:dev
 
 # Lancer le client dans un shell (la commande va afficher les logs)
-pnpm --filter @cpn-console/client run dev
+mise run client:dev
 
 # …une fois que vous terminé d'utiliser l'application:
 
 # Supprimer les conteneurs keycloak, postgres et pgadmin
-pnpm run dev:clean
+mise run dev:clean
 
 # Supprimer les conteneurs keycloak, postgres et pgadmin (supprime les volumes docker)
-pnpm run dev:delete
+mise run dev:delete
 ```
 
 __Tout dans des conteneurs :__
 
 ```shell
 # Lancer l'application
-pnpm run docker:dev
+mise run docker:dev
 
 # Supprimer les conteneurs
-pnpm run docker:dev:clean
+mise run docker:dev:clean
 
 # Supprimer les conteneurs (supprime également les volumes !)
-pnpm run docker:dev:delete
+mise run docker:dev:delete
 ```
 
 > Pour déboguer NestJS dans Docker, utiliser `command: ["start:debug"]` et publier le port Inspector uniquement sur l’interface locale.
@@ -169,33 +145,33 @@ __Déploiement local du client et du serveur de la console, le reste dans des co
 
 ```shell
 # Lancer postgres et pgadmin dans des conteneurs
-# (le keycloak utilisé devra être configuré dans les .env.integ)
-pnpm run integ
+# Configurer au préalable les paramètres publics et les secrets du profil integ.
+mise run integ
 
 # Lancer le serveur
-pnpm --filter @cpn-console/backend run integ
+mise -E integ run backend:dev
 
 # Lancer le client
-pnpm --filter @cpn-console/client run integ
+mise -E integ run client:dev
 
 # Supprimer les conteneurs postgres et pgadmin
-pnpm run integ:clean
+mise run integ:clean
 
 # Supprimer les conteneurs postgres et pgadmin (supprime les volumes docker)
-pnpm run integ:delete
+mise run integ:delete
 ```
 
 __Tout dans des conteneurs :__
 
 ```shell
 # Lancer l'application
-pnpm run docker:integ
+mise run docker:integ
 
 # Supprimer les conteneurs
-pnpm run docker:integ:clean
+mise run docker:integ:clean
 
 # Supprimer les conteneurs (supprime les volumes docker)
-pnpm run docker:integ:delete
+mise run docker:integ:delete
 ```
 
 #### Utilitaires
@@ -220,9 +196,9 @@ L'intégralité des commandes est disponibles dans le fichier [package.json](./p
 
 ### Tests Playwright
 
-La suite E2E dépend des fixtures de la stack CI (`pnpm docker:ci`). Lancez-la avec le seul runner
-`pnpm docker:e2e-ci`, pas avec `docker:dev`. Si une stack dev tourne déjà, arrêtez-la avec
-`pnpm docker:dev:clean`. Le [guide Playwright](./playwright/README.md) détaille la préparation et le
+La suite E2E dépend des fixtures de la stack CI (`mise run docker:ci`). Lancez-la avec le seul runner
+`mise run docker:e2e-ci`, pas avec `docker:dev`. Si une stack dev tourne déjà, arrêtez-la avec
+`mise run docker:dev:clean`. Le [guide Playwright](./playwright/README.md) détaille la préparation et le
 nettoyage de l’environnement.
 
 ### Accès aux services
@@ -257,15 +233,15 @@ Les comptes utilisés pendant le développement sont les suivants :
 
 __Local / Docker:__
 
-Les variables d'environnements sont gérées localement via des fichiers `.env` (local) / `.env.docker` (docker) dans les dossiers `./apps/backend` et `./apps/client`, aux précédents fichiers s'ajoute un fichier `.env.integ` utilisé pour le mode intégration (local et docker).
+La configuration publique passe par `mise`. `fnox` injecte les secrets uniquement dans les processus qui les consomment. Voir [les profils et commandes](./ENVIRONMENTS.md#configuration-locale-et-ci).
 
 ### Base de données
 
 Les migrations [Prisma](https://www.prisma.io/) sont conservées dans `apps/backend/src/prisma/migrations` et appliquées au démarrage du backend.
 
 ```shell
-# Appliquer explicitement les migrations
-pnpm --filter @cpn-console/backend run db:deploy
+# Appliquer explicitement les migrations avec le DB_URL fourni par fnox
+mise exec -- fnox exec -- pnpm --filter @cpn-console/backend run db:deploy
 ```
 
 Les données de démonstration ne sont plus chargées au démarrage normal. Pour une base locale jetable, backends arrêtés, utiliser [les fixtures explicites](apps/backend/README.md#fixtures-de-développement-et-de-test). La stack CI les initialise via son service ponctuel `fixtures`.
@@ -277,8 +253,8 @@ Rendez-vous dans l'onglet "Run and Debug" (ou `Ctrl+Shift+D`) pour voir les conf
 
 #### Configurations disponibles
 
-- **Launch Server NestJS** : Lance le backend en local (hors Docker) et attache le débogueur.
-  - *Note : Assurez-vous que les bases de données (Postgres) et Keycloak sont accessibles (ex: lancés via `pnpm run dev` dans un autre terminal pour les dépendances).*
+- **Launch Backend (Dev)** et **Launch Backend (Integ)** : Lancent le backend en local (hors Docker) et attachent le débogueur.
+  - *Note : Assurez-vous que les bases de données (Postgres) et Keycloak sont accessibles (ex: lancés via `mise run dev` dans un autre terminal pour les dépendances).*
 - **Attach Server** : S'attache au processus Node.js du serveur.
   - Utile lorsque le serveur tourne dans un conteneur Docker.
   - Pour que cela fonctionne, le serveur doit être lancé avec le mode debug activé.

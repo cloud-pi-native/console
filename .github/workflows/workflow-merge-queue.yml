@@ -18,7 +18,6 @@ on:
     types: [checks_requested]
 
 env:
-  NODE_VERSION: 26.12.1
   REGISTRY: ghcr.io
   NAMESPACE: "${{ github.repository }}"
   BUILD_AMD64: true
@@ -31,6 +30,7 @@ jobs:
   path-filter:
     runs-on: ubuntu-latest
     outputs:
+      docker: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.docker }}
       apps: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.apps }}
       packages: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.packages }}
       e2e: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.e2e }}
@@ -54,6 +54,9 @@ jobs:
             ci:
               - '.github/workflows/**'
               - 'ci/**'
+              - 'scripts/**'
+              - 'mise*.toml'
+              - 'fnox*.toml'
               - 'pnpm-workspace.yaml'
               - 'pnpm-lock.yaml'
             e2e:
@@ -62,7 +65,6 @@ jobs:
   expose-vars:
     runs-on: ubuntu-latest
     outputs:
-      NODE_VERSION: ${{ env.NODE_VERSION }}
       REGISTRY: ${{ env.REGISTRY }}
       NAMESPACE: ${{ env.NAMESPACE }}
       BUILD_AMD64: ${{ env.BUILD_AMD64 }}
@@ -78,8 +80,6 @@ jobs:
     uses: ./.github/workflows/job-lint.yml
     needs:
       - expose-vars
-    with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
 
   unit-tests:
     uses: ./.github/workflows/job-tests-unit.yml
@@ -87,8 +87,6 @@ jobs:
     needs:
       - path-filter
       - expose-vars
-    with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
     secrets:
       SONAR_HOST_URL: "${{ secrets.SONAR_HOST_URL }}"
       SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"
@@ -96,7 +94,7 @@ jobs:
 
   build:
     uses: ./.github/workflows/job-build.yml
-    if: ${{ needs.path-filter.outputs.apps == 'true' || needs.path-filter.outputs.packages == 'true' || needs.path-filter.outputs.ci == 'true' || needs.path-filter.outputs.e2e == 'true' }}
+    if: ${{ needs.path-filter.outputs.docker == 'true' || needs.path-filter.outputs.apps == 'true' || needs.path-filter.outputs.packages == 'true' || needs.path-filter.outputs.ci == 'true' || needs.path-filter.outputs.e2e == 'true' }}
     needs:
       - path-filter
       - expose-vars
@@ -127,7 +125,6 @@ jobs:
       - expose-vars
       - build
     with:
-      NODE_VERSION: ${{ needs.expose-vars.outputs.NODE_VERSION }}
       TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
 
   scan-vuln:
@@ -139,6 +136,26 @@ jobs:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
       TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
+
+  verify-release-candidate:
+    name: Verify the Console release candidate
+    if: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/releases' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the merge group
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the release note and audit against the candidate
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          CANDIDATE_SHA: ${{ github.event.merge_group.head_sha }}
+        run: bash ci/scripts/release-notes.sh check "$BASE_SHA" "$CANDIDATE_SHA"
 
   # Workaround for required status check in protection branches (see. https://github.com/orgs/community/discussions/13690)
   all-jobs-passed:
@@ -153,9 +170,17 @@ jobs:
       - build
       - playwright-tests
       - scan-vuln
+      - verify-release-candidate
     steps:
       - name: Check status of all required jobs
+        env:
+          RELEASE_QUEUE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/releases' }}
+          NOTES_CHECK: ${{ needs.verify-release-candidate.result }}
         run: |-
+          if [[ "$RELEASE_QUEUE" == true && "$NOTES_CHECK" != success ]]; then
+            echo 'The release note and audit check must pass on releases.' >&2
+            exit 1
+          fi
           NEEDS_CONTEXT='${{ toJson(needs) }}'
           JOB_IDS=$(echo "$NEEDS_CONTEXT" | jq -r 'keys[]')
           for JOB_ID in $JOB_IDS; do

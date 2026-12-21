@@ -11,10 +11,10 @@ on:
     outputs:
       release-created:
         description: Has a new release been created ?
-        value: ${{ jobs.prepare.outputs.releases-created && !contains(jobs.prepare.outputs.tag-name, 'rc') }}
+        value: ${{ jobs.prepare.outputs.releases-created == 'true' && !contains(jobs.prepare.outputs.tag-name, 'rc') }}
       prerelease-created:
         description: Is the new release a prerelease ?
-        value: ${{ jobs.prepare.outputs.releases-created && contains(jobs.prepare.outputs.tag-name, 'rc') }}
+        value: ${{ jobs.prepare.outputs.releases-created == 'true' && contains(jobs.prepare.outputs.tag-name, 'rc') }}
 
       # Complete prerelease tag (e.g: `X.Y.Z-rc.A`) or release (e.g: `X.Y.Z`)
       tag-name:
@@ -74,6 +74,7 @@ jobs:
       minor-tag: ${{ steps.release.outputs.minor }}
       patch-tag: ${{ steps.release.outputs.patch }}
     steps:
+      # The required merge queue check on releases validates the candidate before merge.
       - id: release
         name: Run release-please
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -100,6 +101,7 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
           target-branch: releases
+          skip-github-release: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # This job only runs when a release has just been created and thus,
@@ -110,14 +112,15 @@ jobs:
     needs: [ label-check, prepare ]
     if: ${{ needs.prepare.outputs.releases-created == 'true' && !contains(needs.prepare.outputs.tag-name, 'rc') }}
     steps:
-      - name: Checkout
+      - name: Check out the stable tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag-name }}
 
       - name: Upsert major and minor git tags to reference latest release
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git remote add gh-token "https://${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git tag -d v${{ needs.prepare.outputs.major-tag }} || true
           git tag -d v${{ needs.prepare.outputs.major-tag }}.${{ needs.prepare.outputs.minor-tag }} || true
           git push origin :v${{ needs.prepare.outputs.major-tag }} || true

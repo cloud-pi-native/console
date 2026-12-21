@@ -1,5 +1,6 @@
 import type { ConfigType } from '@nestjs/config'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { swaggerUiPath } from '@cpn-console/shared'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
@@ -57,7 +58,7 @@ async function bootstrap() {
     .addTag('console')
     .build()
   const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig)
-  SwaggerModule.setup('swagger-ui-server-nestjs', app, documentFactory)
+  SwaggerModule.setup(swaggerUiPath, app, documentFactory)
 
   await app.listen(config.serverPort, config.serverHost)
 

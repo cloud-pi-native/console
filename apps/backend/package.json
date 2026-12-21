@@ -86,7 +86,8 @@
     "typescript": "catalog:build",
     "vite": "catalog:build",
     "vite-node": "catalog:build",
-    "vitest": "catalog:test"
+    "vitest": "catalog:test",
+    "@cpn-console/ts-config": "workspace:^"
   },
   "publishConfig": {
     "tag": "latest"

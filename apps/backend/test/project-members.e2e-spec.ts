@@ -17,7 +17,6 @@ import { EventsModule } from '../src/modules/infrastructure/events/events.module
 import { LoggerModule } from '../src/modules/infrastructure/logger/logger.module'
 import { PermissionModule } from '../src/modules/infrastructure/permission/permission.module'
 import { KeycloakClientService } from '../src/modules/integrations/keycloak/keycloak-client.service'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 
 const canRunProjectMembersE2E = Boolean(process.env.E2E)
 
@@ -38,7 +37,7 @@ describeWithProjectMembers('ProjectMembersService (e2e)', () => {
     keycloakClient.getUserByEmail.mockResolvedValue(undefined)
 
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectMembersModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectMembersModule],
       providers: [
         { provide: KeycloakClientService, useValue: keycloakClient },
       ],

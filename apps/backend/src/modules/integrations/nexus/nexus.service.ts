@@ -10,7 +10,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
 import { baseConfigFactory } from '../../../config/base.config'
-import { nexusConfigFactory } from '../../../config/nexus.config'
 import { specificallyEnabled } from '../../core/plugin/plugin-config.utils'
 import { capturePluginResult } from '../../core/plugin/plugin.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
@@ -59,7 +58,6 @@ export class NexusService {
     @Inject(NexusDatastoreService) private readonly datastore: NexusDatastoreService,
     @Inject(NexusClientService) private readonly client: NexusClientService,
     @Inject(VaultClientService) private readonly vault: VaultClientService,
-    @Inject(nexusConfigFactory.KEY) private readonly nexusConfig: ConfigType<typeof nexusConfigFactory>,
     @Inject(baseConfigFactory.KEY) private readonly baseConfig: ConfigType<typeof baseConfigFactory>,
   ) {
     this.logger.log('NexusService initialized')

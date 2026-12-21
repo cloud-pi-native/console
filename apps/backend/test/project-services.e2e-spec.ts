@@ -14,7 +14,6 @@ import { EventsModule } from '../src/modules/infrastructure/events/events.module
 import { LoggerModule } from '../src/modules/infrastructure/logger/logger.module'
 import { PermissionModule } from '../src/modules/infrastructure/permission/permission.module'
 import { NEXUS_CONFIG_KEY_ACTIVATE_NPM_REPO, PLUGIN_NAME } from '../src/modules/integrations/nexus/nexus.constants'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 
 const canRunProjectServicesE2E = Boolean(process.env.E2E)
 const describeWithProjectServices = describe.runIf(canRunProjectServicesE2E)
@@ -32,7 +31,7 @@ describeWithProjectServices('ProjectServicesService (e2e)', () => {
     vi.stubEnv('USE_NEXUS', 'true')
 
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectServicesModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule, ProjectServicesModule],
     }).compile()
 
     await moduleRef.init()

@@ -35,10 +35,10 @@ pnpm run build --force
 printf "\n${red}${i}.${no_color} Build docker dev images\n"
 i=$(($i + 1))
 
-pnpm run docker:dev:build
+mise run docker:dev:build
 
 
 printf "\n${red}${i}.${no_color} Build docker CI images\n"
 i=$(($i + 1))
 
-pnpm run docker:ci:build
+mise run docker:ci:build

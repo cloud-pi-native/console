@@ -1,6 +1,6 @@
 # Fichiers de configuration d'environnements
 
-Cette documentation a pour but de détailler tout ce qui concerne la gestion des configuration d'environnements (appelé couramment "fichiers .env").
+Ce guide explique comment configurer les environnements de développement et de test de la Console.
 
 Comme vous aurez pu le constater, il y a beaucoup de choses à configurer pour un projet d'ampleur comme l'est la Console de CPiN, et il y a des cas d'usages très spécifiques qui seront décrits ici. Vous avez également la possibilité de composer votre propre manière de gérer vous variables d'environments en vous basant sur ce qui a été fait pour nous.
 
@@ -12,10 +12,9 @@ Le client joint directement `apps/backend` sur le port `3001` : via Vite en dév
 Navigateur → client:8080 → backend:3001
 ```
 
-- API : `/api/*`. Swagger maintenu : `/swagger-ui-server-nestjs` et son document `-json`. Cette URL publique conserve son nom historique pour éviter une rupture de liens ; elle est servie par `backend`.
-- Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak. Swagger legacy reste indisponible.
-- Après le renommage, déplacer les fichiers locaux ignorés `.env`, `.env.docker` et `.env.integ` de `apps/server-nestjs/` vers `apps/backend/` s’ils existent ; les templates sont déplacés, pas les configurations locales. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
-- Après mise à jour, adapter les fichiers actifs `apps/client/.env` et `.env.docker` : `SERVER_HOST=localhost` en natif, `SERVER_HOST=backend` dans Docker, `SERVER_PORT=3001` dans les deux cas. `init-env.sh` ne remplace pas les fichiers existants.
+- Le backend sert l’API sous `/api/*`, Swagger sous `/swagger-ui` et les documents OpenAPI sous `/swagger-ui-json` et `/swagger-ui-yaml`. Les anciennes URL Swagger ne sont pas redirigées.
+- Les réglages de proxy nécessaires restent dans le client : en-têtes de transfert, WebSocket et gros en-têtes Keycloak.
+- Les applications ne lisent plus les anciens fichiers `.env*`. Reporter les valeurs utiles dans le profil `mise` ou le fournisseur `fnox`, selon leur nature. Arrêter l’ancienne stack Compose avant de relancer les services `backend` pour éviter les conflits de ports et les conteneurs orphelins.
 - Les sources legacy, du proxy et des anciens plugins sont retirées de l’arbre courant ; elles restent consultables dans l’historique Git. Un retour arrière exige les versions et configurations compatibles, sans garantie d’annulation des données ou des effets externes.
 - Le chargement de plugins externes est retiré : il n’est plus utilisé depuis l’internalisation du module Observability. Aucun répertoire externe n’est nécessaire ; une éventuelle réintroduction sera une décision distincte, voir [#3005](https://github.com/cloud-pi-native/console/issues/3005).
 - Le retrait en production, le chart et le guide opérationnel restent suivis par [#2895](https://github.com/cloud-pi-native/console/issues/2895). Cette configuration ne constitue pas une preuve de qualification en production.
@@ -33,23 +32,42 @@ Avant de décrire dans le détail comment configurer les différents environment
 
 Maintenant que ces définitions sont établies, passons à la configuration pour chacun des cas d'usage
 
-## Considérations communes à tous les cas
+## Configuration locale et CI
 
-Le mode de fonctionnement de la configuration des environnements est assez classique : les applications `client` et `backend` ont besoin d'avoir certaines variables d'environnements définies.
+Le client et le backend utilisent `mise` pour la configuration publique et `fnox` pour les secrets : leurs commandes ne génèrent pas de fichier `.env`.
 
-Le mécanisme de surcharge des différentes configurations fonctionne de cette manière :
+La proposition de décision est suivie dans le [ticket de validation de l’ADR](https://github.com/cloud-pi-native/console/issues/3120). Le registre des variables est documenté dans [`docs/environment-variables.md`](docs/environment-variables.md).
 
+| Cas | Commande |
+| --- | --- |
+| Initialisation locale | `mise run setup` |
+| Infrastructure locale | `mise run dev` |
+| NestJS local | `mise run backend:dev` |
+| Client local | `mise run client:dev` |
+| Stack Docker locale | `mise run docker:dev` |
+| Intégration hybride | `mise run integ` |
+| CI | `mise -E ci run <tâche>` |
+
+### Support de fnox par environnement
+
+Le fournisseur fnox dépend du contexte d’exécution. Pour le développement local, il s’agit de la machine qui lance `mise`, même si le client et le backend tournent ensuite dans Docker.
+
+| Environnement | Stockage des secrets de démonstration | Prérequis et limites |
+| --- | --- | --- |
+| Linux | `pass` par défaut, dans `fnox/console/local/` | Installer [`pass`](https://www.passwordstore.org/) et l’initialiser avec une clé GPG. Pour utiliser le trousseau du bureau à la place, disposer d’un service Secret Service déverrouillé sur D-Bus (par exemple GNOME Keyring ou KWallet) et exporter `FNOX_PROFILE=keychain` dans les terminaux concernés avant de lancer les tâches. Le parcours Secret Service a été testé sous Linux. |
+| macOS | Trousseau natif, profil `keychain` sélectionné automatiquement | Ni `pass` ni GPG ne sont nécessaires pour la démonstration locale. macOS peut demander l’autorisation d’accéder au trousseau. Le parcours reste à confirmer sur une machine Mac. |
+| Windows avec WSL 2 | Comme sur Linux : `pass` par défaut | Utiliser la distribution WSL 2 pour cloner le dépôt, installer `mise` et exécuter les commandes Bash. Pour Docker Desktop, activer [l’intégration WSL 2](https://docs.docker.com/desktop/features/wsl/) pour cette distribution. Fnox utilise le stockage Linux, pas le Gestionnaire d’identifiants Windows. C’est la voie recommandée, mais elle n’a pas encore été testée. |
+| Windows natif | Aucun parcours Console validé | [Fnox prend en charge le Gestionnaire d’identifiants Windows](https://github.com/jdx/fnox/blob/v1.36.0/docs/providers/keychain.md), mais la Console ne le sélectionne pas automatiquement et ses lanceurs utilisent Bash. |
+
+Depuis le terminal choisi, installer les outils avec `mise install`, puis lancer `mise run setup`. Cette tâche ajoute les secrets de démonstration manquants sans remplacer les entrées existantes. Pour vérifier leur injection sans afficher leur valeur :
+
+```bash
+mise exec -- fnox exec -- bash -c 'test -n "$DB_URL"'
 ```
-->: «surcharge»
 
-var d'env settée explicitement -> fichier .env.docker (si contexte docker) -> fichier .env.integ (si INTEGRATION=true) -> fichier .env
-```
-
-## Prégénération des fichiers .env, .env.docker, et .env.integ
-
-Un script permet de copier facilement les fichiers `.env*-example` en leur équivalent `.env*`: [`./ci/scripts/init-env.sh`](./ci/scripts/init-env.sh).
-
-> Il faut ensuite remplir ces fichiers, car ils ne sont là que simplement copiés avec les valeurs par défaut
+- **Intégration hybride (`integ`)** : les identifiants des services distants restent dans `pass`, y compris sur macOS. Le profil conserve le fournisseur de développement pour les secrets locaux de base. Ne jamais utiliser les identifiants de démonstration pour un service distant.
+- **CI (`ci`)** : fnox injecte les valeurs de démonstration dédiées aux tests. Ni `pass`, ni un trousseau utilisateur ne sont nécessaires. Les secrets GitHub Actions sont fournis séparément aux étapes qui les utilisent.
+- **Déploiement (PAX, OpenShift)** : cette matrice ne qualifie pas les environnements déployés et ne change pas la gestion de leurs secrets.
 
 ## Configuration pour le développement entièrement en local
 
@@ -77,22 +95,17 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.local.yml`](docker/docker-compose.local.yml) (infrastructure uniquement : Keycloak, PostgreSQL, pgAdmin, OpenCDS mock et Jaeger)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/backend/.env`
-
-Les valeurs par défaut, disponibles dans les fichiers `.env-example`, sont suffisantes dans 99% des cas. Cela dit, c'est un cas d'usage assez restreint car la console se reposant sur quelques composants externes comme une base de données PostgreSQL ou un serveur IAM comme `keycloak`, il faut configurer manuellement les `.env` pour pointer sur les bonnes URLs, etc. Pas infaisable, mais pas très pratique au quotidien, hors des cas simple de build des applications.
+Configuration : `mise.toml` pour les valeurs publiques et `fnox.toml` pour les références aux secrets. Voir le [support de fnox par environnement](#support-de-fnox-par-environnement) pour initialiser le stockage local.
 
 **Commandes de lancement :**
 
 ```bash
 # Lance l'infrastructure (Keycloak, PostgreSQL, pgAdmin, OpenCDS mock, Jaeger)
-pnpm dev
+mise run dev
 
 # Puis dans d'autres terminaux, lancer le backend et le client :
-pnpm --filter backend run start:dev
-pnpm --filter client run dev
+mise run backend:dev
+mise run client:dev
 ```
 
 ### Initialiser les données locales
@@ -114,8 +127,8 @@ Dans `apps/backend`, l'instrumentation OpenTelemetry est initialisée au démarr
 
 Pour vérifier rapidement :
 
-1. Démarrer l'infra : `pnpm dev` (Jaeger inclus).
-2. Démarrer `backend` : `pnpm --filter backend run start:dev`.
+1. Démarrer l'infra : `mise run dev` (Jaeger inclus).
+2. Démarrer `backend` : `mise run backend:dev`.
 3. Exécuter une requête sur une route backend (depuis le client ou un `curl`).
 4. Ouvrir http://localhost:16686 et chercher le service `cloud-pi-native-console`.
 
@@ -123,12 +136,7 @@ Pour vérifier rapidement :
 
 Docker Compose utilisé : [`docker/docker-compose.dev.yml`](docker/docker-compose.dev.yml) (tout conteneurisé avec Docker Compose Watch)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/client/.env.docker`
-- `apps/backend/.env`
-- `apps/backend/.env.docker`
+Le profil `docker` adapte les noms d’hôte au réseau Compose. Le backend reçoit `DB_URL_DOCKER` sous le nom `DB_URL`.
 
 Cette configuration est déjà plus intéressante, car elle s'appuie sur les conteneurs définis dans [ce docker-compose](docker/docker-compose.dev.yml), qui lance notamment une base de données PostreSQL (ainsi qu'un `pgadmin`), et un serveur Keycloak préchargé avec un royaume qui contient un jeu de données. Le docker-compose contient des instructions `develop` qui permettent soit de synchroniser certains fichiers, soit de carrément reconstruire l'image et de relancer le service concerné. De cette manière vous pouvez développer en laissant les conteneurs tourner. C'est un peu moins performant qu'un travail totalement en local, mais ça a le mérite d'être plus proche du déploiement cible.
 
@@ -139,7 +147,7 @@ Le `client` attend que `backend` soit sain puis lui transmet directement les req
 ```bash
 # Lance l'ensemble des conteneurs (client, backend,
 # keycloak, postgres, pgadmin, opencds mock) avec Docker Compose Watch
-pnpm docker:dev
+mise run docker:dev
 ```
 
 ## Référence des variables d'environnement
@@ -151,7 +159,6 @@ pnpm docker:dev
 | `NODE_ENV` | `development` | Mode d'exécution : `development`, `production`, `test` |
 | `SERVER_HOST` | `localhost` | Interface d'écoute du serveur (NestJS) |
 | `SERVER_PORT` | `0` (dynamique) | Port du serveur (NestJS) |
-| `SESSION_SECRET` | — | Secret de signature des cookies de session (min 32 caractères) |
 | `CONTACT_EMAIL` | `cloudpinative-relations@interieur.gouv.fr` | Email de contact affiché dans l'interface |
 
 ### Intégration / CI
@@ -293,7 +300,7 @@ pnpm docker:dev
 | `USE_VAULT` | `false` | Active le plugin Vault (`true`) |
 | `VAULT_URL` | — | URL publique Vault |
 | `VAULT_INTERNAL_URL` | — | URL interne Vault |
-| `VAULT_TOKEN` | — | Token de service Vault |
+| `VAULT_TOKEN` | — | Token de service Vault — doit pouvoir lire/écrire les secrets KV du socle **et** appeler `update` sur `auth/approle/role/*/secret-id/lookup` (revalidation du secret-id AppRole mis en cache ; un 403 sur ce chemin bloque la réconciliation des zones sans explication) |
 | `VAULT_KV_NAME` | `forge-dso` | Nom du secret KV Vault |
 | `VAULT__DEPLOY_VAULT_CONNECTION_IN_NS` | — | Déploie la connexion Vault dans les namespaces (`true`) |
 
@@ -358,26 +365,17 @@ graph LR
 
 Docker Compose utilisé : [`docker/docker-compose.integ.yml`](docker/docker-compose.integ.yml) (sans Keycloak, branché sur l'environnement d'intégration distant)
 
-Fichiers utilisés :
-
-- `apps/client/.env`
-- `apps/client/.env.docker`
-- `apps/client/.env.integ`
-- `apps/backend/.env`
-- `apps/backend/.env.docker`
-- `apps/backend/.env.integ`
-
-Cette configuration est une itération de la précédente. Dans ce cas d'usage le Keycloak n'est pas créé en tant que conteneur, car on est supposé se brancher sur l'environnement d'intégration défini dans les fichiers `.env.integ`. Le contenu de `apps/backend/.env.integ` configure aussi les volumes de Compose : renseigner notamment `KUBECONFIG_HOST_PATH` avant le lancement.
+Le profil `integ` utilise un Keycloak distant. Renseigner ses paramètres publics `CLIENT_KEYCLOAK_*` et `NESTJS_KEYCLOAK_*` dans `mise.integ.local.toml`, ignoré par Git. Renseigner également les adresses publiques des intégrations activées sous leur nom préfixé `NESTJS_` (par exemple `NESTJS_HARBOR_URL`), ainsi que `KUBECONFIG_HOST_PATH` si le backend est conteneurisé. Les secrets distants du profil `integ` restent dans `pass` sur toutes les plateformes. Leurs références figurent dans `fnox.integ.toml` ; les chemins des entrées dans `pass` sont inchangés. Configurer les identifiants propres à l’environnement ; ne pas réutiliser les secrets de démonstration pour un service distant.
 
 **Commandes de lancement :**
 
 ```bash
 # Option 1 : Tout conteneurisé, branché sur l'environnement d'intégration
-pnpm docker:integ
+mise run docker:integ
 
 # Option 2 : Seulement l'infra en Docker (postgres, pgadmin), NestJS et client en local
-pnpm integ
+mise run integ
 # Puis dans d'autres terminaux :
-pnpm --filter backend run integ
-pnpm --filter client run integ
+mise -E integ run backend:dev
+mise -E integ run client:dev
 ```

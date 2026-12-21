@@ -6,8 +6,12 @@ test.describe('Page non trouvée', { tag: '@e2e' }, () => {
     await page.goto(clientURL)
     await signInCloudPiNative({ page, credentials: testUser })
 
-    await expect(page.getByTestId('swaggerUrl')).toHaveAttribute('href', '/swagger-ui-server-nestjs')
+    await expect(page.getByTestId('swaggerUrl')).toHaveAttribute('href', '/swagger-ui')
     await expect(page.getByRole('link', { name: /^swagger/ })).toHaveCount(1)
+
+    const response = await page.goto(`${clientURL}/swagger-ui`)
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('#swagger-ui')).toBeVisible()
   })
 
   test('should display a 404 page for an unknown route', async ({ page }) => {

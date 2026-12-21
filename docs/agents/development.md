@@ -2,24 +2,20 @@
 
 Read when setting up the workspace, configuring environments or starting Docker stacks.
 
-## Environment files
+## Environment configuration
 
-- `.env`, `.env.docker` and `.env.integ` templates live in `apps/client/` and `apps/backend/`.
-- Templates use the `*-example` suffix, not `.example`; templates are Git-tracked and active files are ignored.
-- NestJS uses `apps/backend/src/utils/dotenv.utils.ts` through `ConfigModule`: `.env` is selected unless `DOCKER=true`, `.env.integ` when `INTEGRATION=true`, then `.env.docker` when `DOCKER=true`. NestJS gives the first selected file precedence; explicit environment variables take precedence over files.
-- Client loader: `apps/client/vite.config.ts` loads `.env.integ` first when `INTEGRATION=true`, then `.env` unless `DOCKER=true`, using `process.loadEnvFile` without overriding existing environment variables. Docker-provided variables are configured by the Compose files.
-- `bash ci/scripts/init-env.sh` copies templates to active files without overwriting existing files. Run it if required `.env` files are missing.
-- The legacy server and its environment loader are removed; use Git history for comparisons.
-- For NestJS service configuration injection, read [Backend](backend.md).
+- `mise` pins tools and supplies public configuration. Use `mise.local.toml` or `mise.<profile>.local.toml` for local overrides.
+- `fnox` supplies secrets to the child process. Run `mise run setup` for demonstration secrets; macOS uses the native keychain and Linux defaults to initialized `pass`, with Secret Service as an option. CI uses the separate `ci` profile.
+- Client, backend and Prisma do not load `.env` files. Docker Compose maps public settings and injects only the secrets used by each service. See [ENVIRONMENTS.md](../../ENVIRONMENTS.md).
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start local Docker infrastructure (Keycloak, PostgreSQL, pgAdmin) and print application-start commands; application processes must be started separately. |
-| `pnpm docker:dev` | Start the fully containerized development stack, configured with Compose Watch. |
-| `pnpm docker:integ` / `pnpm integ` | Integration mode using a remote environment. |
-| `pnpm fullsetup` | Install dependencies, generate Prisma client, build packages and Docker images. |
-| `pnpm fullclean` | Clean builds, node_modules and Docker images. |
+| `mise run dev` | Start local Docker infrastructure. Start the applications separately with `mise run backend:dev` and `mise run client:dev`. |
+| `mise run docker:dev` | Start the fully containerized development stack, configured with Compose Watch. |
+| `mise run docker:integ` / `mise run integ` | Integration mode using a remote environment. |
+| `mise run fullsetup` | Install dependencies, generate Prisma client, build packages and Docker images. |
+| `mise run fullclean` | Clean builds, node_modules and Docker images. |
 
 For E2E stack setup and cleanup, read [Testing and quality gates](testing.md).

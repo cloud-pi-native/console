@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing'
 import { Agent, fetch, Headers, Response } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
+import z from 'zod'
 import { baseConfigFactory } from '../../../config/base.config'
 import { serviceChainConfigFactory } from '../../../config/service-chain.config'
 import { OpenCdsClientService } from './open-cds-client.service'
@@ -65,7 +66,7 @@ describe('openCdsClientService', () => {
       },
     }))
 
-    const result = await service.get<{ ok: boolean }>('/requests')
+    const result = await service.get('/requests', z.unknown())
 
     const [request] = getLastFetchCall()
     expect(request.url).toBe('https://opencds.example.com/root/api/requests')
@@ -82,7 +83,7 @@ describe('openCdsClientService', () => {
       },
     }))
 
-    await service.get('/requests', {
+    await service.get('/requests', z.unknown(), {
       query: {
         page: 2,
         active: true,
@@ -129,7 +130,7 @@ describe('openCdsClientService', () => {
   it('throws when OpenCDS is disabled', async () => {
     vi.mocked(fetch).mockRejectedValue(new Error('OpenCDS is disabled'))
 
-    await expect(service.get('/requests')).rejects.toThrow('OpenCDS is disabled')
+    await expect(service.get('/requests', z.unknown())).rejects.toThrow('OpenCDS is disabled')
   })
 
   it('throws a dedicated error with HTTP status context for non-OK responses', async () => {
@@ -138,7 +139,7 @@ describe('openCdsClientService', () => {
       statusText: 'Bad Gateway',
     }))
 
-    await expect(service.get('/requests')).rejects.toMatchObject({
+    await expect(service.get('/requests', z.unknown())).rejects.toMatchObject({
       body: 'upstream failure',
       message: 'OpenCDS request failed with 502 Bad Gateway',
       name: 'OpenCdsClientError',
@@ -166,7 +167,7 @@ describe('openCdsClientService', () => {
       headers: { 'content-type': 'application/json' },
     }))
 
-    await service.get<{ ok: boolean }>('/requests')
+    await service.get('/requests', z.unknown())
 
     expect(Agent).toHaveBeenCalledWith({ connect: { rejectUnauthorized: false } })
     const [request] = getLastFetchCall()

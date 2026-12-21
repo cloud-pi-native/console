@@ -122,6 +122,7 @@ export class RegistryService {
       if (isVaultNotFound(error)) return null
       throw error
     })
+    const existing = await this.getRobot(project, harborProjectId, robotName)
 
     const expiring = this.robotExpirationDays(robotName) > 0
       && !!vaultRobotSecret
@@ -134,18 +135,18 @@ export class RegistryService {
 
     if (vaultRobotSecret?.data?.HOST === this.host && !expiring) {
       const targetDuration = this.robotExpirationDays(robotName)
-      const existing = await this.getRobot(project, harborProjectId, robotName)
-      if (existing?.id && existing.duration !== targetDuration) {
-        await this.client.updateRobot(
-          existing.id,
-          generateRobotPermissions(project, generateRobotFullName(project, robotName), access, targetDuration),
-        )
+      if (existing?.id) {
+        if (existing.duration !== targetDuration) {
+          await this.client.updateRobot(
+            existing.id,
+            generateRobotPermissions(project, generateRobotFullName(project, robotName), access, targetDuration, existing.disable ?? false),
+          )
+        }
+        span?.setAttribute('vault.secret.reused', true)
+        return vaultRobotSecret.data
       }
-      span?.setAttribute('vault.secret.reused', true)
-      return vaultRobotSecret.data
     }
 
-    const existing = await this.getRobot(project, harborProjectId, robotName)
     const created = existing
       ? await this.rotateRobot(project, harborProjectId, robotName, access)
       : await this.ensureProjectRobot(project, robotName, access)

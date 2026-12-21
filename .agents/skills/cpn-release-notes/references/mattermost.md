@@ -1,12 +1,7 @@
 # Rendu Mattermost
 
 ````markdown
-@here Nouvelle release de `dso-console` ! :star-struck:
-
-```yaml
-version: <chartVersion>
-appVersion: <appVersion>
-```
+@here Nouvelle version de la Console (<tag Console exact>) ! :star_struck:
 
 ### ⚠️ Actions requises pour la mise à jour
 
@@ -45,4 +40,9 @@ Un manque documentaire ne disparaît pas dans le résumé : indiquer « Document
 
 ## Fichier temporaire, pas publication
 
-Le rendu est proposé pour relecture humaine. Après approbation explicite, enregistrer le copier-coller dans `/tmp/dso-console-<version-stable>.mattermost.md`, sans fence Markdown englobante et hors du dépôt ; sa durée de vie est volontairement brève. Ne pas inclure l'audit ni du travail prévu. Ne jamais envoyer le message, déclencher de webhook ou publier la Release ; préserver toutes les règles de validation du skill.
+Prévisualiser le rendu pour relecture humaine. Pour le parcours RC/stable
+régulier, l’artefact `console-mattermost-<tag>` du workflow reprend l’en-tête
+de version et le corps de la note taguée sans le résumer. Télécharger et
+relire le fichier avant de le copier-coller. Garder les aperçus locaux hors
+du dépôt. Ne pas inclure l’audit ni du travail prévu. Ne jamais envoyer le
+message, déclencher de webhook ou publier la Release.

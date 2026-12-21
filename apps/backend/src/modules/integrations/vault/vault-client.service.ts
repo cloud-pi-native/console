@@ -5,7 +5,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { VaultError, VaultHttpClientService } from './vault-http-client.service'
-import { generateAppRoleSecretIdPath, generateGitlabMirrorCredPath, generateSecretGroupPath, generateSonarqubeCredPath, generateTechReadOnlyCredPath, isVaultNotFound } from './vault.utils'
+import { generateAppRoleSecretIdPath, generateGitlabMirrorCredPath, generateSecretGroupPath, generateSonarqubeCredPath, generateTechReadOnlyCredPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
 
 export interface VaultSysPoliciesAclUpsertRequest {
   policy: string
@@ -432,12 +432,38 @@ export class VaultClientService {
   }
 
   @StartActiveSpan()
+  async validateApproleSecretId(roleName: string, secretId: string): Promise<boolean> {
+    const path = `auth/approle/role/${roleName}/secret-id/lookup`
+    try {
+      const response = await this.http.fetch(path, { method: 'POST', body: { secret_id: secretId } })
+      // Vault answers 204 with an empty body when the secret-id entry no longer
+      // exists (recreated AppRole; the 2.x handler returns nil as well): the
+      // secret cannot be validated, so it counts as invalid and is re-minted.
+      return response?.data != null
+    } catch (error) {
+      if (isVaultNotFound(error)) return false
+      // Vault answers 400 "invalid secret_id" for an unknown or revoked
+      // secret-id on an existing role — the recreated-zone case — while 404
+      // means the role itself is gone.
+      if (isVaultBadRequest(error)) return false
+      // A 403 means the token may create secret-ids but not call the lookup
+      // endpoint — it says nothing about the secret's validity. Propagate it
+      // instead of minting a new secret on every reconciliation.
+      throw error
+    }
+  }
+
+  @StartActiveSpan()
   async ensureAuthApproleRoleSecretId(roleName: string) {
     const kvPath = generateAppRoleSecretIdPath(this.baseConfig.projectsRootDir, roleName)
     const existing = await this.read<{ secret_id: string }>(kvPath).catch(() => null)
     if (existing?.data?.secret_id) {
-      this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
-      return existing.data.secret_id
+      const valid = await this.validateApproleSecretId(roleName, existing.data.secret_id)
+      if (valid) {
+        this.logger.verbose(`Reusing Vault AppRole secret-id for ${roleName}`)
+        return existing.data.secret_id
+      }
+      this.logger.warn(`Persisted Vault AppRole secret-id for ${roleName} is no longer valid, minting a new one`)
     }
     const path = `auth/approle/role/${roleName}/secret-id`
     this.logger.verbose(`Creating Vault AppRole secret-id for ${roleName}`)

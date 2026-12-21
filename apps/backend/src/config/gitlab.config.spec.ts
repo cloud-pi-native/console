@@ -3,7 +3,7 @@ import { resetEnvs } from './config-testing.utils'
 import { gitlabConfigFactory } from './gitlab.config'
 
 describe('gitlabConfig', () => {
-  beforeEach(() => { resetEnvs(['GITLAB_TOKEN', 'GITLAB_URL', 'GITLAB_INTERNAL_URL', 'GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS', 'GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS', 'GITLAB__SECRET_EXPOSE_INTERNAL_URL', 'PROJECTS_ROOT_DIR']) })
+  beforeEach(() => { resetEnvs(['GITLAB_TOKEN', 'GITLAB_URL', 'GITLAB_INTERNAL_URL', 'GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS', 'GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS', 'GITLAB_USERNAME_COLLISION_SUFFIXES', 'GITLAB__SECRET_EXPOSE_INTERNAL_URL', 'PROJECTS_ROOT_DIR']) })
   afterEach(() => { vi.unstubAllEnvs() })
 
   it('parses a full config', () => {
@@ -14,6 +14,7 @@ describe('gitlabConfig', () => {
     vi.stubEnv('GITLAB__SECRET_EXPOSE_INTERNAL_URL', '1')
     vi.stubEnv('GITLAB_MIRROR_TOKEN_ROTATION_THRESHOLD_DAYS', '90')
     vi.stubEnv('GITLAB_MIRROR_TOKEN_EXPIRATION_DAYS', '365')
+    vi.stubEnv('GITLAB_USERNAME_COLLISION_SUFFIXES', '5')
     expect(gitlabConfigFactory()).toMatchObject({
       token: 'token',
       url: 'https://gitlab.internal',
@@ -21,6 +22,7 @@ describe('gitlabConfig', () => {
       secretExposeInternalUrl: true,
       mirrorTokenRotationThresholdDays: 90,
       mirrorTokenExpirationDays: 365,
+      usernameCollisionSuffixes: 5,
       projectRootDir: 'forge-test/projects',
     })
   })

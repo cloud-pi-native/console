@@ -143,10 +143,10 @@ if [ "$RUN_E2E_TESTS" == "true" ]; then
     docker pull ghcr.io/cloud-pi-native/console/opencds-mockoon:$TAG && docker tag ghcr.io/cloud-pi-native/console/opencds-mockoon:$TAG dso-console/opencds-mockoon:ci
   fi
 
-  npm run docker:e2e-ci
+  mise run docker:e2e-ci
 
   printf "\n${red}${i}.${no_color} Remove resources\n"
   i=$(($i + 1))
 
-  npm run docker:e2e-ci:delete
+  mise run docker:e2e-ci:delete
 fi

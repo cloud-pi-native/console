@@ -27,7 +27,6 @@ import {
   GRAFANA_SUBGROUP_PROD_RW,
 } from '../src/modules/integrations/observability/observability.constants'
 import { ObservabilityModule } from '../src/modules/integrations/observability/observability.module'
-import { getDotenvPaths } from '../src/utils/dotenv.utils'
 import { KEYCLOAK_GROUP_SYNC_TIMEOUT } from './constants'
 
 const canRunObservabilityE2E
@@ -88,7 +87,7 @@ describeWithObservability('ObservabilityService (e2e)', () => {
     }
 
     moduleRef = await Test.createTestingModule({
-      imports: [ObservabilityModule, ConfigModule.forRoot({ envFilePath: getDotenvPaths(), isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
+      imports: [ObservabilityModule, ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true, load: [baseConfigFactory] }), AuthModule, DatabaseModule, EventsModule, LoggerModule, PermissionModule],
     })
       .overrideProvider(GitlabClientService)
       .useValue(gitlabStub)
@@ -366,7 +365,7 @@ describeWithObservability('ObservabilityService (e2e)', () => {
   }, KEYCLOAK_GROUP_SYNC_TIMEOUT)
 
   it('should keep hors-prod memberships when the prod environment is removed', async () => {
-    // Regression: the first server-nestjs sync wiped the opposite stage pair
+    // Regression: the first backend sync wiped the opposite stage pair
     await prisma.environment.deleteMany({ where: { id: envProdId } })
 
     const project = await prisma.project.findUniqueOrThrow({

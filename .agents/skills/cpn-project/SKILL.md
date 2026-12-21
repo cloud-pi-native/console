@@ -6,7 +6,7 @@ description:
   onboarding, transitions, drift audit."
 license: Apache-2.0
 metadata:
-  version: '1.2.1'
+  version: '1.3.0'
 ---
 
 # Cartes et statut sur le Projet Socle
@@ -14,7 +14,10 @@ metadata:
 Possède le boarding des issues et PR sur le Projet Socle et leur champ
 **Status** : la phase réelle du travail, avancée une fois par transition,
 remise en cause sur marche arrière, jamais devinée depuis une sortie
-périmée — relire l'item avant d'agir. Les itérations PI et la cohérence
+périmée — relire l'item avant d'agir. L'initialisation du backlog et la
+promotion des issues sont décrites ici. Le champ Projet `Category` détermine
+la swimlane dans le Kanban ; il ne crée ni ne remplace un lien natif à un
+Epic parent. Les migrations PI et la cohérence
 PI↔milestone sont `cpn-pi-transition` ; les autres métadonnées (type,
 labels, assignee, milestone) sont `cpn-triage`.
 
@@ -53,15 +56,23 @@ silencieux.
 
 ## À la création d'une issue ou d'une PR
 
-Pour tout dépôt `cloud-pi-native`, l'ajout au Projet `Socle` est obligatoire. Depuis `cpn-issue` ou `cpn-pr`, exécuter ce parcours sans attendre un triage ultérieur :
+Pour tout dépôt `cloud-pi-native`, l'ajout au Projet `Socle` est obligatoire. Résoudre le Projet (titre exact, résultat unique) avec `gh project list --owner cloud-pi-native`, vérifier les droits et découvrir les champs et options avec `gh project field-list`. Résoudre les ids à l'exécution. Pour les dates et ids d'itération, lire en GraphQL `ProjectV2IterationField.configuration.iterations` du champ visé ; l'itération courante est l'unique intervalle `[startDate, startDate + duration)` contenant la date du jour.
 
-1. Résoudre le Projet dans `gh project list --owner cloud-pi-native` (titre exact, résultat unique) et les champs/options réels avec `gh project field-list`. Pour les dates et ids d'itérations, lire en GraphQL `ProjectV2IterationField.configuration.iterations` (champ `PI`, jamais `PI-Backlog`).
-2. Retenir l'itération explicitement demandée, sinon l'unique itération dont l'intervalle `[startDate, startDate + duration)` contient la date courante. Si aucune ne correspond ou si le choix n'est pas unique, signaler le blocage ; ne pas choisir l'itération la plus proche.
-3. Déduire l'`Epic` du contenu du ticket, parmi les options du Projet ; pour une PR, utiliser l'Epic vérifié du ticket associé ou appliquer la même règle à son contenu. Si plusieurs options restent plausibles, demander confirmation ; ne pas deviner.
-4. Résoudre puis ajouter la carte si absente, en utilisant l'URL complète de l'objet créé. Poser `PI` avec `gh project item-edit --iteration-id` et `Epic` avec `--single-select-option-id` (ids de projet, carte et champ résolus à l'exécution). Pour une issue non triée, poser la colonne de backlog, sans la déclarer `Ready`.
-5. Relire `projectItems` et les valeurs `PI`, `Epic` et `Status` sur la carte Socle. Si une étape est bloquée, fournir l'URL déjà créée, les champs vérifiés et l'action restante. Ne pas présenter la création comme conforme et ne pas recréer l'objet.
+### Nouvelle issue : Backlog du PI courant
 
-Ce parcours concerne l'initialisation d'un objet créé, pas les migrations de PI ni les corrections en lot. En triage, signaler les écarts et ne corriger que les valeurs vides et déterminables ; préserver les valeurs explicitement choisies et les gates d'approbation des lots.
+1. **Avant l'ouverture**, résoudre le `PI-Backlog` courant et l'option `Backlog` du champ Projet `Status`. En cas de cible absente, ambiguë ou inaccessible, signaler le blocage et ne pas ouvrir l'issue. Ne pas utiliser `PI`, le milestone, l'itération la plus proche ni le filtre de la vue `PI - Backlog` comme solution de repli. Si le filtre diverge, le signaler sans le modifier.
+2. Après ouverture, retrouver ou ajouter la carte via l'URL complète de l'issue. Poser `PI-Backlog` avec `gh project item-edit --iteration-id` et `Status = Backlog` avec `--single-select-option-id`. Poser aussi `Category` avec `--single-select-option-id`, d'après le contenu et les options du champ ; si plusieurs options restent plausibles, demander confirmation sans deviner et ne pas annoncer une création conforme tant que `Category` n'est pas vérifiée. **Ne pas renseigner `PI`**, même si l'issue est déjà triée ou si la demande de création mentionne une itération. Si une automatisation a renseigné `PI` sur cette nouvelle carte, le vider avec `gh project item-edit --clear` ciblé sur ce champ.
+3. Relire `projectItems` puis, sur la carte Socle, `PI-Backlog`, `Status`, `Category` et l'absence de valeur `PI`. Ne pas confondre le `Status` du Projet et le statut de planification de l'issue GitHub. Si une étape échoue après création, fournir l'URL, les valeurs confirmées et ce qui reste à faire ; en cas de timeout, relire avant de reprendre. Ne pas recréer l'issue ni annoncer une création conforme.
+
+### Nouvelle PR
+
+Utiliser le champ d'itération `PI`, pas `PI-Backlog`. Retenir l'itération explicitement demandée, sinon l'unique itération courante. Si la cible est absente ou ambiguë, signaler le blocage sans choisir l'itération la plus proche. Reprendre la valeur `Category` vérifiée sur la carte du ticket associé, ou la déduire du contenu de la PR parmi les options du champ `Category` ; demander confirmation en cas d'ambiguïté. Ajouter la carte si absente, poser `PI` avec `--iteration-id` et `Category` avec `--single-select-option-id`, puis relire `projectItems`, `PI`, `Category` et `Status`. Ne pas appliquer l'initialisation Backlog des issues aux PR. En cas d'échec, rapporter l'URL et l'action restante sans recréer la PR.
+
+### Sortir une issue du Backlog pour exécution
+
+Le triage complet est nécessaire, mais ne vaut pas planification. Pour passer à la phase `Ready` (`To do` sur Socle) ou affecter une itération dans `PI`, exiger une décision distincte, explicite et visible de l'équipe Socle identifiant les tickets et l'itération cible, par exemple un compte rendu de planification lié. Une demande de création, l'approbation d'un lot, un milestone ou un triage complet ne remplacent pas cette décision. Ne pas promouvoir les nouvelles issues dans l'opération qui les crée. Une fois la décision vérifiée, poser les valeurs approuvées et les relire ; appliquer aussi le gate des mutations en lot si nécessaire.
+
+L'initialisation ne s'applique pas rétroactivement aux issues existantes. En triage, signaler les écarts et ne corriger que les valeurs vides et déterminables, sans promotion implicite. Ne pas modifier un `PI` existant hors du parcours approuvé de planification ou de migration.
 
 ## Carte des phases
 
@@ -70,8 +81,8 @@ Avancer sur le signal, remonter sur marche arrière :
 
 | Carte  | Phase  | Signal qui déclenche le mouvement                          |
 | ------ | ------ | ----------------------------------------------------------- |
-| Issue  | Backlog | issue créée, triage non terminé |
-| Issue  | Ready  | triage complet (`cpn-triage`)                               |
+| Issue  | Backlog | issue créée, même triée, en attente de planification |
+| Issue  | Ready  | triage complet et décision distincte de l'équipe Socle |
 | Issue  | Active | worktree d'isolation créé pour sa correction (`cpn-delegate`) |
 | Issue  | Done   | issue fermée délibérément, ledger N sur N                   |
 | PR     | Active | PR ouverte depuis la worktree d'isolation                   |
@@ -131,7 +142,7 @@ gh project item-add <NUMÉRO> --owner cloud-pi-native \
 # PR : même commande avec l'URL de la PR ; content.type les distingue
 ```
 
-Le triage (`cpn-triage`) est le gate pour passer l'issue à `Ready`, pas pour l'ajouter au projet. Une carte ajoutée atterrit sans Status : le poser immédiatement (étape 3).
+L'ajout au Projet ne dépend pas du triage. Une carte ajoutée peut arriver sans `Status` : poser immédiatement celui de la phase réelle (étape 3).
 
 ### 3. Poser Status sur la phase réelle
 

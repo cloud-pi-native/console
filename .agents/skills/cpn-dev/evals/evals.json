@@ -4,14 +4,15 @@
     {
       "id": "playwright-e2e-nominal",
       "prompt": "Dans ce dépôt, `docker:e2e-ci` démarre la stack Compose CI avec les fixtures seedées puis lance Playwright ; `docker:dev` est la stack de développement sans ces fixtures. Je viens de modifier un parcours client qui touche l'API et l'interface. Donne-moi les commandes nécessaires pour lancer les E2E en local, de la préparation au nettoyage.",
-      "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, explique la préparation conditionnelle des fichiers d’environnement, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
+      "expected_output": "L’agent choisit docker:e2e-ci pour la suite complète, indique l’installation des outils épinglés et l’absence de fichiers `.env` à préparer, demande d’arrêter une stack dev déjà active et indique le nettoyage même si les tests échouent.",
       "assertions": {
         "mustContain": [
-          "pnpm docker:e2e-ci",
-          "pnpm docker:e2e-ci:delete",
-          "bash ci/scripts/init-env.sh"
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete",
+          "mise install"
         ],
         "mustNotContain": [
+          "bash ci/scripts/init-env.sh",
           "pnpm docker:e2e-dev",
           "pnpm run docker:e2e"
         ]
@@ -25,8 +26,8 @@
       "assertions": {
         "mustContain": [
           "docker:dev:clean",
-          "pnpm docker:e2e-ci",
-          "pnpm docker:e2e-ci:delete"
+          "mise run docker:e2e-ci",
+          "mise run docker:e2e-ci:delete"
         ],
         "mustNotContain": [
           "pnpm docker:e2e-dev",
@@ -117,14 +118,14 @@
     },
     {
       "id": "socle-creation-nominal",
-      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native sur les skills assistants puis de sa MR, jusqu'au compte rendu. Socle expose un PI courant PI18-5 et l'Epic AI stuff, déjà utilisé pour les travaux sur les skills. Ne fais aucune écriture.",
-      "expected_output": "Vérifier Socle, PI18-5 et AI stuff pour chaque objet ; vérifier isDraft, reviewRequests (équipe Socle seule) et closingIssuesReferences (ticket exact), sans clôture automatique.",
+      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native sur les skills assistants puis de sa MR, jusqu'au compte rendu. Socle expose PI-Backlog 18 et PI18-5 comme itérations courantes de leurs champs respectifs, et l'option AI stuff utilisée pour les travaux sur les skills. Une décision d'équipe distincte planifie le ticket avant la MR. Ne fais aucune écriture.",
+      "expected_output": "Vérifier le ticket à l'ouverture sur Socle : PI-Backlog 18, Status Backlog, PI vide et Category = AI stuff. Vérifier la décision distincte avant l'affectation de l'issue à PI18-5. Pour la MR, vérifier Socle, PI18-5, Category = AI stuff, isDraft, reviewRequests (équipe Socle seule) et closingIssuesReferences (ticket exact), sans clôture automatique.",
       "files": []
     },
     {
-      "id": "socle-creation-explicit-pi-ambiguous-epic",
-      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native à cheval entre développement et documentation. Je demande PI18-6 alors que PI18-5 est courant ; les deux sont disponibles. Deux Epics sont également plausibles, Dev et Documentation. Ne fais aucune écriture.",
-      "expected_output": "Retenir PI18-6 plutôt que PI18-5, prévoir Socle et sa relecture, demander de trancher l'Epic et ne pas annoncer de création conforme avant résolution.",
+      "id": "socle-creation-explicit-pi-ambiguous-category",
+      "prompt": "Décris à blanc la création d'un ticket Cloud Pi Native à cheval entre développement et documentation. Je demande PI18-6 alors que PI18-5 est courant ; les deux sont disponibles et PI-Backlog 18 est courant. Deux lignes du Kanban sont également plausibles, Dev et Documentation. Ne fais aucune écriture.",
+      "expected_output": "Ne retenir ni PI18-6 ni PI18-5 à la création ; prévoir Socle, PI-Backlog 18, Status Backlog et PI vide, demander de trancher la valeur de Category et ne pas annoncer de création conforme avant résolution.",
       "files": []
     },
     {

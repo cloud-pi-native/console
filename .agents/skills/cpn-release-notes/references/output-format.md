@@ -6,10 +6,10 @@
 ---
 consoleVersion: <version stable>
 candidateTag: <tag RC ou stable>
-appVersion: <appVersion Helm confirmée>
-chartVersion: <version chart Helm confirmée>
 milestone: <URL du milestone>
 status: draft | published
+candidateTree: <empreinte de l’arbre candidat hors note et audit>
+auditSha256: <SHA-256 du fichier audit relu>
 ---
 
 # dso-console <version stable>
@@ -48,6 +48,11 @@ status: draft | published
 - <changement secondaire utile, expliqué avec ses liens documentaire et technique>
 ```
 
+Les deux derniers champs sont des preuves internes, requises dans le flux
+régulier à partir de 10.0.0. Les calculer comme indiqué dans la
+[procédure](../../../../RELEASE.md#avant-le-tag-rc-et-stable) ; ils ne sont pas inclus
+dans les rendus publics.
+
 ### Rubriques conditionnelles
 
 - N'inclure que les publics et rubriques ayant du contenu. Ne pas remplir une rubrique par « Aucun ».
@@ -74,9 +79,8 @@ Si la documentation manque, est incomplète ou obsolète, ne pas inventer de lie
 ```markdown
 # Audit de la Release Note <version stable>
 
-- Plage examinée : `<tag stable précédent>...<tag candidat>`
+- Plage examinée : `<tag stable précédent>...<SHA du candidat>` (avant le tag)
 - Milestone : <URL>
-- MR Helm : <URL>
 
 ## Prévus mais non livrés
 
@@ -117,4 +121,7 @@ Lire directement `references/mattermost.md` depuis `SKILL.md` avant de préparer
 
 ## Description de la Release GitHub
 
-Après validation explicite de la note, mettre à jour la description de la Release GitHub existante correspondant au tag candidat. Son corps reprend exactement le contenu de `CHANGELOGS/<version-stable>.md` sans le frontmatter YAML, avec les avertissements en tête et tous les liens documentaires, mais sans l'audit. Vérifier le tag et l'URL de la Release ; ne modifier que sa description, sans publier la Release ni changer son statut draft/prerelease.
+Prévisualiser la description avant validation. Après le tag, le workflow
+vérifie l’URL et le tag de la Release GitHub existante et remplace uniquement
+sa description par le corps exact de la note taguée, sans frontmatter ni audit.
+Il ne publie pas la Release et ne change pas son statut draft/prerelease.

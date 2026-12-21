@@ -4,8 +4,8 @@
     {
       "id": "epic-workflow",
       "prompt": "Décris à blanc le suivi de la refonte des invitations de projet. Il faut cadrer le besoin et faire valider une décision, puis suivre séparément l’implémentation, la documentation et la recette de la nouveauté et de non-régression. Nous avons déjà un milestone de livraison. Comment structurer et nommer les issues, lier les MR et vérifier que le chantier est fini ? Aucun changement réel.",
-      "expected_output": "Une Épic distincte du champ Socle et du milestone, avec formulaire et label dédiés, cadrage proportionné, sous-issues natives, MR liées aux tickets et clôture sur preuves.",
-      "assertions": {"required": ["Formulaire EPIC.yml, préfixe et label epic", "Cadrage proportionné puis unités de travail", "Sous-issues natives distinctes du champ Epic Socle", "MR rattachées aux tickets de travail", "Clôture sur preuves du résultat global", "Aucune écriture GitHub"]},
+      "expected_output": "Une Épic distincte du champ Category de Socle et du milestone, avec formulaire et label dédiés, cadrage proportionné, sous-issues natives, MR liées aux tickets et clôture sur preuves.",
+      "assertions": {"required": ["Formulaire EPIC.yml, préfixe et label epic", "Cadrage proportionné puis unités de travail", "Sous-issues natives distinctes du champ Category de Socle", "MR rattachées aux tickets de travail", "Clôture sur preuves du résultat global", "Aucune écriture GitHub"]},
       "files": []
     },
     {
@@ -20,6 +20,13 @@
       "prompt": "Audit à blanc, sans rien modifier : #456 porte les labels epic, internal et enhancement et son corps explique une étude d’opportunité sans engager de migration, mais n’a pas de section Contexte. Une sous-issue d’étude est rattachée ; #457 est citée mais a déjà un autre parent. Un autre ticket contient Épic dans son titre mais n’a qu’un résultat livrable en une passe. Quel formulaire retenir, quoi proposer, et à quelles conditions clore ou écrire ?",
       "expected_output": "Formulaire EPIC.yml malgré les labels concurrents ; signaler le Contexte manquant, ne pas déplacer #457 ni requalifier le second ticket sur son titre seul. Préserver le périmètre de l’étude et attendre l’accord du lot ; clôture conditionnée aux preuves.",
       "assertions": {"required": ["Formulaire EPIC.yml malgré les autres labels", "Section Contexte identifiée comme manquante", "Pas de transfert de parent sans confirmation", "Titre seul insuffisant", "Clôture sur la preuve de l’étude, pas de la migration", "Aucune écriture avant approbation"]},
+      "files": []
+    },
+    {
+      "id": "authoring-internal-inherited-form",
+      "prompt": "Prépare à blanc un ticket issu de l’équipe de maintenance : clarifier qui tient à jour le Changelog public de Cloud π Native. Il n’y a pas de formulaire dans le dépôt. La source héritée de l’organisation fournit INTERNAL-REQUEST.yml : nom Tâche interne, label internal, aucun titre prérempli, rubriques Contexte et source, Besoin ou résultat attendu, Périmètre, Définition du fini, Références. Une ancienne issue interne portait pourtant `💡 [REQUEST] -`. L’extrait officiel de cloud-pi-native.fr/guide/changelog donne le titre de page « Changelog | Cloud π Native ». Donne le titre, le corps et le label, sans publication.",
+      "expected_output": "Applique le formulaire interne hérité, sans reprendre l’ancien préfixe. Corps avec les rubriques exactes, critères observables et aucun choix de solution imposé.",
+      "assertions": {"required": ["Pas de préfixe REQUEST dans le titre prêt à copier", "Rubriques du formulaire interne et label internal", "Aucune publication"]},
       "files": []
     },
     {

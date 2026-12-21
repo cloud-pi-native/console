@@ -194,12 +194,95 @@ describe('gitlabService', () => {
       expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
     })
 
+    it('should not remove an email-less member matched by managed user id even if purge enabled', async () => {
+      const project = makeProjectWithDetails({
+        members: [{ user: { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Member', adminRoleIds: [] }, roleIds: [] }],
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      // Legacy account: username carries a suffix no candidate matches and the
+      // member row carries no email - only the managed-id attribute can save it.
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'marie_1', email: undefined })])
+      gitlab.getUserManagedUserId.mockResolvedValue('u1')
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.getUserManagedUserId).toHaveBeenCalledWith(777)
+      expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
+    })
+
+    it('should remove an email-less member whose managed id is unknown even if purge enabled', async () => {
+      const project = makeProjectWithDetails({
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'ghost', email: undefined })])
+      gitlab.getUserManagedUserId.mockResolvedValue('u-unknown')
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.removeGroupMember).toHaveBeenCalledWith(group, 777)
+    })
+
+    it('should keep an email-less member when the managed-id attribute read fails, even with purge enabled', async () => {
+      const project = makeProjectWithDetails({
+        members: [{ user: { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Member', adminRoleIds: [] }, roleIds: [] }],
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'marie_1', email: undefined })])
+      // Read failure (not a 404 absence): the purge must not remove the member.
+      gitlab.getUserManagedUserId.mockRejectedValue(new Error('gitlab read failure'))
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.getUserManagedUserId).toHaveBeenCalledWith(777)
+      expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
+    })
+
     it('should not remove orphan member if purge disabled', async () => {
       const project = makeProjectWithDetails()
       const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
 
       gitlab.ensureProjectSubGroup.mockResolvedValue(group)
       gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 999, username: 'orphan' })])
+      gitlab.getGroupRepos.mockReturnValue((async function* () { })())
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      await service.handleUpsert({ projectId: project.id })
+
+      expect(gitlab.removeGroupMember).not.toHaveBeenCalled()
+    })
+
+    it('should not purge an existing member whose username follows the legacy local-part scheme', async () => {
+      const project = makeProjectWithDetails({
+        plugins: [{ pluginName: PLUGIN_NAME, key: 'purge', value: ENABLED }],
+        members: [{ user: { id: 'u1', email: 'marie@exemple.fr', firstName: 'Marie', lastName: 'Fr', adminRoleIds: [] }, roleIds: [] }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([makeMemberSchema({ id: 777, username: 'marie' })])
       gitlab.getGroupRepos.mockReturnValue((async function* () { })())
       gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
       gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
@@ -819,6 +902,39 @@ describe('gitlabService', () => {
 
       expect(gitlab.revokeProjectToken).toHaveBeenCalledWith(group, 11)
       expect(gitlab.createMirrorAccessToken).toHaveBeenCalledWith('project-1')
+    })
+
+    it('aborts the rotation without creating a replacement when the revoke fails', async () => {
+      const project = makeProjectWithDetails({
+        slug: 'project-1',
+        repositories: [{
+          id: 'r1',
+          internalRepoName: 'repo-1',
+          externalRepoUrl: 'https://github.com/org/repo.git',
+          isPrivate: true,
+          externalUserName: 'user',
+          isInfra: false,
+        }],
+      })
+      const group = makeGroupSchema({ id: 123, name: 'project-1', path: 'project-1', full_path: 'forge/console/project-1', full_name: 'forge/console/project-1', parent_id: 1 })
+      const accessToken = makeAccessTokenExposedSchema({ name: 'bot', scopes: ['read_api'], access_level: 40 })
+
+      gitlab.ensureProjectSubGroup.mockResolvedValue(group)
+      gitlab.getGroupMembers.mockResolvedValue([])
+      gitlab.getProjectGroup.mockResolvedValue(group)
+      gitlab.getProjectToken.mockResolvedValue({ name: accessToken.name, id: 11 })
+      gitlab.getGroupRepos.mockReturnValue((async function* () { yield makeProjectSchema({ id: 101, name: 'repo-1', path: 'repo-1', path_with_namespace: 'forge/console/project-1/repo-1' }) })())
+      gitlab.ensureProjectGroupInternalRepoUrl.mockResolvedValue('https://gitlab.internal/group/repo-1.git')
+      gitlab.createMirrorAccessToken.mockResolvedValue(accessToken)
+      gitlab.revokeProjectToken.mockRejectedValue(new Error('gitlab unavailable'))
+      gitlab.ensureProjectMirrorRepo.mockResolvedValue(makeProjectSchema({ id: 1, name: 'mirror', path: 'mirror', path_with_namespace: 'forge/console/project-1/mirror', empty_repo: false }))
+      gitlab.ensureMirrorPipelineTriggerToken.mockResolvedValue(makePipelineTriggerToken())
+
+      datastore.getProject.mockResolvedValue(project)
+      const result = await service.handleUpsert({ projectId: project.id })
+
+      expect(result.gitlab.status).toBe('KO')
+      expect(gitlab.createMirrorAccessToken).not.toHaveBeenCalled()
     })
   })
 

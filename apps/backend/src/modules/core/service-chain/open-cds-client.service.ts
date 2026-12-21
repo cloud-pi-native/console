@@ -1,8 +1,8 @@
 import type { ConfigType } from '@nestjs/config'
 import type { HeadersInit, RequestInit } from 'undici'
+import type z from 'zod'
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { Agent, fetch, Headers, Request } from 'undici'
-import { baseConfigFactory } from '../../../config/base.config'
 import { serviceChainConfigFactory } from '../../../config/service-chain.config'
 import { OpenCdsClientError, throwIfNotOk } from './service-chain.utils'
 
@@ -16,12 +16,11 @@ export interface OpenCdsRequestOptions {
 export class OpenCdsClientService {
   constructor(
     @Inject(serviceChainConfigFactory.KEY) private readonly opencdsConfig: ConfigType<typeof serviceChainConfigFactory>,
-    @Inject(baseConfigFactory.KEY) private readonly baseConfig: ConfigType<typeof baseConfigFactory>,
   ) {}
 
   private readonly logger = new Logger(OpenCdsClientService.name)
 
-  async get<T>(path: string, options?: OpenCdsRequestOptions): Promise<T> {
+  async get<S extends z.ZodType>(path: string, schema: S, options?: OpenCdsRequestOptions): Promise<z.infer<S>> {
     const request = this.createRequest('GET', path, undefined, options)
     this.logger.debug(`Retrieving data from URL: ${request.url}`)
 
@@ -33,7 +32,15 @@ export class OpenCdsClientService {
     })
 
     await throwIfNotOk(response)
-    return (await response.json()) as T
+    const parsed = schema.safeParse(await response.json())
+    if (!parsed.success) {
+      throw new OpenCdsClientError(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        'OpenCDS response failed schema validation',
+        parsed.error.issues.map(issue => [issue.path.join('.'), issue.message].filter(Boolean).join(': ')).join('; '),
+      )
+    }
+    return parsed.data
   }
 
   async post<TBody = void>(
