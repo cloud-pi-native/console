@@ -28,6 +28,9 @@ if grep -nE '\[tasks\..*-inner' mise*.toml; then
   exit 1
 fi
 grep -Fq 'run: mise -E ci run lint:ci' .github/workflows/job-lint.yml
+# A release PR must not lint commits already present on its target branch.
+grep -Fq "COMMITLINT_BASE: \${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}" .github/workflows/job-lint.yml
+grep -Fq 'commitlint --from \"${COMMITLINT_BASE:-origin/main}\" --to HEAD' mise.ci.toml
 # Model a fresh terminal: mise can restore the caller's original environment
 # for nested invocations, including a previous FNOX_PROFILE from lint:ci.
 check_profile() {
