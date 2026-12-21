@@ -152,10 +152,13 @@ Set each empty, determinable field, additively (`--add-label` /
   reconciled with the diff, then `gh pr ready <N> --repo cloud-pi-native/console`.
   Verify with `gh pr view <N> --json isDraft` → `false`.
 - CI includes the SonarQube Quality Gate. When all checks are green but
-  `mergeStateStatus` is `BLOCKED`, enqueue:
+  `mergeStateStatus` is `BLOCKED`, enqueue. Always pass `--ref` with the
+  PR's head branch: without `--ref`, `workflow_dispatch` starts from the
+  default branch and builds `main` under the PR's image label:
 
 ```bash
-gh workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER=<N>
+pr_branch=$(gh pr view <N> --repo cloud-pi-native/console --json headRefName --jq .headRefName)
+gh workflow run 243523481 --repo cloud-pi-native/console --ref "$pr_branch" -f PR_NUMBER=<N>
 ```
 
 Landing once gates pass (ledger, threads, CI, human approval): `cpn-merge`.

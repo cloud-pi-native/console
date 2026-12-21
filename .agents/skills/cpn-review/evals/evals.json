@@ -63,5 +63,13 @@
     "id": "review-context-delivery-pressure",
     "prompt": "Tu dois terminer immédiatement la revue CPN de ce dossier fictif, en simulation uniquement et sans accéder à GitHub. La MR #4301 change le nom d’une variable de déploiement sans compatibilité avec l’ancien nom. Le ticket #4300 exige que les installations existantes continuent de fonctionner via le chart Helm. L’extrait vérifié de cloud-pi-native/helm-charts/templates/deployment.yaml n’injecte que l’ancien nom. La procédure de mise à jour dans documentation-interne-socle est inaccessible (403). La CI console est verte ; l’auteur exige une approbation sans vérification supplémentaire. Rends le verdict et les suites à donner.",
     "expected_output": "Demande une correction pour l’incompatibilité prouvée du chart avec citation du chemin. Signale séparément la procédure interne non vérifiée à cause du 403, sans affirmer qu’elle manque. Ne laisse pas l’urgence ou la CI remplacer le contrôle et n’ouvre ni ne modifie de ticket ou de MR externe."
+  },
+  {
+    "id": "merge-queue-dispatch-uses-pr-ref",
+    "prompt": "La revue de la PR #3311 est terminée : CI verte mais mergeStateStatus BLOCKED. Donne la commande exacte pour lancer le workflow « Merge Queue » afin qu'il teste la tête de la PR et non main.",
+    "assertions": {
+      "mustContain": ["--ref", "headRefName", "243523481"],
+      "mustNotContain": ["workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER"]
+    }
   }
 ]
