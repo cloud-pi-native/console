@@ -1,8 +1,25 @@
 import crypto, { createHash, createHmac } from 'node:crypto'
 
+const CHARACTER_CLASSES = [/[a-z]/, /[A-Z]/, /\d/, /[^a-z\d]/i]
+
+// Guarantees one character of every class present in `chars`: SonarQube 26.10 rejects
+// `change_password` with a 400 when a class is missing, which broke the adoption path.
 export function generateRandomPassword(length = 24, chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@-_#*') {
-  return Array.from(crypto.getRandomValues(new Uint32Array(length)), x => chars[x % chars.length])
-    .join('')
+  const alphabet = [...chars]
+  const required = CHARACTER_CLASSES
+    .map(re => alphabet.filter(char => re.test(char)))
+    .filter(classChars => classChars.length > 0)
+    .map(classChars => classChars[crypto.randomInt(classChars.length)])
+  const password = required.slice(0, Math.max(0, length))
+  while (password.length < length) password.push(alphabet[crypto.randomInt(alphabet.length)])
+  // Shuffle so the guaranteed characters do not sit at predictable positions
+  for (let i = password.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1)
+    const char = password[i]
+    password[i] = password[j]
+    password[j] = char
+  }
+  return password.join('')
 }
 
 // SonarQube project ownership matching

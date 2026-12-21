@@ -167,18 +167,12 @@ describe('sonarqubeService', () => {
       client.generateUserToken.mockResolvedValue(userToken)
       const adoptedUser = makeSonarqubeUser({ login: 'collided' })
       client.ensureUser.mockResolvedValue(adoptedUser)
-      const getRandomValues = vi.spyOn(Crypto.prototype, 'getRandomValues').mockImplementation((array: ArrayBufferView) => {
-        const isUint32Array = (value: ArrayBufferView): value is Uint32Array => value instanceof Uint32Array
-        if (isUint32Array(array)) array.fill(0)
-        return array
-      })
-      const password = 'a'.repeat(30)
 
       datastore.getProject.mockResolvedValue(project)
       await service.handleUpsert({ projectId: project.id })
-      getRandomValues.mockRestore()
 
-      expect(client.ensureUser).toHaveBeenCalledWith(expect.objectContaining({ login: 'collided', password }))
+      const { password } = client.ensureUser.mock.calls[0][0]
+      expect(password).toHaveLength(30)
       expect(client.updateUserPassword).toHaveBeenCalledWith(adoptedUser.login, password)
       expect(client.updateUser).not.toHaveBeenCalled()
       expect(vault.writeSonarqubeUser).toHaveBeenCalledWith('collided', expect.objectContaining({

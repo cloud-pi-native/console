@@ -218,15 +218,17 @@ describeWithSonarqube('SonarqubeService (e2e)', () => {
     const created = usersAfterCreate.find(u => u.login === login)
     if (!created) throw new Error('user should exist after create')
 
-    const updatedEmail = `${login}@updated.cloud-pi-native.fr`
-    await sonarqubeClient.updateUser(created.id, { email: updatedEmail })
+    try {
+      const updatedEmail = `${login}@updated.cloud-pi-native.fr`
+      await sonarqubeClient.updateUser(created.id, { email: updatedEmail })
 
-    const users = await getAll(sonarqubeClient.searchUsers({ q: login }))
-    const user = users.find(u => u.login === login)
-    expect(user, 'user should still exist after PATCH').toBeTruthy()
-    expect(user?.email).toBe(updatedEmail)
-
-    await sonarqubeClient.deactivateUser({ login })
+      const users = await getAll(sonarqubeClient.searchUsers({ q: login }))
+      const user = users.find(u => u.login === login)
+      expect(user, 'user should still exist after PATCH').toBeTruthy()
+      expect(user?.email).toBe(updatedEmail)
+    } finally {
+      await sonarqubeClient.deactivateUser(created.id)
+    }
   }, SONARQUBE_PROJECT_TIMEOUT)
 
   it('should rotate the robot token when vault credentials are missing', async () => {

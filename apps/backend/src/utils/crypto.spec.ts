@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { generateProjectKey, generateTokenPair } from './crypto.utils'
+import { generateProjectKey, generateRandomPassword, generateTokenPair } from './crypto.utils'
+
+describe('generateRandomPassword', () => {
+  // SonarQube 26.10 refuses a password that lacks any of these classes; a plain random draw
+  // misses the special class in ~6% of 30-char passwords, which failed the adoption path.
+  it('always contains every character class present in the alphabet', () => {
+    for (let i = 0; i < 500; i++) {
+      const password = generateRandomPassword(30)
+      expect(password).toHaveLength(30)
+      expect(password).toMatch(/[a-z]/)
+      expect(password).toMatch(/[A-Z]/)
+      expect(password).toMatch(/\d/)
+      expect(password).toMatch(/[^a-z\d]/i)
+    }
+  })
+
+  it('only requires the classes present in the alphabet', () => {
+    for (let i = 0; i < 500; i++) {
+      const password = generateRandomPassword(30, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+      expect(password).toMatch(/^[a-z\d]{30}$/i)
+      expect(password).toMatch(/[a-z]/)
+      expect(password).toMatch(/[A-Z]/)
+      expect(password).toMatch(/\d/)
+    }
+  })
+
+  it('does not throw when the length is below the number of classes', () => {
+    expect(generateRandomPassword(1)).toHaveLength(1)
+    expect(generateRandomPassword(0)).toBe('')
+  })
+})
 
 describe('generateProjectKey', () => {
   it('produces stable known keys', () => {
