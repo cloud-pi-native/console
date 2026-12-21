@@ -15,8 +15,8 @@ NESTJS_OPENCDS_INTERNAL_URL = "http://dso-console_opencds-mockoon:3100/api/v1/he
 [tasks."lint:ci"]
 run = [
   { task = "lint" },
-  "git rev-parse --verify -q origin/main >/dev/null || git fetch --no-tags origin main",
-  "pnpm exec commitlint --from origin/main --to HEAD --verbose",
+  "if [ \"${COMMITLINT_BASE:-origin/main}\" = origin/main ]; then git rev-parse --verify -q origin/main >/dev/null || git fetch --no-tags origin main; fi",
+  "pnpm exec commitlint --from \"${COMMITLINT_BASE:-origin/main}\" --to HEAD --verbose",
   "./ci/scripts/check-environment-files.sh",
   "./scripts/with-nestjs-env.spec.sh",
   "./scripts/bootstrap-secrets.spec.sh",

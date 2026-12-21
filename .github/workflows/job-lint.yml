@@ -42,4 +42,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint, validate commits and check configuration
+        env:
+          COMMITLINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
         run: mise -E ci run lint:ci
