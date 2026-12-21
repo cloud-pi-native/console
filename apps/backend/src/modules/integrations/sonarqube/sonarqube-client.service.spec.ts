@@ -91,7 +91,7 @@ describe('sonarqubeClientService', () => {
           return HttpResponse.json(null, { status: 204 })
         }),
       )
-      await expect(service.deleteAuthorizationsGroupById(group.id)).resolves.toBeUndefined()
+      await expect(service.deleteAuthorizationsGroup(group.id)).resolves.toBeUndefined()
       expect(deletedId).toBe(group.id)
     })
 
@@ -100,7 +100,7 @@ describe('sonarqubeClientService', () => {
       server.use(
         http.delete(`${sonarUrl}/api/v2/authorizations/groups/${group.id}`, () => HttpResponse.json({}, { status: 500 })),
       )
-      await expect(service.deleteAuthorizationsGroupById(group.id)).rejects.toThrow()
+      await expect(service.deleteAuthorizationsGroup(group.id)).rejects.toThrow()
     })
 
     it('should propagate a 404 — tolerance of concurrent cleanup lives in the service, not the client', async () => {
@@ -108,7 +108,7 @@ describe('sonarqubeClientService', () => {
       server.use(
         http.delete(`${sonarUrl}/api/v2/authorizations/groups/${group.id}`, () => HttpResponse.json({}, { status: 404 })),
       )
-      await expect(service.deleteAuthorizationsGroupById(group.id)).rejects.toThrow()
+      await expect(service.deleteAuthorizationsGroup(group.id)).rejects.toThrow()
     })
   })
 

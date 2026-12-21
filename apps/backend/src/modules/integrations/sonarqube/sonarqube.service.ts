@@ -380,7 +380,7 @@ export class SonarqubeService implements OnModuleInit {
       return false
     }
     try {
-      await this.client.deleteAuthorizationsGroupById(group.id)
+      await this.client.deleteAuthorizationsGroup(group.id)
       return true
     } catch (error) {
       if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
