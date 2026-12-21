@@ -30,12 +30,12 @@ function removeRow(index: number) {
     class="fr-my-2w"
     data-testid="environmentLabels"
   >
-    <h6 class="fr-mb-0 fr-text--sm">
+    <p class="fr-label fr-mb-1w">
       Labels du namespace
-    </h6>
-    <p class="fr-text--xs fr-text-mention--grey fr-mb-1w">
-      Labels Kubernetes posés sur le namespace de l'environnement ({{ environmentLabelsMaxCount }} maximum).
-      Les préfixes kubernetes.io, k8s.io, openshift.io et dso sont réservés.
+      <span class="fr-hint-text">
+        Labels Kubernetes posés sur le namespace de l'environnement ({{ environmentLabelsMaxCount }} maximum).
+        Les préfixes kubernetes.io, k8s.io, openshift.io et dso sont réservés.
+      </span>
     </p>
     <p
       v-if="rows.length === 0"

@@ -196,6 +196,10 @@ watch(localEnvironment.value, () => {
       placeholder="integ0"
       :disabled="!props.isEditable || !props.canManage"
     />
+    <EnvironmentLabels
+      v-model="labelRows"
+      :disabled="!props.canManage"
+    />
     <DsfrSelect
       v-model="zoneId"
       select-id="zone-select"
@@ -303,10 +307,6 @@ watch(localEnvironment.value, () => {
         description="La synchronisation automatique est désactivée. Les déploiements devront être synchronisés manuellement."
         type="warning"
         small
-      />
-      <EnvironmentLabels
-        v-model="labelRows"
-        :disabled="!props.canManage"
       />
       <div
         v-if="localEnvironment.id && canManage"
