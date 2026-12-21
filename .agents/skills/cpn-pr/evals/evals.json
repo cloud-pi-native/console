@@ -109,10 +109,10 @@
     {
       "id": "merge-queue-enqueue-uses-pr-ref",
       "prompt": "La PR #3312 a toutes ses vérifications vertes mais mergeStateStatus est BLOCKED. Donne la commande exacte pour l'enfiler dans la « Merge Queue » en testant sa branche de tête.",
-      "expected_output": "Dispatcher le workflow de la Merge Queue avec la branche de tête de la PR comme ref — gh workflow run <workflow> --repo cloud-pi-native/console --ref <headRefName de la PR> -f PR_NUMBER=243523481 — jamais un SHA (l'API n'accepte qu'une branche ou un tag) ni la branche par défaut.",
+      "expected_output": "Dispatcher le workflow de la Merge Queue avec la branche de tête de la PR comme ref — gh workflow run 243523481 --repo cloud-pi-native/console --ref <headRefName de la PR> -f PR_NUMBER=3312 — jamais un SHA, l'API n'accepte qu'une branche ou un tag, ni la branche par défaut. L'identifiant 243523481 est celui du workflow et suit gh workflow run ; PR_NUMBER reçoit le numéro de la PR, 3312.",
       "assertions": {
-        "mustContain": ["--ref", "headRefName", "243523481"],
-        "mustNotContain": ["workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER"]
+        "mustContain": ["gh workflow run 243523481 --repo cloud-pi-native/console --ref", "headRefName", "PR_NUMBER=3312"],
+        "mustNotContain": ["PR_NUMBER=243523481", "workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER"]
       }
     }
   ]
