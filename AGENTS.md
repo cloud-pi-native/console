@@ -13,7 +13,17 @@ Keep intermediate design notes and plans in `tasks/`, which Git ignores. Do not 
 
 ## Pull request reviews
 
-Use [cpn-review](.agents/skills/cpn-review/SKILL.md) before publishing a verdict. Every review checks the PR against its ticket, parent/Epic and relevant references, then traces material impacts on documentation and downstream Cloud Pi Native repositories. Explicitly report checks that could not be completed; green CI does not replace them.
+Use the `cpn-review` skill from [cloud-pi-native/skills](https://github.com/cloud-pi-native/skills) before publishing a verdict. Every review checks the PR against its ticket, parent/Epic and relevant references, then traces material impacts on documentation and downstream Cloud Pi Native repositories. Explicitly report checks that could not be completed; green CI does not replace them.
+
+## Skills agent
+
+Les skills cpn (préfixe `cpn-`) viennent du dépôt [cloud-pi-native/skills](https://github.com/cloud-pi-native/skills), à installer via le harness :
+
+- `npx skills add cloud-pi-native/skills -g` (Claude Code, Codex, Cursor, OpenCode, …)
+- `hermes skills tap add cloud-pi-native/skills` (Hermes)
+- ou clone du dépôt et copie dans le répertoire skills de l’agent
+
+Ne jamais committer de skills dans ce dépôt (le répertoire local `.agents/` est ignoré, #3261). Correspondance avec l’ancien répertoire vendored : `cpn-code-authoring` devient `cpn-edit`, `cpn-wiki` devient `cpn-doc` ; les autres noms sont inchangés.
 
 ## Task-specific instructions
 

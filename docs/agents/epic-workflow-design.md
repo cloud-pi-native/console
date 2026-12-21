@@ -17,9 +17,9 @@ L’[Épic #3103](https://github.com/cloud-pi-native/console/issues/3103) sert d
 ## Surfaces à modifier
 
 - `.github/ISSUE_TEMPLATE/EPIC.yml` : formulaire français, titre `🌈 [EPIC] - `, label `epic` par défaut ; Contexte, Besoin et périmètre, Définition du fini obligatoires, Références facultatives. Ne pas recopier les sous-issues en checklist : les liens natifs sont la source de vérité.
-- `.agents/skills/cpn-issue/SKILL.md` : parcours de création, rattachement, vérification et clôture ; référence à #3103. Conserver le parcours standard Socle, PI et triage.
-- `.agents/skills/cpn-plan/SKILL.md` : renvoyer vers `cpn-issue` si le but justifie une Épic ; mettre les unités de travail sur le milestone et les rattacher à l’Épic sans traiter la méta-issue comme une unité exécutable.
-- `.agents/skills/cpn-triage/SKILL.md` : pour une issue déjà identifiée comme Épic par son label `epic` préexistant, retenir le formulaire dédié même si d’autres labels correspondent aussi à des formulaires. Le titre seul ne décide pas du reclassement.
+- Skill [`cpn-issue`](https://github.com/cloud-pi-native/skills/tree/main/skills/software-development/cpn-issue) (dépôt cloud-pi-native/skills) : parcours de création, rattachement, vérification et clôture ; référence à #3103. Conserver le parcours standard Socle, PI et triage.
+- Skill [`cpn-plan`](https://github.com/cloud-pi-native/skills/tree/main/skills/productivity/cpn-plan) (dépôt cloud-pi-native/skills) : renvoyer vers `cpn-issue` si le but justifie une Épic ; mettre les unités de travail sur le milestone et les rattacher à l’Épic sans traiter la méta-issue comme une unité exécutable.
+- Skill [`cpn-triage`](https://github.com/cloud-pi-native/skills/tree/main/skills/software-development/cpn-triage) (dépôt cloud-pi-native/skills) : pour une issue déjà identifiée comme Épic par son label `epic` préexistant, retenir le formulaire dédié même si d’autres labels correspondent aussi à des formulaires. Le titre seul ne décide pas du reclassement.
 
 ## Vérification et reprise de l’existant
 
