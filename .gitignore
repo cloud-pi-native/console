@@ -77,3 +77,4 @@ playwright/playwright/.cache/
 # local worktrees, tasks, etc.
 .worktrees/
 tasks/
+.agents/
