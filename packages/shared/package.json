@@ -33,6 +33,7 @@
   "dependencies": {
     "@cpn-console/logger": "workspace:*",
     "@ts-rest/core": "catalog:runtime",
+    "@ts-rest/open-api": "catalog:runtime",
     "short-uuid": "catalog:runtime",
     "zod": "catalog:runtime",
     "zod-validation-error": "catalog:runtime"

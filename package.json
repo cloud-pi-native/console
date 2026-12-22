@@ -30,7 +30,8 @@
     "test": "pnpm -r --no-bail run test",
     "test:cov": "pnpm -r --no-bail run test:cov",
     "test:e2e": "pnpm kube:e2e",
-    "test:e2e-ci": "pnpm kube:prod; pnpm kube:e2e-ci"
+    "test:e2e-ci": "pnpm kube:prod; pnpm kube:e2e-ci",
+    "lint:openapi": "pnpm -C packages/logger build && pnpm -C packages/shared build && node scripts/generate-openapi.mjs && pnpx @stoplight/spectral-cli@6.17.1 lint --fail-severity=warn swagger.json"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:tools",

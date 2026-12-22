@@ -1,9 +1,10 @@
 import type { ConfigType } from '@nestjs/config'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { swaggerUiPath } from '@cpn-console/shared'
+import { createRequire } from 'node:module'
+import { getOpenApiDocument, swaggerUiPath } from '@cpn-console/shared'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { SwaggerModule } from '@nestjs/swagger'
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node'
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
@@ -50,15 +51,10 @@ async function bootstrap() {
 
   const config = app.get<ConfigType<typeof baseConfigFactory>>(baseConfigFactory.KEY)
 
-  // Setup swagger-ui route
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Console Cloud π Native')
-    .setDescription('Description de l\' API Cloud π Native')
-    .setVersion('1.0')
-    .addTag('console')
-    .build()
-  const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig)
-  SwaggerModule.setup(swaggerUiPath, app, documentFactory)
+  // Setup swagger-ui route from the shared ts-rest contracts
+  const { version } = createRequire(__filename)('../../package.json') as { version: string }
+  const document = await getOpenApiDocument({ version })
+  SwaggerModule.setup(swaggerUiPath, app, document)
 
   await app.listen(config.serverPort, config.serverHost)
 
