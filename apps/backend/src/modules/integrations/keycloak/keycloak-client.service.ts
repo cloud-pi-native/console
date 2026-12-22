@@ -10,6 +10,7 @@ import { trace } from '@opentelemetry/api'
 import { keycloakConfigFactory } from '../../../config/keycloak.config'
 import { getErrorResponseStatus } from '../../../utils/http.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
+import { KeycloakAuthConfigError, KeycloakGroupNotFoundError, KeycloakGroupPathInvalidError, KeycloakRoleGroupInvalidError } from './keycloak-error'
 import { ADMIN_AUTH_REALM, ADMIN_TOKEN_REFRESH_INTERVAL_MS, CONSOLE_GROUP_NAME, PASSWORD_GRANT_TYPE, REFRESH_TOKEN_GRANT_TYPE, SUBGROUPS_PAGINATE_QUERY_MAX } from './keycloak.constants'
 import { ensure, groupSchema, splitGroupPath } from './keycloak.utils'
 
@@ -143,8 +144,9 @@ export class KeycloakClientService implements OnModuleInit {
       },
       reload: () => this.getRootGroupByName(name),
       onCollision: () => this.logger.verbose(`Keycloak group ${name} was created concurrently, fetching it`),
+      operation: 'ensureGroup',
     })
-    if (!group) throw new Error(`Keycloak group "${name}" could not be fetched back after creation`)
+    if (!group) throw new KeycloakGroupNotFoundError(`Keycloak group "${name}" could not be fetched back after creation`, 'ensureGroup')
     return group
   }
 
@@ -193,7 +195,7 @@ export class KeycloakClientService implements OnModuleInit {
 
     const parts = splitGroupPath(path)
     if (parts.length === 0) {
-      throw new Error(`Invalid group path: "${path}"`)
+      throw new KeycloakGroupPathInvalidError(`Invalid group path: "${path}"`, 'ensureGroupByPath')
     }
 
     const [rootName, ...rest] = parts
@@ -221,8 +223,9 @@ export class KeycloakClientService implements OnModuleInit {
       },
       reload: () => this.getSubGroupByName(parentId, name),
       onCollision: () => this.logger.verbose(`Keycloak subgroup ${name} was created concurrently under parentId=${parentId}, fetching it`),
+      operation: 'ensureSubGroupByName',
     })
-    if (!group) throw new Error(`Keycloak subgroup "${name}" under parentId=${parentId} could not be fetched back after creation`)
+    if (!group) throw new KeycloakGroupNotFoundError(`Keycloak subgroup "${name}" under parentId=${parentId} could not be fetched back after creation`, 'ensureSubGroupByName')
     return group
   }
 
@@ -245,7 +248,7 @@ export class KeycloakClientService implements OnModuleInit {
     })
     const parts = splitGroupPath(oidcGroup)
     if (parts.length === 0) {
-      throw new Error(`Invalid oidcGroup for project role: "${oidcGroup}"`)
+      throw new KeycloakRoleGroupInvalidError(`Invalid oidcGroup for project role: "${oidcGroup}"`, 'ensureRoleGroup')
     }
 
     let current = await this.ensureSubGroupByName(consoleGroup.id, parts[0])
@@ -320,7 +323,7 @@ export class KeycloakClientService implements OnModuleInit {
     await authClient.auth(credentials)
     const { accessToken, refreshToken } = authClient
     if (!accessToken || !refreshToken) {
-      throw new Error('Keycloak Admin Client authentication returned no token pair')
+      throw new KeycloakAuthConfigError('Keycloak Admin Client authentication returned no token pair', 'authenticate')
     }
     this.client.setAccessToken(accessToken)
     this.client.setRefreshToken(refreshToken)

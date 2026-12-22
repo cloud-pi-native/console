@@ -13,6 +13,7 @@ import { capturePluginResult } from '../../core/plugin/plugin.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { KeycloakClientService } from './keycloak-client.service'
 import { KeycloakDatastoreService } from './keycloak-datastore.service'
+import { KeycloakGroupReconcileError, KeycloakRoleTypeInvalidError } from './keycloak-error'
 import { isAdminRole, isNonEmptyGroupPath, isOwnedProjectGroup, splitGroupPath, toGroupPath, toRoleRelativeGroupPath } from './keycloak.utils'
 
 @Injectable()
@@ -244,7 +245,7 @@ export class KeycloakService {
       },
       remove: async (member) => {
         if (!member.id) {
-          throw new Error(`Failed to reconcile Keycloak admin role group (roleId=${role.id})`)
+          throw new KeycloakGroupReconcileError(`Failed to reconcile Keycloak admin role group (roleId=${role.id})`, 'ensureAdminRoleGroup')
         }
         removedCount++
         await this.maybeRemoveUserFromGroup(member.id, roleGroup.id, roleGroup.name)
@@ -340,7 +341,7 @@ export class KeycloakService {
       },
       remove: async (member) => {
         if (!member.id) {
-          throw new Error(`Failed to reconcile Keycloak group for project ${project.slug}`)
+          throw new KeycloakGroupReconcileError(`Failed to reconcile Keycloak group for project ${project.slug}`, 'ensureProjectGroupMembers')
         }
         removedCount++
         await this.maybeRemoveUserFromGroup(member.id, group.id, group.name)
@@ -394,7 +395,7 @@ export class KeycloakService {
       },
       remove: async (member) => {
         if (!member.id) {
-          throw new Error(`Failed to reconcile the virtual owner group for project ${project.slug}`)
+          throw new KeycloakGroupReconcileError(`Failed to reconcile the virtual owner group for project ${project.slug}`, 'ensureOwnerGroup')
         }
         await this.maybeRemoveUserFromGroup(member.id, ownerGroup.id, ownerGroup.name)
       },
@@ -492,7 +493,7 @@ export class KeycloakService {
         await this.ensureRoleGroupMembers(project, role, roleGroup, groupMembers)
         break
       default:
-        throw new Error(`Unknown role type ${role.type}`)
+        throw new KeycloakRoleTypeInvalidError(`Unknown role type ${role.type}`, 'ensureRoleGroup')
     }
   }
 
@@ -569,7 +570,7 @@ export class KeycloakService {
       },
       remove: async (member) => {
         if (!member.id) {
-          throw new Error(`Failed to create or retrieve role group for ${role.oidcGroup}`)
+          throw new KeycloakGroupReconcileError(`Failed to create or retrieve role group for ${role.oidcGroup}`, 'syncRoleGroupMembers')
         }
         removedCount++
         await this.maybeRemoveUserFromGroup(member.id, group.id, group.name)

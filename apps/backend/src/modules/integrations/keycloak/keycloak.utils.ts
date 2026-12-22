@@ -4,6 +4,7 @@ import type { ProjectWithDetails } from './keycloak-datastore.service'
 import { HttpStatus } from '@nestjs/common'
 import z from 'zod'
 import { getErrorResponseStatus } from '../../../utils/http.utils'
+import { KeycloakGroupCollisionError } from './keycloak-error'
 import { CONSOLE_GROUP_NAME } from './keycloak.constants'
 
 type With<T, K extends keyof T> = T & Required<Pick<T, K>>
@@ -68,17 +69,20 @@ export function isKeycloakConflict(error: unknown): boolean {
 // always read back through `reload` so callers get the representation Keycloak
 // computed, never a locally synthesized one. On a race collision (409),
 // `onCollision` is invoked once and `reload` fetches the concurrently created
-// entity; if `reload` still finds nothing there, the original error is
-// rethrown so genuine failures are not swallowed. Returns undefined if
+// entity; if `reload` still finds nothing there, the collision is raised as a
+// KeycloakGroupCollisionError carrying the original 409 as cause, so genuine
+// failures are not swallowed. Returns undefined if
 // `reload` does not find the entity after the write.
 export async function ensure<T>({
   create,
   reload,
   onCollision,
+  operation,
 }: {
   create: () => Promise<void>
   reload: () => Promise<T | undefined>
   onCollision?: (error: unknown) => void
+  operation?: string
 }): Promise<T | undefined> {
   try {
     await create()
@@ -86,7 +90,7 @@ export async function ensure<T>({
     if (!isKeycloakConflict(error)) throw error
     onCollision?.(error)
     const existing = await reload()
-    if (!existing) throw error
+    if (!existing) throw new KeycloakGroupCollisionError('Keycloak group creation collided with a concurrent creation and could not be re-fetched', operation, error)
     return existing
   }
   return reload()

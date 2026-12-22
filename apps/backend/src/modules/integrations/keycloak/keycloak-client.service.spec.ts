@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { mockDeep } from 'vitest-mock-extended'
 import { keycloakConfigFactory } from '../../../config/keycloak.config'
 import { KEYCLOAK_ADMIN_CLIENT, KeycloakClientService } from './keycloak-client.service'
+import { KeycloakGroupCollisionError } from './keycloak-error'
 import { ADMIN_TOKEN_REFRESH_INTERVAL_MS } from './keycloak.constants'
 
 const keycloakUrl = 'https://keycloak.internal'
@@ -262,14 +263,18 @@ describe('ensureSubGroupByName', () => {
     expect(result).toMatchObject({ id: 'concurrent-id', name: 'sub' })
   })
 
-  it('should rethrow the 409 when the subgroup still cannot be found', async () => {
+  it('should raise a keycloakGroupCollisionError when the subgroup still cannot be found after a 409', async () => {
     server.use(
       http.get(childrenUrl, () => HttpResponse.json([])),
       http.post(childrenUrl, () =>
         HttpResponse.json({ errorMessage: 'Sibling group named \'sub\' already exists.' }, { status: 409 })),
     )
 
-    await expect(service.ensureSubGroupByName('parent-id', 'sub')).rejects.toThrow('Sibling group named')
+    const error: unknown = await service.ensureSubGroupByName('parent-id', 'sub').then(() => null, (e: unknown) => e)
+    expect(error).toBeInstanceOf(KeycloakGroupCollisionError)
+    expect((error as KeycloakGroupCollisionError).getStatus()).toBe(409)
+    expect((error as KeycloakGroupCollisionError).operation).toBe('ensureSubGroupByName')
+    expect(((error as KeycloakGroupCollisionError).cause as Error).message).toContain('Sibling group named')
   })
 
   it('should rethrow non-409 errors without re-fetching', async () => {
