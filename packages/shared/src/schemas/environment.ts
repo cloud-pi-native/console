@@ -25,19 +25,27 @@ export const EnvironmentWithDeploymentsCountSchema = EnvironmentSchema.extend({
   deploymentsCount: z.number().int().gte(0),
 })
 
+// `.gte(0)` alone lets JSON `1e999` coerce to Infinity, which Postgres `real` stores
+// and then poisons every quota sum; a finite check belongs to the wire shape.
+const finiteResourcesMessage = 'Les ressources CPU, GPU et mémoire doivent être des nombres finis.'
+
+function hasFiniteResources({ cpu, gpu, memory }: { cpu?: number, gpu?: number, memory?: number }): boolean {
+  return [cpu, gpu, memory].every(value => value === undefined || Number.isFinite(value))
+}
+
 export const CreateEnvironmentSchema = EnvironmentSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   projectId: true,
-})
+}).refine(hasFiniteResources, { message: finiteResourcesMessage })
 
 export const UpdateEnvironmentSchema = EnvironmentSchema.pick({
   cpu: true,
   gpu: true,
   memory: true,
   autosync: true,
-})
+}).refine(hasFiniteResources, { message: finiteResourcesMessage })
 
 export type Environment = Zod.infer<typeof EnvironmentSchema>
 export type EnvironmentWithDeploymentsCount = Zod.infer<typeof EnvironmentWithDeploymentsCountSchema>

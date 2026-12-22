@@ -1,9 +1,12 @@
 import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { ExecutionContext } from '@nestjs/common'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { TestingModule } from '@nestjs/testing'
 import type { FastifyRequest } from 'fastify'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
+import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -52,7 +55,13 @@ describe('environmentController', () => {
       ],
     })
       .overrideGuard(ProjectGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        // Same contract as the real guard: load the project context into the request.
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<FastifyRequest & { project?: ProjectContext }>().project = project
+          return true
+        },
+      })
       .compile()
 
     controller = module.get<EnvironmentController>(EnvironmentController)
@@ -90,6 +99,22 @@ describe('environmentController', () => {
         requestId,
       )
       expect(result).toEqual(expectedResult)
+    })
+
+    it('rejects non-finite resources with 400 at the pipe boundary', async () => {
+      const app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
+      await app.init()
+
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/v2/projects/${projectId}/environments`,
+        body: { ...validCreateEnvironment, cpu: 'Infinity' },
+      })
+
+      expect(response.statusCode).toEqual(400)
+      expect(response.json().message).toContain('nombres finis')
+      expect(service.createEnvironment).not.toHaveBeenCalled()
+      await app.close()
     })
   })
 

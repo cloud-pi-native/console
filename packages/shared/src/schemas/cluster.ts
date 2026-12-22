@@ -64,9 +64,19 @@ export const ClusterDetailsSchema = CleanedClusterSchema.merge(z.object({
   kubeconfig: KubeconfigSchema,
 }))
 
-export const CreateClusterBodySchema = ClusterDetailsSchema.omit({ id: true })
+const finiteResourcesMessage = 'Les ressources CPU, GPU et mémoire doivent être des nombres finis.'
 
-export const UpdateClusterBodySchema = CreateClusterBodySchema.partial()
+// Same finite check as the environment schemas: coerced Infinity passes `.gte(0)`
+// and is storable in Postgres `real`, poisoning quota sums downstream.
+function hasFiniteResources({ cpu, gpu, memory }: { cpu?: number, gpu?: number, memory?: number }): boolean {
+  return [cpu, gpu, memory].every(value => value === undefined || Number.isFinite(value))
+}
+
+const CreateClusterBodyObject = ClusterDetailsSchema.omit({ id: true })
+
+export const CreateClusterBodySchema = CreateClusterBodyObject.refine(hasFiniteResources, { message: finiteResourcesMessage })
+
+export const UpdateClusterBodySchema = CreateClusterBodyObject.partial().refine(hasFiniteResources, { message: finiteResourcesMessage })
 
 export const DeleteClusterQuerySchema = z.object({
   force: CoerceBooleanSchema.optional(),
