@@ -63,7 +63,7 @@ Les commits qui ne sont pas cherry-pickés sur `releases` restent hors du périm
 
 `release-please` gère les incréments de version, les requêtes de fusion de release, les tags immuables et les GitHub Releases. Il ne génère pas de fichier `CHANGELOG.md`.
 
-L’historique généré avant cette bascule est conservé, sans modification, dans [`CHANGELOGS/CHANGELOG_ARCHIVE.md`](./CHANGELOGS/CHANGELOG_ARCHIVE.md). Les notes destinées aux utilisateurs sont préparées manuellement avec le skill [`cpn-release-notes`](./.agents/skills/cpn-release-notes/SKILL.md) : il produit `CHANGELOGS/<version>.md` et son audit non publiable `CHANGELOGS/<version>.anomalies.md`.
+L’historique généré avant cette bascule est conservé, sans modification, dans [`CHANGELOGS/CHANGELOG_ARCHIVE.md`](./CHANGELOGS/CHANGELOG_ARCHIVE.md). Les notes destinées aux utilisateurs sont préparées manuellement avec le skill [`cpn-release-notes`](https://github.com/cloud-pi-native/skills/tree/main/skills/devops/cpn-release-notes) : il produit `CHANGELOGS/<version>.md` et son audit non publiable `CHANGELOGS/<version>.anomalies.md`.
 
 À partir de `10.0.0`, appliquer cette procédure aux RC et aux stables. Ne pas republier `9.29.0`. Aucun tag existant ni aucune MR Helm n’est nécessaire pour préparer la note. Les correctifs d’urgence gardent leur flux habituel.
 

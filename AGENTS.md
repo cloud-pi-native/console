@@ -11,9 +11,15 @@ Cloud Pi Native Console is a pnpm monorepo with a Vue client, a NestJS backend, 
 
 Keep intermediate design notes and plans in `tasks/`, which Git ignores. Do not stage them, even if a generic skill suggests a path under `docs/`. Version a durable design document only after explicit approval to add it to the repository.
 
+## Agent skills
+
+The cpn skills live in the [cloud-pi-native/skills](https://github.com/cloud-pi-native/skills) catalog; never commit skills under this repository. Install them with `npx skills add cloud-pi-native/skills -g`, `hermes skills tap add cloud-pi-native/skills`, or a plain clone-and-copy.
+
+Two vendored names were renamed in the catalog: `cpn-code-authoring` is now `cpn-edit` and `cpn-wiki` is now `cpn-doc`; the 16 other vendored names exist unchanged in the catalog.
+
 ## Pull request reviews
 
-Use [cpn-review](.agents/skills/cpn-review/SKILL.md) before publishing a verdict. Every review checks the PR against its ticket, parent/Epic and relevant references, then traces material impacts on documentation and downstream Cloud Pi Native repositories. Explicitly report checks that could not be completed; green CI does not replace them.
+Use [cpn-review](https://github.com/cloud-pi-native/skills/tree/main/skills/software-development/cpn-review) before publishing a verdict. Every review checks the PR against its ticket, parent/Epic and relevant references, then traces material impacts on documentation and downstream Cloud Pi Native repositories. Explicitly report checks that could not be completed; green CI does not replace them.
 
 ## Task-specific instructions
 
