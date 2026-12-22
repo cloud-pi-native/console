@@ -151,11 +151,14 @@ Set each empty, determinable field, additively (`--add-label` /
 - **Flip to ready only at the gate:** CI green on the pushed head, body
   reconciled with the diff, then `gh pr ready <N> --repo cloud-pi-native/console`.
   Verify with `gh pr view <N> --json isDraft` → `false`.
-- CI includes the SonarQube Quality Gate. When all checks are green but
-  `mergeStateStatus` is `BLOCKED`, enqueue:
+- CI includes the SonarQube Quality Gate. For a manual diagnostic run of
+  Merge Queue, resolve the PR head branch and pass it explicitly (same-repo
+  PRs only). A manual run checks that ref; it does not enqueue the PR or
+  replace checks on the actual merge group:
 
 ```bash
-gh workflow run 243523481 --repo cloud-pi-native/console -f PR_NUMBER=<N>
+ref=$(gh pr view <N> --repo cloud-pi-native/console --json headRefName --jq .headRefName) &&
+  gh workflow run workflow-merge-queue.yml --repo cloud-pi-native/console --ref "$ref"
 ```
 
 Landing once gates pass (ledger, threads, CI, human approval): `cpn-merge`.
