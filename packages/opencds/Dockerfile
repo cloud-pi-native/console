@@ -8,8 +8,8 @@ RUN apk --no-cache add curl tzdata
 # Do not run as root.
 RUN adduser --shell /bin/sh --disabled-password --gecos "" mockoon
 
-COPY packages/opencds/opencds_api.json ./opencds_api.json
-RUN chown -R mockoon ./opencds_api.json
+COPY packages/opencds/opencds-mockoon.json ./opencds-mockoon.json
+RUN chown -R mockoon ./opencds-mockoon.json
 
 USER mockoon
 
@@ -18,4 +18,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
 
 EXPOSE 3100
 
-ENTRYPOINT ["mockoon-cli","start","--disable-log-to-file","--data","./opencds_api.json","--port","3100"]
+ENTRYPOINT ["mockoon-cli","start","--disable-log-to-file","--data","./opencds-mockoon.json","--port","3100"]

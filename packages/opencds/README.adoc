@@ -40,7 +40,7 @@ L'architecture retenue est celle consistant à utiliser le serveur ("Back for Fr
 
 = Jeu de données
 
-Afin de pouvoir avancer sans forcément dépendre du backend OpenCDS, un https://mockoon.com/[Mockoon] sera utilisé (./opencds_api.json) pour simuler cette partie. Lors de la convergence entre les développements de la console et ceux côté OpenCDS, une version d'"intégration" de celle-ci sera déployée sur nos environnements PAX (`cpin-hp`, `formation`, et `pax-prod`) afin d'effectuer une recette dédiée.
+Afin de pouvoir avancer sans forcément dépendre du backend OpenCDS, un https://mockoon.com/[Mockoon] sera utilisé (./opencds-mockoon.json) pour simuler cette partie. Lors de la convergence entre les développements de la console et ceux côté OpenCDS, une version d'"intégration" de celle-ci sera déployée sur nos environnements PAX (`cpin-hp`, `formation`, et `pax-prod`) afin d'effectuer une recette dédiée.
 
 = Mise en place
 
