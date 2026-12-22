@@ -5,7 +5,7 @@ import { AllExceptionsFilter } from './all-exceptions.filter'
 function hostWith(replySend: ReturnType<typeof vi.fn>) {
   const reply = { status: vi.fn().mockReturnThis(), send: replySend }
   return {
-    filter: new AllExceptionsFilter({ error: vi.fn() } as never),
+    filter: new AllExceptionsFilter(),
     host: { switchToHttp: () => ({ getResponse: () => reply }) } as never,
   }
 }

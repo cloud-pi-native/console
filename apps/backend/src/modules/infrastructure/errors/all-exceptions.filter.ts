@@ -1,14 +1,18 @@
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
-import { Catch, HttpException, HttpStatus } from '@nestjs/common'
-import { Logger } from 'nestjs-pino'
+import { Catch, HttpException, HttpStatus, Logger } from '@nestjs/common'
+import { IntegrationError } from './integration-error'
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  constructor(private readonly logger: Logger) {}
+  private readonly logger = new Logger(AllExceptionsFilter.name)
 
   catch(exception: unknown, host: ArgumentsHost) {
     const reply = host.switchToHttp().getResponse<FastifyReply>()
+
+    if (exception instanceof IntegrationError) {
+      return reply.status(exception.status).send({ statusCode: exception.status, message: exception.message, error: exception.integration })
+    }
 
     if (exception instanceof HttpException) {
       const statusCode = exception.getStatus()
