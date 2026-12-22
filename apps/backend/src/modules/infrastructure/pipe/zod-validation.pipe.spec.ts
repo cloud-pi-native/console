@@ -63,7 +63,7 @@ describe('zodValidationPipe', () => {
       )
     })
 
-    it('should include flattened Zod errors in the exception response', () => {
+    it('should return the error envelope in the exception response', () => {
       const invalidInput = {
         name: 123,
         age: -5,
@@ -78,9 +78,10 @@ describe('zodValidationPipe', () => {
         if (error instanceof BadRequestException) {
           const response = error.getResponse() as any
 
-          expect(response).toHaveProperty('fieldErrors')
-          expect(response.fieldErrors).toHaveProperty('name')
-          expect(response.fieldErrors).toHaveProperty('age')
+          expect(response).toHaveProperty('message')
+          expect(response.message).toEqual(expect.any(Array))
+          expect(response.message.length).toBeGreaterThan(1)
+          expect(response.error).toBe('Bad Request')
         }
       }
     })
