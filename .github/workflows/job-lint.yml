@@ -45,3 +45,6 @@ jobs:
         env:
           COMMITLINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
         run: mise -E ci run lint:ci
+
+      - name: Lint the OpenAPI document
+        run: pnpm run lint:openapi
