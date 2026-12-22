@@ -23,7 +23,7 @@ Les skills cpn (préfixe `cpn-`) viennent du dépôt [cloud-pi-native/skills](ht
 - `hermes skills tap add cloud-pi-native/skills` (Hermes)
 - ou clone du dépôt et copie dans le répertoire skills de l’agent
 
-Ne jamais committer de skills dans ce dépôt (le répertoire local `.agents/` est ignoré, #3261). Correspondance avec l’ancien répertoire vendored : `cpn-code-authoring` devient `cpn-edit`, `cpn-wiki` devient `cpn-doc` ; les autres noms sont inchangés.
+Ne jamais committer de skills dans ce dépôt (le répertoire local `.agents/` est ignoré, [cloud-pi-native/skills#18](https://github.com/cloud-pi-native/skills/issues/18)). Correspondance avec l’ancien répertoire vendored : `cpn-code-authoring` devient `cpn-edit`, `cpn-wiki` devient `cpn-doc` ; les autres noms sont inchangés.
 
 ## Task-specific instructions
 
