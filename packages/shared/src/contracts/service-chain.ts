@@ -53,7 +53,7 @@ export const serviceChainContract = contractInstance.router(
       pathParams: ServiceChainParams,
       body: ContractNoBody,
       responses: {
-        204: null,
+        202: null,
         401: ErrorSchema,
         404: ErrorSchema,
         429: EmptySchema, // Already successful, no retry needed
@@ -69,7 +69,7 @@ export const serviceChainContract = contractInstance.router(
       pathParams: ServiceChainValidationParams,
       body: ContractNoBody,
       responses: {
-        204: null,
+        202: null,
         401: ErrorSchema,
         404: ErrorSchema,
         429: EmptySchema, // Validation already done
