@@ -29,7 +29,7 @@ export const projectServiceContract = contractInstance.router({
     pathParams: ProjectParams,
     body: pluginUpdateBody,
     responses: {
-      204: null,
+      200: null,
       400: ErrorSchema,
       401: ErrorSchema,
       500: ErrorSchema,

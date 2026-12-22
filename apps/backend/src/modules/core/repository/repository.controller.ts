@@ -78,7 +78,7 @@ export class RepositoryController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireUserType('human')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   sync(
     @Param('repositoryId', ParseUUIDPipe) repositoryId: string,
     @Body(new ZodValidationPipe(SyncRepositorySchema)) syncRequest: SyncRepository,

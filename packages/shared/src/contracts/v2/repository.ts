@@ -74,7 +74,7 @@ export const repositoryContractV2 = contractInstance.router({
     }),
     body: SyncRepositorySchema,
     responses: {
-      204: null,
+      202: null,
       400: ErrorSchema,
       401: ErrorSchema,
       403: ErrorSchema,

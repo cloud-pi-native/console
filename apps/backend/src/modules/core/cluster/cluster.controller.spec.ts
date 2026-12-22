@@ -76,7 +76,7 @@ describe('clusterController', () => {
 
   it.each<[method: 'GET' | 'PUT' | 'DELETE', url: string]>([
     ['GET', '/api/v1/clusters/not-a-uuid'],
-    ['GET', '/api/v1/clusters/usage/not-a-uuid'],
+    ['GET', '/api/v1/clusters/not-a-uuid/usage'],
     ['GET', '/api/v1/clusters/not-a-uuid/environments'],
     ['PUT', '/api/v1/clusters/not-a-uuid'],
     ['DELETE', '/api/v1/clusters/not-a-uuid'],
@@ -156,7 +156,7 @@ describe('clusterController', () => {
     expect(service.getClusterAssociatedEnvironments).toHaveBeenCalledWith(clusterId)
   })
 
-  it('serves the contract URL GET /api/v1/clusters/usage/:clusterId', async () => {
+  it('serves the contract URL GET /api/v1/clusters/:clusterId/usage', async () => {
     const clusterId = faker.string.uuid()
     service.getClusterUsage.mockResolvedValue({ cpu: 1, gpu: 0, memory: 8 })
     service.getClusterDetailsRecord.mockResolvedValue(makeClusterDetailsRecord())
@@ -166,7 +166,7 @@ describe('clusterController', () => {
     await app.init()
     const server = app.getHttpAdapter().getInstance()
 
-    const usageResponse = await server.inject({ method: 'GET', url: `/api/v1/clusters/usage/${clusterId}` })
+    const usageResponse = await server.inject({ method: 'GET', url: `/api/v1/clusters/${clusterId}/usage` })
     expect(usageResponse.statusCode).toBe(200)
     expect(usageResponse.json()).toEqual({ cpu: 1, gpu: 0, memory: 8 })
     expect(service.getClusterUsage).toHaveBeenCalledWith(clusterId)

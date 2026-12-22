@@ -1,6 +1,6 @@
 import type { SystemSetting } from '@cpn-console/shared'
 import { SystemSettingSchema } from '@cpn-console/shared'
-import { Body, Controller, Get, Inject, Post, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Query, UseGuards } from '@nestjs/common'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
@@ -18,6 +18,7 @@ export class SystemSettingsController {
   }
 
   @Post()
+  @HttpCode(HttpStatus.OK)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   async upsert(

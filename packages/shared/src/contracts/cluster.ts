@@ -62,7 +62,7 @@ export const clusterContract = contractInstance.router({
 
   getClusterUsage: {
     method: 'GET',
-    path: `/usage/:clusterId`,
+    path: `/:clusterId/usage`,
     summary: 'Get cluster usage',
     description: 'Retrieved resources usage of a cluster.',
     pathParams: ClusterParams,

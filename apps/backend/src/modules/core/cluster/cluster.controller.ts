@@ -31,7 +31,7 @@ export class ClusterController {
     return toClusterDetails(await this.clusterService.getClusterDetailsRecord(clusterId))
   }
 
-  @Get('usage/:clusterId')
+  @Get(':clusterId/usage')
   @RequireAdminPermission('ListClusters')
   getUsage(@Param('clusterId', ParseUUIDPipe) clusterId: string): Promise<ClusterUsage> {
     return this.clusterService.getClusterUsage(clusterId)

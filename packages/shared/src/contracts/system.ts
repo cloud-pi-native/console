@@ -93,7 +93,7 @@ export const systemSettingsContract = contractInstance.router({
     description: 'Update System Settings state',
     body: SystemSettingSchema,
     responses: {
-      201: SystemSettingSchema,
+      200: SystemSettingSchema,
       400: ErrorSchema,
       401: ErrorSchema,
       500: ErrorSchema,
