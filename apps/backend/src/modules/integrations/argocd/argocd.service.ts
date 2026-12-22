@@ -29,6 +29,7 @@ import {
   PROJECT_READONLY_GROUP_PATH_SUFFIX,
   PROJECT_SECURITY_GROUP_PATH_SUFFIX,
 } from './argocd.constants'
+import { ArgocdClusterNotFoundError } from './argocd.error'
 import { generateClusterSecretData, generateZoneVaultValues } from './argocd.utils'
 
 @Injectable()
@@ -98,7 +99,7 @@ export class ArgoCDService {
   @StartActiveSpan()
   private async syncCluster(payload: ClusterEventPayload) {
     const cluster = await this.datastore.getCluster(payload.clusterId)
-    if (!cluster) throw new Error(`Cluster not found for event (clusterId=${payload.clusterId})`)
+    if (!cluster) throw new ArgocdClusterNotFoundError(`Cluster not found for event (clusterId=${payload.clusterId})`, 'syncCluster')
     const span = trace.getActiveSpan()
     span?.setAttribute('cluster.label', cluster.label)
     span?.setAttribute('zone.slug', cluster.zone.slug)
@@ -125,7 +126,7 @@ export class ArgoCDService {
   @StartActiveSpan()
   private async cleanupCluster(payload: ClusterEventPayload) {
     const cluster = await this.datastore.getCluster(payload.clusterId)
-    if (!cluster) throw new Error(`Cluster not found for event (clusterId=${payload.clusterId})`)
+    if (!cluster) throw new ArgocdClusterNotFoundError(`Cluster not found for event (clusterId=${payload.clusterId})`, 'cleanupCluster')
     const span = trace.getActiveSpan()
     span?.setAttribute('cluster.label', cluster.label)
     span?.setAttribute('zone.slug', cluster.zone.slug)
@@ -386,7 +387,7 @@ export class ArgoCDService {
     const cluster = environment.cluster
     if (!cluster) {
       this.logger.warn(`Cluster not found for environment ${environment.id} in project ${project.slug}`)
-      throw new Error(`Cluster not found for environment ${environment.id}`)
+      throw new ArgocdClusterNotFoundError(`Cluster not found for environment ${environment.id}`, 'generateEnvironmentUpdateAction')
     }
     span?.setAttribute('zone.slug', cluster.zone.slug)
 
@@ -459,7 +460,7 @@ export class ArgoCDService {
     const cluster = environment.cluster
     if (!cluster) {
       this.logger.warn(`Cluster not found for environment ${environment.id} in project ${project.slug}`)
-      throw new Error(`Cluster not found for environment ${environment.id}`)
+      throw new ArgocdClusterNotFoundError(`Cluster not found for environment ${environment.id}`, 'generateEnvironmentWithDeploymentsUpdateAction')
     }
     span?.setAttribute('zone.slug', cluster.zone.slug)
 
