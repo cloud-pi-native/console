@@ -65,7 +65,7 @@ jobs:
       BUILD_ARM64: ${{ env.BUILD_ARM64 }}
       USE_QEMU: ${{ env.USE_QEMU }}
       SOURCE_SHA: ${{ env.MERGE_GROUP_HEAD_SHA }}
-      IMAGE_TAG: queue-${{ env.MERGE_GROUP_HEAD_SHA }}
+      IMAGE_TAG: sha-${{ env.MERGE_GROUP_HEAD_SHA }}
     steps:
       - name: Exposing env vars
         run: echo "Exposing env vars."
@@ -97,12 +97,9 @@ jobs:
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
       TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
       SOURCE_REF: ${{ needs.expose-vars.outputs.SOURCE_SHA }}
-      SKIP_BRANCH_TAG: true
       BUILD_AMD64: ${{ needs.expose-vars.outputs.BUILD_AMD64 == 'true' }}
       BUILD_ARM64: ${{ needs.expose-vars.outputs.BUILD_ARM64 == 'true' }}
       USE_QEMU: ${{ needs.expose-vars.outputs.USE_QEMU == 'true' }}
-    secrets:
-      ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
 
   build-label:
     uses: ./.github/workflows/job-label.yml
