@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { AccessLevel } from '@gitbeaker/core'
 import { GitbeakerRequestError } from '@gitbeaker/requester-utils'
 import { stringify } from 'yaml'
+import { GitlabUsernameConflictError } from './gitlab-error'
 import { TOPIC_PLUGIN_MANAGED, TOPIC_SYSTEM_MANAGED } from './gitlab.constants'
 
 export type ProjectAccessLevel = Exclude<AccessLevel, (typeof AccessLevel)['ADMIN']>
@@ -81,6 +82,11 @@ export async function ensureUsernames<T>(
         if (!isGitbeakerUsernameTaken(error)) throw error
       }
     }
+  }
+  // A GitLab 400 here is the username conflict that exhausted every candidate;
+  // surface it as a 409 instead of a raw upstream failure.
+  if (isGitbeakerUsernameTaken(lastError)) {
+    throw new GitlabUsernameConflictError(`All GitLab username candidates are taken for ${user.email}`, 'ensureUser')
   }
   throw lastError
 }

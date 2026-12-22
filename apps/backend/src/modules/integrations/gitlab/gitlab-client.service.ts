@@ -23,6 +23,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { gitlabConfigFactory } from '../../../config/gitlab.config'
 import { getErrorResponseStatus } from '../../../utils/http.utils'
 import { find } from '../../../utils/iterable.utils'
+import { GitlabGroupNotFoundError, GitlabInvalidMirrorError, GitlabMirrorConfigError, GitlabMirrorRepoNotFoundError, GitlabProjectRootConfigError, GitlabRepoPathError, GitlabTargetRepoNotFoundError } from './gitlab-error'
 import {
   GITLAB_PAGE_SIZE,
   GROUP_ROOT_CUSTOM_ATTRIBUTE_KEY,
@@ -181,7 +182,7 @@ export class GitlabClientService {
   async ensureGroupByPath(path: string) {
     const parts = path.split('/')
     const rootGroupPath = parts.shift()
-    if (!rootGroupPath) throw new Error('Invalid projects root dir')
+    if (!rootGroupPath) throw new GitlabProjectRootConfigError('Invalid projects root dir', 'ensureGroupByPath')
 
     this.logger.verbose(`Resolving GitLab group path ${path} (depth=${1 + parts.length})`)
     let parentGroup = await this.getGroupByPath(rootGroupPath) ?? await this.createGroup(rootGroupPath)
@@ -197,7 +198,7 @@ export class GitlabClientService {
   }
 
   async ensureProjectGroup() {
-    if (!this.config.projectRootDir) throw new Error('projectRootDir not configured')
+    if (!this.config.projectRootDir) throw new GitlabProjectRootConfigError('projectRootDir not configured', 'ensureProjectGroup')
     return this.ensureGroupByPath(this.config.projectRootDir)
   }
 
@@ -221,7 +222,7 @@ export class GitlabClientService {
   async ensureProjectGroupInternalRepoUrl(subGroupPath: string, repoName: string): Promise<string> {
     const projectGroup = await this.ensureProjectSubGroup(subGroupPath)
     const urlBase = this.config.internalUrl ?? this.config.url
-    if (!urlBase) throw new Error('GITLAB_URL is required')
+    if (!urlBase) throw new GitlabMirrorConfigError('GITLAB_URL is required', 'ensureProjectGroupInternalRepoUrl')
     return `${urlBase}/${projectGroup.full_path}/${repoName}.git`
   }
 
@@ -249,7 +250,7 @@ export class GitlabClientService {
     }
     const parts = subGroupPath.split('/')
     const repoName = parts.pop()
-    if (!repoName) throw new Error('Invalid repo path')
+    if (!repoName) throw new GitlabRepoPathError('Invalid repo path', 'ensureRepo')
     const parentGroup = await this.ensureProjectSubGroup(parts.join('/'))
     return ensure({
       create: async () => {
@@ -683,7 +684,7 @@ export class GitlabClientService {
   async createMirrorAccessToken(projectSlug: string) {
     const tokenName = `${projectSlug}-bot`
     const group = await this.getProjectGroup(projectSlug)
-    if (!group) throw new Error(`Unable to retrieve gitlab project group for ${projectSlug}`)
+    if (!group) throw new GitlabGroupNotFoundError(`Unable to retrieve gitlab project group for ${projectSlug}`, 'createMirrorAccessToken')
     return this.createProjectToken(group, tokenName, ['write_repository', 'read_repository', 'read_api'])
   }
 
@@ -734,7 +735,7 @@ export class GitlabClientService {
    */
   async triggerMirror(projectSlug: string, targetRepo: string, syncAllBranches: boolean, branchName?: string) {
     if (SPECIAL_REPO_NAMES.includes(targetRepo)) {
-      throw new Error('User requested for invalid mirroring')
+      throw new GitlabInvalidMirrorError('User requested for invalid mirroring', 'triggerMirror')
     }
     this.logger.log(`Triggering a GitLab mirror pipeline (projectSlug=${projectSlug}, targetRepo=${targetRepo}, syncAllBranches=${syncAllBranches})`)
 
@@ -744,8 +745,8 @@ export class GitlabClientService {
       if (repo.name === MIRROR_REPO_NAME) mirror = repo
       if (repo.name === targetRepo) target = repo
     }
-    if (!mirror) throw new Error('Unable to find mirror repository')
-    if (!target) throw new Error('Unable to find target repository')
+    if (!mirror) throw new GitlabMirrorRepoNotFoundError('Unable to find mirror repository', 'triggerMirror')
+    if (!target) throw new GitlabTargetRepoNotFoundError('Unable to find target repository', 'triggerMirror')
 
     const pipeline = await this.client.Pipelines.create(mirror.id, 'main', {
       variables: [

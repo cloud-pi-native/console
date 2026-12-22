@@ -18,6 +18,7 @@ import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decora
 import { VaultClientService } from '../vault/vault-client.service'
 import { GitlabClientService } from './gitlab-client.service'
 import { GitlabDatastoreService } from './gitlab-datastore.service'
+import { GitlabMirrorConfigError, GitlabProjectNotFoundError, GitlabUserNotFoundError } from './gitlab-error'
 import {
   ADMIN_GROUP_PATH_PLUGIN_KEY,
   AUDITOR_GROUP_PATH_PLUGIN_KEY,
@@ -250,7 +251,7 @@ export class GitlabService {
     this.logger.log(`Handling a project member upsert event (projectId=${payload.projectId}, userId=${payload.userId})`)
     const project = await this.datastore.getProject(payload.projectId)
     if (!project) {
-      throw new Error(`Project not found for member sync (projectId=${payload.projectId})`)
+      throw new GitlabProjectNotFoundError(`Project not found for member sync (projectId=${payload.projectId})`, 'syncProjectMembers')
     }
     const group = await this.gitlab.ensureProjectSubGroup(project.slug)
     const members = await this.gitlab.getGroupMembers(group)
@@ -266,11 +267,11 @@ export class GitlabService {
     this.logger.log(`Handling a project member delete event (projectId=${payload.projectId}, userId=${payload.userId})`)
     const user = await this.datastore.getUser(payload.userId)
     if (!user) {
-      throw new Error(`User not found for member removal (userId=${payload.userId})`)
+      throw new GitlabUserNotFoundError(`User not found for member removal (userId=${payload.userId})`, 'removeProjectMember')
     }
     const project = await this.datastore.getProject(payload.projectId)
     if (!project) {
-      throw new Error(`Project not found for member removal (projectId=${payload.projectId})`)
+      throw new GitlabProjectNotFoundError(`Project not found for member removal (projectId=${payload.projectId})`, 'removeProjectMember')
     }
     const gitlabUser = await this.gitlab.getUserByEmail(user.email)
     if (!gitlabUser) {
@@ -506,7 +507,7 @@ export class GitlabService {
       [...project.members.map(m => m.user.id), project.owner.id].filter((id): id is string => Boolean(id)),
     )
     const emaillessMembers = members.filter(member => member.id !== undefined && !member.email && !isOwnedUser(member))
-    const managedIdLookups = await Promise.all(emaillessMembers.map(async member => {
+    const managedIdLookups = await Promise.all(emaillessMembers.map(async (member) => {
       // A failed attribute read keeps the member: purge is destructive, an
       // ambiguous match resolves toward not removing.
       const cpnUserId = await this.gitlab.getUserManagedUserId(member.id).catch(() => project.owner.id)
@@ -638,7 +639,7 @@ export class GitlabService {
 
     const externalRepoUrn = repo.externalRepoUrl.split('://')[1]
     const urlBase = this.gitlabConfig.internalUrl ?? this.gitlabConfig.url
-    if (!urlBase) throw new Error('GITLAB_URL is required')
+    if (!urlBase) throw new GitlabMirrorConfigError('GITLAB_URL is required', 'configureRepositoryMirroring')
     const internalRepoUrn = `${urlBase}/${group.full_path}/${repo.internalRepoName}.git`.split('://')[1]
     span?.setAttribute('repository.externalRepoUrn', externalRepoUrn)
     span?.setAttribute('repository.internalRepoUrn', internalRepoUrn)
