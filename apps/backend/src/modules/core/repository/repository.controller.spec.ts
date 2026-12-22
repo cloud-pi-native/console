@@ -1,10 +1,13 @@
 import type { CreateRepository, UpdateRepository } from '@cpn-console/shared'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { TestingModule } from '@nestjs/testing'
 import type { FastifyRequest } from 'fastify'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
+import { missingCredentials } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
+import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -128,5 +131,54 @@ describe('repositoryController', () => {
       expect(service.deleteRepository).toHaveBeenCalledWith(projectId, repositoryId, userId, requestId)
       expect(result).toBeUndefined()
     })
+  })
+})
+
+describe('repositoryController http pipeline', () => {
+  it('rejects a private repository without credentials with 400 at the validation pipe', async () => {
+    const service = mockDeep<RepositoryService>()
+
+    const testingModule = await Test.createTestingModule({
+      controllers: [RepositoryController],
+      providers: [
+        { provide: RepositoryService, useValue: service },
+      ],
+    })
+      // The ZodValidationPipe throws while @Project() resolves in parallel
+      // (Promise.all): the guard must seed request.project so the pipe's 400
+      // surfaces instead of a missing-context 500.
+      .overrideGuard(ProjectGuard)
+      .useValue({
+        canActivate: (context) => {
+          const request = context.switchToHttp().getRequest()
+          request.project = { id: faker.string.uuid(), slug: faker.string.alphanumeric(8).toLowerCase() }
+          return true
+        },
+      })
+      .compile()
+
+    const app = testingModule.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
+    await app.init()
+    await app.getHttpAdapter().getInstance().ready()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/v2/projects/${faker.string.uuid()}/repositories`,
+      payload: {
+        internalRepoName: faker.string.alphanumeric(8).toLowerCase(),
+        externalRepoUrl: '',
+        isInfra: false,
+        isPrivate: true,
+        deployRevision: 'HEAD',
+        deployPath: '.',
+        helmValuesFiles: '',
+      },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json().message).toBe(missingCredentials)
+    expect(service.createRepository).not.toHaveBeenCalled()
+
+    await app.close()
   })
 })
