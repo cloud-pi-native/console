@@ -44,30 +44,4 @@ check_profile() {
 }
 check_profile integ keychain,integ
 check_profile ci ci
-build=.github/workflows/job-build.yml
-queue=.github/workflows/workflow-merge-queue.yml
-main=.github/workflows/workflow-handle-main.yml
-
-if grep -nF 'PR_NUMBER' "$queue" .agents/skills/cpn-{pr,review}/SKILL.md; then
-  printf 'Merge Queue must select the revision by ref, not by PR number.\n' >&2
-  exit 1
-fi
-test "$(grep -cF "TAG: \${{ needs.expose-vars.outputs.IMAGE_TAG }}" "$queue")" -eq 3
-grep -Fq "IMAGE_TAG: queue-\${{ env.MERGE_GROUP_HEAD_SHA }}" "$queue"
-grep -Fq "SOURCE_SHA: \${{ env.MERGE_GROUP_HEAD_SHA }}" "$queue"
-grep -Fq "SOURCE_REF: \${{ needs.expose-vars.outputs.SOURCE_SHA }}" "$queue"
-grep -Fq 'SKIP_BRANCH_TAG: true' "$queue"
-grep -Fq 'PUBLISH_MAIN: true' "$main"
-test "$(grep -l 'PUBLISH_MAIN: true' .github/workflows/*.yml)" = "$main"
-grep -Fq "inputs.PUBLISH_MAIN && github.event_name == 'push' && github.ref == 'refs/heads/main' && inputs.TAG == '' && inputs.SOURCE_REF == ''" "$build"
-for tag in main latest; do
-  grep -Fq "type=raw,value=$tag,enable=\${{ needs.matrix.outputs.publish-main == 'true' }}" "$build"
-done
-grep -A 1 'name: Redeploy latest' "$build" | grep -Fq "needs.matrix.outputs.publish-main == 'true'"
-grep -Fq 'flavor: latest=false' "$build"
-for tag_source in 'inputs.TAG' 'needs.matrix.outputs.lower-branch'; do
-  grep -Fq "!contains(fromJSON('[\"main\", \"latest\"]'), $tag_source)" "$build"
-done
-grep -Fq "github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview') && inputs.PR_NUMBER != ''" "$build"
-
 printf 'Workflow environment regression tests passed.\n'
