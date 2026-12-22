@@ -35,6 +35,7 @@ jobs:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
       RELEASE_CREATED: false
+      PUBLISH_MAIN: true
       TAG: ''
       MAJOR_TAG: ''
       MINOR_TAG: ''

@@ -9,11 +9,6 @@ permissions:
 
 on:
   workflow_dispatch:
-    inputs:
-      PR_NUMBER:
-        description: Pull request number to run checks for
-        required: true
-        type: string
   merge_group:
     types: [checks_requested]
 
@@ -24,7 +19,6 @@ env:
   BUILD_ARM64: false
   USE_QEMU: false
   MERGE_GROUP_HEAD_SHA: "${{ github.event.merge_group.head_sha || github.sha }}"
-  MERGE_GROUP_HEAD_REF: "${{ github.event.merge_group.head_ref || github.ref_name }}"
 
 jobs:
   path-filter:
@@ -70,8 +64,8 @@ jobs:
       BUILD_AMD64: ${{ env.BUILD_AMD64 }}
       BUILD_ARM64: ${{ env.BUILD_ARM64 }}
       USE_QEMU: ${{ env.USE_QEMU }}
-      MERGE_GROUP_HEAD_REF: ${{ env.MERGE_GROUP_HEAD_REF }}
-      MERGE_GROUP_HEAD_SHA: ${{ env.MERGE_GROUP_HEAD_SHA }}
+      SOURCE_SHA: ${{ env.MERGE_GROUP_HEAD_SHA }}
+      IMAGE_TAG: queue-${{ env.MERGE_GROUP_HEAD_SHA }}
     steps:
       - name: Exposing env vars
         run: echo "Exposing env vars."
@@ -101,11 +95,12 @@ jobs:
     with:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
-      TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
+      TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
+      SOURCE_REF: ${{ needs.expose-vars.outputs.SOURCE_SHA }}
+      SKIP_BRANCH_TAG: true
       BUILD_AMD64: ${{ needs.expose-vars.outputs.BUILD_AMD64 == 'true' }}
       BUILD_ARM64: ${{ needs.expose-vars.outputs.BUILD_ARM64 == 'true' }}
       USE_QEMU: ${{ needs.expose-vars.outputs.USE_QEMU == 'true' }}
-      PR_NUMBER: ${{ github.event.inputs.PR_NUMBER || github.event.number || '' }}
     secrets:
       ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
 
@@ -125,7 +120,7 @@ jobs:
       - expose-vars
       - build
     with:
-      TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
+      TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
 
   scan-vuln:
     uses: ./.github/workflows/job-scan.yml
@@ -135,7 +130,7 @@ jobs:
     with:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
-      TAG: pr-${{ github.event.inputs.PR_NUMBER || github.event.number || needs.expose-vars.outputs.MERGE_GROUP_HEAD_SHA }}
+      TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
 
   verify-release-candidate:
     name: Verify the Console release candidate
