@@ -4,9 +4,11 @@ import { tokenHeaderName } from '../utils/const.js'
 export const EmptySchema = z.object({})
 
 export const ErrorSchema = z.object({
-  statusCode: z.number(),
-  message: z.union([z.string(), z.array(z.string())]).optional(),
-  error: z.string().optional(),
+  type: z.string(),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string().optional(),
+  instance: z.string().optional(),
 })
 
 export const baseHeaders = z.object({
