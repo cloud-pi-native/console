@@ -13,6 +13,8 @@ never read `process.env` in services.
 API contracts live in `@cpn-console/shared` and are shared with the client via @ts-rest.
 Permissions use BigInt bitmasks (`ProjectAuthorized`, `AdminAuthorized`).
 
+REST conventions (resource naming, verbs, status codes, error envelope, versioning) are decided in [API conventions](../architecture/api-conventions.md) — read before adding or changing a route.
+
 ## Integration events
 
 Integrations live in `apps/backend/src/modules/integrations/`. The legacy hook engine and plugin loader are removed.
