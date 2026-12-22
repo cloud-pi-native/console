@@ -129,6 +129,7 @@ catalogs:
     "@nestjs/terminus": ^11.1.1
     "@prisma/client": ^6.19.2
     "@ts-rest/core": ^3.52.1
+    "@ts-rest/open-api": ^3.52.1
     axios: ^1.20.0
     cache-manager: ^7.2.8
     fastify: ^5.12.5
