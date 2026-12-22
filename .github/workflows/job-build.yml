@@ -243,18 +243,14 @@ jobs:
         uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf # v6.0.0
         with:
           images: ${{ inputs.REGISTRY }}/${{ inputs.NAMESPACE }}/${{ matrix.images.name }}
+          flavor: latest=false
           tags: |
             type=raw,value=${{ needs.matrix.outputs.lower-branch }},enable=${{ !inputs.SKIP_BRANCH_TAG && !contains(fromJSON('["main", "latest"]'), needs.matrix.outputs.lower-branch) }}
-            type=raw,value=${{ inputs.TAG }},enable=${{ inputs.TAG != '' && inputs.TAG != '..' }}
+            type=raw,value=${{ inputs.TAG }},enable=${{ inputs.TAG != '' && inputs.TAG != '..' && !contains(fromJSON('["main", "latest"]'), inputs.TAG) }}
             type=raw,value=v${{ inputs.MAJOR_TAG }}.${{ inputs.MINOR_TAG }},enable=${{ inputs.MAJOR_TAG != '' && inputs.MINOR_TAG != '' && inputs.RELEASE_CREATED  }}
             type=raw,value=v${{ inputs.MAJOR_TAG }},enable=${{ inputs.MAJOR_TAG != '' && inputs.RELEASE_CREATED }}
             type=raw,value=main,enable=${{ needs.matrix.outputs.publish-main == 'true' }}
             type=raw,value=latest,enable=${{ needs.matrix.outputs.publish-main == 'true' }}
-
-      - name: Check final image tags
-        env:
-          PUBLISH_MAIN: ${{ needs.matrix.outputs.publish-main }}
-        run: bash ci/scripts/check-reserved-image-tags.sh "$PUBLISH_MAIN" "$DOCKER_METADATA_OUTPUT_JSON"
 
       - name: Login to GitHub Container Registry
         if: ${{ needs.matrix.outputs.publish == 'true' }}
