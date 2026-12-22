@@ -10,7 +10,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { harborConfigFactory } from '../../../config/harbor.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { VaultClientService } from '../vault/vault-client.service'
-import { VaultError } from '../vault/vault-http-client.service'
+import { VaultSecretNotFoundError } from '../vault/vault-http-client.service'
 import { makeVaultSecret } from '../vault/vault-testing.utils'
 import { RegistryClientService } from './registry-client.service'
 import { RegistryDatastoreService } from './registry-datastore.service'
@@ -519,7 +519,7 @@ describe('registryService', () => {
         yield { id: 12, name: `robot$${project.slug}+${ROBOT_NAME_RW}`, duration: 90 }
       })
       registryPlugin.isProjectRobotEnabled.mockResolvedValue(false)
-      vault.delete.mockRejectedValue(new VaultError('NotFound', 'missing'))
+      vault.delete.mockRejectedValue(new VaultSecretNotFoundError('missing'))
 
       datastore.getProject.mockResolvedValue(project)
       await expect(service.handleUpsert({ projectId: project.id })).resolves.toEqual({

@@ -9,7 +9,7 @@ import { mockDeep } from 'vitest-mock-extended'
 import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { VaultClientService } from './vault-client.service'
-import { VaultError, VaultHttpClientService } from './vault-http-client.service'
+import { VaultHttpClientService, VaultRequestError, VaultSecretNotFoundError } from './vault-http-client.service'
 import { makeProjectSlug, makeRepoName } from './vault-testing.utils'
 
 const vaultUrl = 'https://vault.internal'
@@ -74,7 +74,7 @@ describe('vault', () => {
         }),
       )
 
-      await expect(service.read('path')).rejects.toBeInstanceOf(VaultError)
+      await expect(service.read('path')).rejects.toBeInstanceOf(VaultSecretNotFoundError)
       await expect(service.read('path')).rejects.toMatchObject({ kind: 'NotFound', status: HttpStatus.NOT_FOUND })
     })
   })
@@ -147,7 +147,7 @@ describe('vault', () => {
         }),
       )
 
-      await expect(service.write({ secret: 'value' }, 'path')).rejects.toBeInstanceOf(VaultError)
+      await expect(service.write({ secret: 'value' }, 'path')).rejects.toBeInstanceOf(VaultRequestError)
       await expect(service.write({ secret: 'value' }, 'path')).rejects.toMatchObject({
         kind: 'HttpError',
         status: HttpStatus.BAD_REQUEST,
@@ -568,7 +568,6 @@ describe('vault', () => {
       )
 
       await expect(service.getAuthApproleRoleRoleId(projectSlug)).rejects.toMatchObject({
-        name: 'VaultError',
         kind: 'InvalidResponse',
       })
     })

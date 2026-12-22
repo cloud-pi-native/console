@@ -1,4 +1,4 @@
-import { VaultError } from './vault-http-client.service'
+import { VaultRequestError, VaultSecretNotFoundError } from './vault-http-client.service'
 
 export function generateProjectPath(projectRootDir: string, projectSlug: string) {
   return `${projectRootDir}/${projectSlug}`
@@ -20,12 +20,12 @@ export function generateSecretGroupPath(projectRootDir: string, projectSlug: str
   return `${generateProjectPath(projectRootDir, projectSlug)}/${group}`
 }
 
-export function isVaultNotFound(error: unknown): error is VaultError {
-  return error instanceof VaultError && error.kind === 'NotFound'
+export function isVaultNotFound(error: unknown): error is VaultSecretNotFoundError {
+  return error instanceof VaultSecretNotFoundError
 }
 
-export function isVaultBadRequest(error: unknown): error is VaultError {
-  return error instanceof VaultError && error.kind === 'HttpError' && error.status === 400
+export function isVaultBadRequest(error: unknown): error is VaultRequestError {
+  return error instanceof VaultRequestError && error.getStatus() === 400
 }
 
 export function generateAppRoleSecretIdPath(projectRootDir: string, projectSlug: string) {

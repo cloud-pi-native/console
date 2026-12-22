@@ -1,5 +1,5 @@
 import type { ConfigType } from '@nestjs/config'
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
+import { BadGatewayException, HttpStatus, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import z from 'zod'
 import { vaultConfigFactory } from '../../../config/vault.config'
@@ -18,29 +18,71 @@ export type VaultErrorKind
     | 'ParseError'
     | 'Unexpected'
 
-export class VaultError extends Error {
-  readonly kind: VaultErrorKind
-  readonly status?: HttpStatus
+export interface VaultErrorContext {
+  method?: string
+  path?: string
+  statusText?: string
+  reasons?: string[]
+}
+
+export class VaultSecretNotFoundError extends NotFoundException {
+  readonly kind = 'NotFound' as const
   readonly method?: string
   readonly path?: string
   readonly statusText?: string
   readonly reasons?: string[]
 
-  constructor(
-    kind: VaultErrorKind,
-    message: string,
-    details: { status?: HttpStatus, method?: string, path?: string, statusText?: string, reasons?: string[] } = {},
-  ) {
+  constructor(message: string, details: VaultErrorContext = {}) {
     super(message)
-    this.name = 'VaultError'
-    this.kind = kind
-    this.status = details.status
     this.method = details.method
     this.path = details.path
     this.statusText = details.statusText
     this.reasons = details.reasons
   }
 }
+
+export class VaultUnavailableError extends ServiceUnavailableException {
+  readonly kind = 'HttpError' as const
+  readonly method?: string
+  readonly path?: string
+  readonly statusText?: string
+  readonly reasons?: string[]
+
+  constructor(message: string, details: VaultErrorContext = {}) {
+    super(message)
+    this.method = details.method
+    this.path = details.path
+    this.statusText = details.statusText
+    this.reasons = details.reasons
+  }
+}
+
+export class VaultRequestError extends BadGatewayException {
+  readonly kind: VaultErrorKind
+  readonly method?: string
+  readonly path?: string
+  readonly statusText?: string
+  readonly reasons?: string[]
+  private readonly upstreamStatus: HttpStatus
+
+  constructor(kind: VaultErrorKind, message: string, details: VaultErrorContext & { status?: HttpStatus } = {}) {
+    super(message)
+    this.upstreamStatus = details.status ?? HttpStatus.BAD_GATEWAY
+    // keep the Nest-internal status readable in sync with getStatus()
+    ;(this as unknown as { status: number }).status = this.upstreamStatus
+    this.kind = kind
+    this.method = details.method
+    this.path = details.path
+    this.statusText = details.statusText
+    this.reasons = details.reasons
+  }
+
+  override getStatus(): number {
+    return this.upstreamStatus
+  }
+}
+
+export type VaultError = VaultSecretNotFoundError | VaultUnavailableError | VaultRequestError
 
 @Injectable()
 export class VaultHttpClientService {
@@ -69,7 +111,7 @@ export class VaultHttpClientService {
       } else {
         this.logger.error(`Vault request failed: ${method} ${path}: ${String(error)}`)
       }
-      throw new VaultError(
+      throw new VaultRequestError(
         'Unexpected',
         error instanceof Error ? error.message : String(error),
         { method, path },
@@ -114,9 +156,8 @@ export class VaultHttpClientService {
     const reasonsPart = reasons?.length ? ` reasons=${reasons.join('; ')}` : ''
     this.logger.warn(`Vault request returned error: ${method} ${path} status=${response.status} statusText=${response.statusText}${reasonsPart}`)
 
-    if (response.status === 404) {
-      throw new VaultError('NotFound', 'Not Found', {
-        status: 404,
+    if (response.status === HttpStatus.NOT_FOUND) {
+      throw new VaultSecretNotFoundError('Not Found', {
         method,
         path,
         statusText: response.statusText,
@@ -124,7 +165,16 @@ export class VaultHttpClientService {
       })
     }
 
-    throw new VaultError('HttpError', 'Request failed', {
+    if (response.status === HttpStatus.SERVICE_UNAVAILABLE) {
+      throw new VaultUnavailableError('Request failed', {
+        method,
+        path,
+        statusText: response.statusText,
+        reasons,
+      })
+    }
+
+    throw new VaultRequestError('HttpError', 'Request failed', {
       status: response.status,
       method,
       path,

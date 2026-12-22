@@ -12,7 +12,7 @@ import { capturePluginResult } from '../../core/plugin/plugin.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { VaultClientService } from './vault-client.service'
 import { VaultDatastoreService } from './vault-datastore.service'
-import { VaultError } from './vault-http-client.service'
+import { VaultRequestError } from './vault-http-client.service'
 import {
   ADMIN_GROUP_PATH_PLUGIN_KEY,
   AUDITOR_GROUP_PATH_PLUGIN_KEY,
@@ -469,7 +469,7 @@ export class VaultService {
 
     const groupResult = await this.client.getIdentityGroupName(groupName)
     if (!groupResult.data?.id) {
-      throw new VaultError('InvalidResponse', `Vault group not found after upsert: ${groupName}`, { method: 'GET', path: `/v1/identity/group/name/${groupName}` })
+      throw new VaultRequestError('InvalidResponse', `Vault group not found after upsert: ${groupName}`, { method: 'GET', path: `/v1/identity/group/name/${groupName}` })
     }
 
     const normalizedAliasName = groupAliasName.startsWith('/') ? groupAliasName : `/${groupAliasName}`
@@ -478,7 +478,7 @@ export class VaultService {
     const methods = await this.client.getSysAuth()
     const oidc = methods['oidc/']
     if (!oidc?.accessor) {
-      throw new VaultError('InvalidResponse', 'Vault OIDC auth method not found (expected "oidc/")', { method: 'GET', path: '/v1/sys/auth' })
+      throw new VaultRequestError('InvalidResponse', 'Vault OIDC auth method not found (expected "oidc/")', { method: 'GET', path: '/v1/sys/auth' })
     }
     try {
       span?.setAttributes({

@@ -8,7 +8,7 @@ import { baseConfigFactory } from '../../../config/base.config'
 import { nexusConfigFactory } from '../../../config/nexus.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { VaultClientService } from '../vault/vault-client.service'
-import { VaultError } from '../vault/vault-http-client.service'
+import { VaultSecretNotFoundError } from '../vault/vault-http-client.service'
 import { makeVaultSecret } from '../vault/vault-testing.utils'
 import { NexusClientService } from './nexus-client.service'
 import { NexusDatastoreService } from './nexus-datastore.service'
@@ -48,7 +48,7 @@ describe('nexusService', () => {
       getAdminPluginConfig: vi.fn().mockResolvedValue(null),
     })
     vault = mockDeep<VaultClientService>({
-      read: vi.fn().mockRejectedValue(new VaultError('NotFound', 'Not Found')),
+      read: vi.fn().mockRejectedValue(new VaultSecretNotFoundError('Not Found')),
     })
     config = mockDeep<ConfigType<typeof nexusConfigFactory>>({})
     baseConfig = mockDeep<ConfigType<typeof baseConfigFactory>>({ projectsRootDir: 'forge' })
@@ -157,8 +157,8 @@ describe('nexusService', () => {
     })
 
     vault.read.mockImplementation(async (path: string) => {
-      if (path === `forge/${project.slug}/NEXUS`) throw new VaultError('NotFound', 'Not Found')
-      throw new VaultError('NotFound', 'Not Found')
+      if (path === `forge/${project.slug}/NEXUS`) throw new VaultSecretNotFoundError('Not Found')
+      throw new VaultSecretNotFoundError('Not Found')
     })
     client.getSecurityUsers.mockResolvedValue([{ userId: project.slug }])
 

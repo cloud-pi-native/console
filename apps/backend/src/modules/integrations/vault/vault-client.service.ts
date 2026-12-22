@@ -4,7 +4,7 @@ import { trace } from '@opentelemetry/api'
 import { baseConfigFactory } from '../../../config/base.config'
 import { vaultConfigFactory } from '../../../config/vault.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
-import { VaultError, VaultHttpClientService } from './vault-http-client.service'
+import { VaultHttpClientService, VaultRequestError } from './vault-http-client.service'
 import { generateAppRoleSecretIdPath, generateGitlabMirrorCredPath, generateSecretGroupPath, generateSonarqubeCredPath, generateTechReadOnlyCredPath, isVaultBadRequest, isVaultNotFound } from './vault.utils'
 
 export interface VaultSysPoliciesAclUpsertRequest {
@@ -175,7 +175,7 @@ export class VaultClientService {
     this.logger.verbose(`Reading Vault KV data (kvName=${kvName}, path=${path})`)
     const response = await this.http.fetch<VaultResponse<T>>(`${kvName}/data/${path}`)
     if (!response?.data) {
-      throw new VaultError('InvalidResponse', 'Missing "data" field', { method: 'GET', path: `${kvName}/data/${path}` })
+      throw new VaultRequestError('InvalidResponse', 'Missing "data" field', { method: 'GET', path: `${kvName}/data/${path}` })
     }
     return response.data
   }
@@ -359,7 +359,7 @@ export class VaultClientService {
       this.logger.verbose(`Listing Vault KV metadata (kvName=${kvName}, path=${path})`)
       const response = await this.http.fetch<VaultListResponse>(`${kvName}/metadata/${path}`, { method: 'LIST' })
       if (!response?.data?.keys) {
-        throw new VaultError('InvalidResponse', 'Missing "data.keys" field', { method: 'LIST', path: `${kvName}/metadata/${path}` })
+        throw new VaultRequestError('InvalidResponse', 'Missing "data.keys" field', { method: 'LIST', path: `${kvName}/metadata/${path}` })
       }
       return response.data.keys
     } catch (error) {
@@ -426,7 +426,7 @@ export class VaultClientService {
     const response = await this.http.fetch<VaultRoleIdResponse>(path)
     const roleId = response?.data?.role_id
     if (!roleId) {
-      throw new VaultError('InvalidResponse', `Vault role-id not found for role ${roleName}`, { method: 'GET', path })
+      throw new VaultRequestError('InvalidResponse', `Vault role-id not found for role ${roleName}`, { method: 'GET', path })
     }
     return roleId
   }
@@ -470,7 +470,7 @@ export class VaultClientService {
     const response = await this.http.fetch<VaultSecretIdResponse>(path, { method: 'POST' })
     const secretId = response?.data?.secret_id
     if (!secretId) {
-      throw new VaultError('InvalidResponse', `Vault secret-id not generated for role ${roleName}`, { method: 'POST', path })
+      throw new VaultRequestError('InvalidResponse', `Vault secret-id not generated for role ${roleName}`, { method: 'POST', path })
     }
     await this.write({ secret_id: secretId }, kvPath)
     return secretId
@@ -497,7 +497,7 @@ export class VaultClientService {
     span?.setAttribute('vault.identity.group.name', groupName)
     const path = `identity/group/name/${groupName}`
     const response = await this.http.fetch<VaultIdentityGroupResponse>(path)
-    if (!response) throw new VaultError('InvalidResponse', 'Empty response', { method: 'GET', path })
+    if (!response) throw new VaultRequestError('InvalidResponse', 'Empty response', { method: 'GET', path })
     return response
   }
 
