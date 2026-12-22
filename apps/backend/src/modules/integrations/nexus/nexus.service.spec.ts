@@ -12,6 +12,7 @@ import { VaultError } from '../vault/vault-http-client.service'
 import { makeVaultSecret } from '../vault/vault-testing.utils'
 import { NexusClientService } from './nexus-client.service'
 import { NexusDatastoreService } from './nexus-datastore.service'
+import { NexusRequestError } from './nexus-http-client.service'
 import { makeProjectWithDetails } from './nexus-testing.utils'
 import {
   NEXUS_CONFIG_KEY_ACTIVATE_MAVEN_REPO,
@@ -202,7 +203,7 @@ describe('nexusService', () => {
 
     datastore.getAllProjects.mockResolvedValue([project, staleProject])
     client.ensureSecurityRoles.mockImplementation(async (body) => {
-      if (body.id.startsWith('console-')) throw new Error('Request failed: POST security/roles responded 400 Bad Request')
+      if (body.id.startsWith('console-')) throw new NexusRequestError('Request failed: POST security/roles responded 400 Bad Request', { status: 400, method: 'POST', path: 'security/roles' })
     })
 
     datastore.getProject.mockResolvedValue(project)

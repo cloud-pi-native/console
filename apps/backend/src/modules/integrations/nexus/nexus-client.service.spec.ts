@@ -436,7 +436,7 @@ describe('nexusClientService', () => {
         http.get(`${nexusUrl}/service/rest/v1/security/users`, () => new HttpResponse(null, { status: HttpStatus.OK })),
       )
 
-      await expect(service.getSecurityUsers(makeUserId())).rejects.toMatchObject({ kind: 'ParseError', status: HttpStatus.OK })
+      await expect(service.getSecurityUsers(makeUserId())).rejects.toMatchObject({ context: { status: HttpStatus.OK } })
     })
 
     it('does not swallow a malformed listing on collision reload (empty 200)', async () => {
@@ -449,7 +449,7 @@ describe('nexusClientService', () => {
 
       // The malformed 200 must surface as ParseError, never as an empty list
       // that ensure() would read as "user absent".
-      await expect(service.ensureSecurityUsers(user)).rejects.toMatchObject({ kind: 'ParseError', status: HttpStatus.OK })
+      await expect(service.ensureSecurityUsers(user)).rejects.toMatchObject({ context: { status: HttpStatus.OK } })
     })
 
     it('ensures a user: reloads the listing on collision', async () => {

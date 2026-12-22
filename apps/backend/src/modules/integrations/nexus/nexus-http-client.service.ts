@@ -1,6 +1,6 @@
 import type { ConfigType } from '@nestjs/config'
 import type z from 'zod'
-import { HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { BadGatewayException, ConflictException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { nexusConfigFactory } from '../../../config/nexus.config'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
@@ -18,32 +18,80 @@ export interface NexusResponse<T = unknown> {
   error?: unknown
 }
 
-export type NexusErrorKind
-  = | 'NotConfigured'
-    | 'HttpError'
-    | 'ParseError'
-    | 'Unexpected'
+export interface NexusErrorDetails {
+  status?: HttpStatus
+  method?: string
+  path?: string
+  statusText?: string
+}
 
-export class NexusError extends Error {
-  readonly kind: NexusErrorKind
-  readonly status?: HttpStatus
-  readonly method?: string
-  readonly path?: string
-  readonly statusText?: string
+function nexusOperation(details: NexusErrorDetails) {
+  return [details.method, details.path].filter(Boolean).join(' ') || undefined
+}
 
-  constructor(
-    kind: NexusErrorKind,
-    message: string,
-    details: { status?: HttpStatus, method?: string, path?: string, statusText?: string } = {},
-  ) {
+function nexusContext(details: NexusErrorDetails) {
+  return { status: details.status, method: details.method, path: details.path, statusText: details.statusText }
+}
+
+// Small domain errors whose base IS the rendered HTTP code: upstream failures
+// are never client errors of the console, so they surface as 502, except a
+// missing entity (404) and an already-exists collision (409).
+export class NexusRequestError extends BadGatewayException {
+  readonly operation?: string
+  readonly context?: Record<string, unknown>
+
+  constructor(message: string, details: NexusErrorDetails = {}) {
     super(message)
-    this.name = 'NexusError'
-    this.kind = kind
-    this.status = details.status
-    this.method = details.method
-    this.path = details.path
-    this.statusText = details.statusText
+    this.name = 'NexusRequestError'
+    this.operation = nexusOperation(details)
+    this.context = nexusContext(details)
   }
+}
+
+export class NexusParseError extends BadGatewayException {
+  readonly operation?: string
+  readonly context?: Record<string, unknown>
+
+  constructor(message: string, details: NexusErrorDetails = {}) {
+    super(message)
+    this.name = 'NexusParseError'
+    this.operation = nexusOperation(details)
+    this.context = nexusContext(details)
+  }
+}
+
+export class NexusNotFoundError extends NotFoundException {
+  readonly operation?: string
+  readonly context?: Record<string, unknown>
+
+  constructor(message: string, details: NexusErrorDetails = {}) {
+    super(message)
+    this.name = 'NexusNotFoundError'
+    this.operation = nexusOperation(details)
+    this.context = nexusContext(details)
+  }
+}
+
+export class NexusConflictError extends ConflictException {
+  readonly operation?: string
+  readonly context?: Record<string, unknown>
+
+  constructor(message: string, details: NexusErrorDetails = {}) {
+    super(message)
+    this.name = 'NexusConflictError'
+    this.operation = nexusOperation(details)
+    this.context = nexusContext(details)
+  }
+}
+
+// Closed set of nexus error variants; exhaustive handling sites use assertNever.
+export type NexusError = NexusRequestError | NexusParseError | NexusNotFoundError | NexusConflictError
+
+// Picks the domain class whose base renders the upstream HTTP code.
+function nexusHttpError(message: string, details: NexusErrorDetails): NexusError {
+  if (details.status === HttpStatus.NOT_FOUND) return new NexusNotFoundError(message, details)
+  if (details.status === HttpStatus.CONFLICT) return new NexusConflictError(message, details)
+  return new NexusRequestError(message, details)
 }
 
 @Injectable()
@@ -58,7 +106,7 @@ export class NexusHttpClientService {
     const response = await this.execute(path, method, options)
     const result = await handleResponse(response, schema, { method, path })
     if (!response.ok) {
-      throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${result.status} ${response.statusText}`, {
+      throw nexusHttpError(`Request failed: ${method} ${path} responded ${result.status} ${response.statusText}`, {
         status: result.status,
         method,
         path,
@@ -73,7 +121,7 @@ export class NexusHttpClientService {
     const response = await this.execute(path, method, options)
     if (!response.ok) {
       await response.text().catch(() => '')
-      throw new NexusError('HttpError', `Request failed: ${method} ${path} responded ${response.status} ${response.statusText}`, {
+      throw nexusHttpError(`Request failed: ${method} ${path} responded ${response.status} ${response.statusText}`, {
         status: response.status,
         method,
         path,
@@ -90,11 +138,7 @@ export class NexusHttpClientService {
 
     const request = this.createRequest(path, method, options)
     const response = await fetch(request).catch((error) => {
-      throw new NexusError(
-        'Unexpected',
-        error instanceof Error ? error.message : String(error),
-        { method, path },
-      )
+      throw new NexusRequestError(error instanceof Error ? error.message : String(error), { method, path })
     })
     span?.setAttribute('nexus.http.status', response.status)
     return response
@@ -140,7 +184,7 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
     } catch {
       // A truncated body with a JSON content-type must surface as a contract
       // violation, not as a bare SyntaxError outside the ParseError contract.
-      throw new NexusError('ParseError', 'Nexus returned an unreadable JSON body', {
+      throw new NexusParseError('Nexus returned an unreadable JSON body', {
         status: response.status,
         method: context.method,
         path: context.path,
@@ -156,7 +200,7 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
   // body is malformed (e.g. an empty 200) and must fail loudly instead of
   // being read as an empty list downstream.
   if (!contentTypeJson) {
-    throw new NexusError('ParseError', 'Nexus returned a non-JSON success body', {
+    throw new NexusParseError('Nexus returned a non-JSON success body', {
       status: response.status,
       method: context.method,
       path: context.path,
@@ -164,7 +208,7 @@ async function handleResponse<S extends z.ZodType>(response: Response, schema: S
   }
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
-    throw new NexusError('ParseError', 'Nexus response failed schema validation', {
+    throw new NexusParseError('Nexus response failed schema validation', {
       method: context.method,
       path: context.path,
       status: response.status,
