@@ -5,7 +5,7 @@ import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { ProjectWithDetails } from './argocd-datastore.service'
 import { createHmac } from 'node:crypto'
 import { generateNamespaceName, inClusterLabel, KubeconfigSchema } from '@cpn-console/shared'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
 import { stringify } from 'yaml'
@@ -98,7 +98,7 @@ export class ArgoCDService {
   @StartActiveSpan()
   private async syncCluster(payload: ClusterEventPayload) {
     const cluster = await this.datastore.getCluster(payload.clusterId)
-    if (!cluster) throw new Error(`Cluster not found for event (clusterId=${payload.clusterId})`)
+    if (!cluster) throw new NotFoundException(`Cluster not found for event (clusterId=${payload.clusterId})`)
     const span = trace.getActiveSpan()
     span?.setAttribute('cluster.label', cluster.label)
     span?.setAttribute('zone.slug', cluster.zone.slug)
@@ -125,7 +125,7 @@ export class ArgoCDService {
   @StartActiveSpan()
   private async cleanupCluster(payload: ClusterEventPayload) {
     const cluster = await this.datastore.getCluster(payload.clusterId)
-    if (!cluster) throw new Error(`Cluster not found for event (clusterId=${payload.clusterId})`)
+    if (!cluster) throw new NotFoundException(`Cluster not found for event (clusterId=${payload.clusterId})`)
     const span = trace.getActiveSpan()
     span?.setAttribute('cluster.label', cluster.label)
     span?.setAttribute('zone.slug', cluster.zone.slug)
@@ -386,7 +386,7 @@ export class ArgoCDService {
     const cluster = environment.cluster
     if (!cluster) {
       this.logger.warn(`Cluster not found for environment ${environment.id} in project ${project.slug}`)
-      throw new Error(`Cluster not found for environment ${environment.id}`)
+      throw new NotFoundException(`Cluster not found for environment ${environment.id}`)
     }
     span?.setAttribute('zone.slug', cluster.zone.slug)
 
@@ -459,7 +459,7 @@ export class ArgoCDService {
     const cluster = environment.cluster
     if (!cluster) {
       this.logger.warn(`Cluster not found for environment ${environment.id} in project ${project.slug}`)
-      throw new Error(`Cluster not found for environment ${environment.id}`)
+      throw new NotFoundException(`Cluster not found for environment ${environment.id}`)
     }
     span?.setAttribute('zone.slug', cluster.zone.slug)
 
