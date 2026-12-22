@@ -2,6 +2,7 @@ import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { projectContract } from '@cpn-console/shared'
 import { Body, Controller, HttpCode, HttpStatus, Inject, Logger, Post, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -9,6 +10,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { ProjectBulkService } from './project-bulk.service'
 
 @Controller('api/v1/projects-bulk')
+@ApiTags('projects')
 export class ProjectBulkController {
   private readonly logger = new Logger(ProjectBulkController.name)
 

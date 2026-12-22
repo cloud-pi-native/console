@@ -3,6 +3,7 @@ import type { ProjectContext } from '../../infrastructure/permission/project/pro
 import type { AddMemberInput, PatchMemberInput } from './project-members-queries.utils'
 import { projectMemberContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Logger, Param, Patch, Post, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -13,6 +14,7 @@ import { ProjectMembersService } from './project-members.service'
 import { generateProjectMember } from './project-members.utils'
 
 @Controller('api/v1/projects/:projectId/members')
+@ApiTags('project-members')
 @UseGuards(ProjectGuard)
 export class ProjectMembersController {
   private readonly logger = new Logger(ProjectMembersController.name)

@@ -2,6 +2,7 @@ import type { CreatePersonalAccessTokenBody } from '@cpn-console/shared'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { CreatePersonalAccessTokenBodySchema } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireUserType } from '../../infrastructure/permission/user/user-type.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -10,6 +11,7 @@ import { UserTokensService } from './user-tokens.service'
 import { toExposedPersonalAccessToken, toPersonalAccessToken } from './user-tokens.utils'
 
 @Controller('api/v1/user/tokens')
+@ApiTags('user-tokens')
 @UseGuards(UserGuard)
 @RequireUserType('human')
 export class UserTokensController {

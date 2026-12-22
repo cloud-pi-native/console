@@ -6,6 +6,7 @@ import type { ProjectContext } from '../../infrastructure/permission/project/pro
 import type { EnvironmentWithStage } from './environment-datastore.service'
 import { CreateEnvironmentSchema, UpdateEnvironmentSchema } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -17,6 +18,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { EnvironmentService } from './environment.service'
 
 @Controller('api/v2/projects/:projectId/environments')
+@ApiTags('environments')
 @UseGuards(ProjectGuard)
 export class EnvironmentController {
   constructor(@Inject(EnvironmentService) private readonly environmentService: EnvironmentService) {}

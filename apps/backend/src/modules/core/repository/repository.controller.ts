@@ -19,6 +19,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -31,6 +32,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { RepositoryService } from './repository.service'
 
 @Controller('api/v2/projects/:projectId/repositories')
+@ApiTags('repositories')
 @UseGuards(ProjectGuard)
 export class RepositoryController {
   constructor(@Inject(RepositoryService) private readonly repositoryService: RepositoryService) {}

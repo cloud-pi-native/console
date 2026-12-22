@@ -3,6 +3,7 @@ import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { zoneContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUserType } from '../../infrastructure/permission/user/user-type.decorator'
@@ -12,6 +13,7 @@ import { ZoneService } from './zone.service'
 import { toZone, toZones } from './zone.utils'
 
 @Controller('api/v1/zones')
+@ApiTags('zones')
 export class ZoneController {
   constructor(@Inject(ZoneService) private readonly zoneService: ZoneService) {}
 

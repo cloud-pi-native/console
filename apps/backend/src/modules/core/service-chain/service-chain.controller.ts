@@ -9,11 +9,13 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ServiceChainService } from './service-chain.service'
 
 @Controller('api/v1/service-chains')
+@ApiTags('service-chains')
 export class ServiceChainController {
   constructor(
     @Inject(ServiceChainService)

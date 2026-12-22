@@ -8,6 +8,7 @@ import {
   UpdateClusterBodySchema,
 } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -16,6 +17,7 @@ import { ClusterService } from './cluster.service'
 import { toClusterAssociatedEnvironments, toClusterDetails, toClusters } from './cluster.utils'
 
 @Controller('api/v1/clusters')
+@ApiTags('clusters')
 @UseGuards(UserGuard)
 export class ClusterController {
   constructor(@Inject(ClusterService) private readonly clusterService: ClusterService) {}

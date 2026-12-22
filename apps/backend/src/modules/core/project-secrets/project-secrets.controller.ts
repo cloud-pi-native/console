@@ -1,4 +1,5 @@
 import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
@@ -6,6 +7,7 @@ import { ProjectGuard } from '../../infrastructure/permission/project/project.gu
 import { ProjectSecretsService } from './project-secrets.service'
 
 @Controller('api/v1/projects')
+@ApiTags('project-secrets')
 @UseGuards(ProjectGuard)
 export class ProjectSecretsController {
   constructor(

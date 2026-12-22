@@ -6,6 +6,7 @@ import type { ProjectContext } from '../../infrastructure/permission/project/pro
 import type { SerializedDeployment } from './deployment.utils'
 import { CreateDeploymentSchema, UpdateDeploymentSchema } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
@@ -15,6 +16,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { DeploymentService } from './deployment.service'
 
 @Controller('api/v1/projects/:projectId/deployments')
+@ApiTags('deployments')
 @UseGuards(ProjectGuard)
 export class DeploymentController {
   constructor(@Inject(DeploymentService) private readonly deploymentService: DeploymentService) {}

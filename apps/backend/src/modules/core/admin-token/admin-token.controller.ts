@@ -1,6 +1,7 @@
 import type { CreateAdminTokenBody } from '@cpn-console/shared'
 import { CoerceBooleanSchema, CreateAdminTokenBodySchema } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
@@ -8,6 +9,7 @@ import { AdminTokenService } from './admin-token.service'
 import { toAdminToken, toExposedAdminToken } from './admin-token.utils'
 
 @Controller('api/v1/admin/tokens')
+@ApiTags('admin-tokens')
 @UseGuards(UserGuard)
 export class AdminTokenController {
   constructor(@Inject(AdminTokenService) private readonly service: AdminTokenService) {}

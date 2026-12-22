@@ -3,6 +3,7 @@ import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { AdminAuthorized, projectServiceContract } from '@cpn-console/shared'
 import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Query, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -13,6 +14,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { ProjectServicesService } from './project-services.service'
 
 @Controller('api/v1/projects/:projectId/services')
+@ApiTags('project-services')
 @UseGuards(ProjectGuard)
 export class ProjectServicesController {
   constructor(

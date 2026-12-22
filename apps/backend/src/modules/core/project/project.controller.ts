@@ -4,6 +4,7 @@ import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { AdminAuthorized, projectContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { json2csv } from 'json-2-csv'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectAccess } from '../../infrastructure/permission/project/project-access.decorator'
@@ -18,6 +19,7 @@ import { ProjectService } from './project.service'
 import { generateProjectV2 } from './project.utils'
 
 @Controller('api/v1/projects')
+@ApiTags('projects')
 export class ProjectController {
   constructor(
     @Inject(ProjectService) private readonly project: ProjectService,

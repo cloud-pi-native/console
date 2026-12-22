@@ -1,6 +1,7 @@
 import type { CreateStageBody, Stage, StageAssociatedEnvironments, UpdateStageBody } from '@cpn-console/shared'
 import { CreateStageBodySchema, UpdateStageBodySchema } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
 import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
@@ -8,6 +9,7 @@ import { StageService } from './stage.service'
 import { toStage, toStageAssociatedEnvironments, toStages } from './stage.utils'
 
 @Controller('api/v1/stages')
+@ApiTags('stages')
 export class StageController {
   constructor(@Inject(StageService) private readonly service: StageService) {}
 

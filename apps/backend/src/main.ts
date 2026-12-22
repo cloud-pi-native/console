@@ -1,5 +1,6 @@
 import type { ConfigType } from '@nestjs/config'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { createRequire } from 'node:module'
 import { swaggerUiPath } from '@cpn-console/shared'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
@@ -50,12 +51,14 @@ async function bootstrap() {
 
   const config = app.get<ConfigType<typeof baseConfigFactory>>(baseConfigFactory.KEY)
 
-  // Setup swagger-ui route
+  // Setup swagger-ui route from the Nest controllers annotations
+  const { version } = createRequire(__filename)('../../package.json') as { version: string }
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Console Cloud π Native')
-    .setDescription('Description de l\' API Cloud π Native')
-    .setVersion('1.0')
-    .addTag('console')
+    .setDescription('API de la Console Cloud π Native')
+    .setVersion(version)
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'x-dso-token', description: 'Jeton d\'API console' }, 'dsoToken')
+    .addSecurityRequirements('dsoToken')
     .build()
   const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig)
   SwaggerModule.setup(swaggerUiPath, app, documentFactory)

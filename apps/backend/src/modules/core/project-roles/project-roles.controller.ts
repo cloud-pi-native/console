@@ -1,6 +1,7 @@
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { projectRoleContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -10,6 +11,7 @@ import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe
 import { ProjectRolesService } from './project-roles.service'
 
 @Controller('api/v1/projects')
+@ApiTags('project-roles')
 @UseGuards(ProjectGuard)
 export class ProjectRolesController {
   constructor(

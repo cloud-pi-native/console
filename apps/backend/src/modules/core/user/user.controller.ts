@@ -1,9 +1,10 @@
 import type { AllUsers, LettersQuery, MatchingUsers, PatchUsers, PatchUsersBody } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
-import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { z } from 'zod'
+import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { AllUsersQuerySchema, MatchingUsersQuerySchema, PatchUsersBodySchema } from '@cpn-console/shared'
 import { Body, Controller, Get, Inject, Patch, Query, Req, UseGuards } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -12,6 +13,7 @@ import { UserService } from './user.service'
 import { toContractUser } from './user.utils'
 
 @Controller('api/v1/users')
+@ApiTags('users')
 export class UserController {
   constructor(@Inject(UserService) private readonly userService: UserService) {}
 
