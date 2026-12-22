@@ -1,5 +1,7 @@
+import type { SonarqubeUpstreamError } from './sonarqube-http-client.service'
 import { HttpStatus } from '@nestjs/common'
-import { SonarqubeError } from './sonarqube-http-client.service'
+import { assertNever } from '../../infrastructure/errors/exhaustive'
+import { isSonarqubeError } from './sonarqube-http-client.service'
 
 export function sonarProjectPropertiesFile(projectKey: string) {
   return [
@@ -11,10 +13,19 @@ export function sonarProjectPropertiesFile(projectKey: string) {
 // Whether a SonarQube error signals an entity already existing (race
 // collision): a 409, or a 4xx whose message mentions "already"/"exists"
 // (SonarQube reports some collisions as a generic Bad Request).
-export function isSonarqubeAlreadyExists(error: unknown): error is SonarqubeError {
-  if (!(error instanceof SonarqubeError)) return false
-  if (error.status === HttpStatus.CONFLICT) return true
-  return error.status !== undefined && error.status >= 400 && error.status < 500 && /already|exists/i.test(error.message)
+export function isSonarqubeAlreadyExists(error: unknown): error is SonarqubeUpstreamError {
+  if (!isSonarqubeError(error)) return false
+  switch (error.kind) {
+    case 'NotConfigured':
+      return false
+    case 'ClientError':
+    case 'ServerError':
+    case 'Unexpected':
+      return error.upstreamStatus === HttpStatus.CONFLICT
+        || (error.upstreamStatus !== undefined && error.upstreamStatus >= 400 && error.upstreamStatus < 500 && /already|exists/i.test(error.message))
+    default:
+      return assertNever(error)
+  }
 }
 
 // Runs an idempotent write: tries `create`, and on a SonarQube race collision

@@ -1,5 +1,5 @@
 import type { ConfigType } from '@nestjs/config'
-import { HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { BadGatewayException, HttpStatus, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { sonarqubeConfigFactory } from '../../../config/sonarqube.config'
 
@@ -13,26 +13,42 @@ export interface SonarqubeResponse<T = unknown> {
   data: T | null
 }
 
-export type SonarqubeErrorKind = 'NotConfigured' | 'ClientError' | 'ServerError' | 'Unexpected'
+// Layering: HTTP code ← Nest exception ← domain error ← source.
+export type SonarqubeUpstreamErrorKind = 'ClientError' | 'ServerError' | 'Unexpected'
 
-export class SonarqubeError extends Error {
-  readonly kind: SonarqubeErrorKind
-  readonly status?: HttpStatus
+// Source: missing integration config → 503 ← ServiceUnavailableException.
+export class SonarqubeNotConfiguredError extends ServiceUnavailableException {
+  readonly kind = 'NotConfigured' as const
+}
+
+// Source: SonarQube API (client/server errors and network failures) → 502 ← BadGatewayException.
+export class SonarqubeUpstreamError extends BadGatewayException {
+  readonly kind: SonarqubeUpstreamErrorKind
+  // BadGatewayException owns `status` (the rendered 502), so the upstream one rides as upstreamStatus.
+  readonly upstreamStatus?: HttpStatus
   readonly method?: string
   readonly path?: string
+  readonly operation?: string
 
   constructor(
-    kind: SonarqubeErrorKind,
+    kind: SonarqubeUpstreamErrorKind,
     message: string,
     details: { status?: HttpStatus, method?: string, path?: string } = {},
   ) {
     super(message)
-    this.name = 'SonarqubeError'
     this.kind = kind
-    this.status = details.status
+    this.upstreamStatus = details.status
     this.method = details.method
     this.path = details.path
+    this.operation = [details.method, details.path].filter(Boolean).join(' ') || undefined
   }
+}
+
+// The closed set of SonarQube errors: every variant renders through its Nest exception.
+export type SonarqubeError = SonarqubeNotConfiguredError | SonarqubeUpstreamError
+
+export function isSonarqubeError(error: unknown): error is SonarqubeError {
+  return error instanceof SonarqubeNotConfiguredError || error instanceof SonarqubeUpstreamError
 }
 
 @Injectable()
@@ -59,14 +75,14 @@ export class SonarqubeHttpClientService {
 
     const request = this.createRequest(path, method, options)
     const response = await fetch(request).catch((error) => {
-      throw new SonarqubeError('Unexpected', error instanceof Error ? error.message : String(error), { method, path })
+      throw new SonarqubeUpstreamError('Unexpected', error instanceof Error ? error.message : String(error), { method, path })
     })
 
     span?.setAttribute('sonarqube.http.status', response.status)
     const result = await handleResponse<T>(response)
     if (response.status >= 400) {
       const kind = response.status >= 500 ? 'ServerError' : 'ClientError'
-      throw new SonarqubeError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
+      throw new SonarqubeUpstreamError(kind, formatErrorMessage(response.status, result.data), { status: response.status, method, path })
     }
     return result
   }

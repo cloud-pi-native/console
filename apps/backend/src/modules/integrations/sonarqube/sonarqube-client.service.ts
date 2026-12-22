@@ -10,8 +10,9 @@ import type {
   SONARQUBE_PROJECT_QUALIFIER_VIEW,
 } from './sonarqube.constants'
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
+import { assertNever } from '../../infrastructure/errors/exhaustive'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
-import { SonarqubeError, SonarqubeHttpClientService } from './sonarqube-http-client.service'
+import { isSonarqubeError, SonarqubeHttpClientService } from './sonarqube-http-client.service'
 import { SONARQUBE_MAX_PAGES, SONARQUBE_PAGE_SIZE } from './sonarqube.constants'
 import { ensure } from './sonarqube.utils'
 
@@ -374,11 +375,19 @@ export class SonarqubeClientService {
       // Deletion must be idempotent: concurrent reconciliations of the same
       // project (hook replay, admin resync) both list the orphan, the first
       // delete wins and the second receives a 404 — not a real failure.
-      if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
-        this.logger.warn(`SonarQube project already absent, skipping deletion (project=${params.project})`)
-        return
+      if (!isSonarqubeError(error)) throw error
+      switch (error.kind) {
+        case 'NotConfigured':
+          throw error
+        case 'ClientError':
+        case 'ServerError':
+        case 'Unexpected':
+          if (error.upstreamStatus !== HttpStatus.NOT_FOUND) throw error
+          this.logger.warn(`SonarQube project already absent, skipping deletion (project=${params.project})`)
+          return
+        default:
+          return assertNever(error)
       }
-      throw error
     }
   }
 }
