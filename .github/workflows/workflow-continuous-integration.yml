@@ -60,12 +60,16 @@ jobs:
 
   expose-vars:
     runs-on: ubuntu-latest
+    env:
+      PREVIEW_PR_NUMBER: ${{ contains(github.event.pull_request.labels.*.name, 'preview') && github.event.pull_request.number || '' }}
     outputs:
       REGISTRY: ${{ env.REGISTRY }}
       NAMESPACE: ${{ env.NAMESPACE }}
       BUILD_AMD64: ${{ env.BUILD_AMD64 }}
       BUILD_ARM64: ${{ env.BUILD_ARM64 }}
       USE_QEMU: ${{ env.USE_QEMU }}
+      PREVIEW_PR_NUMBER: ${{ env.PREVIEW_PR_NUMBER }}
+      IMAGE_TAG: ${{ env.PREVIEW_PR_NUMBER != '' && format('pr-{0}', env.PREVIEW_PR_NUMBER) || format('sha-{0}', github.sha) }}
     steps:
       - name: Exposing env vars
         run: echo "Exposing env vars."
@@ -95,11 +99,11 @@ jobs:
     with:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
-      TAG: pr-${{ github.event.pull_request.number || github.event.number }}
+      TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
       BUILD_AMD64: ${{ needs.expose-vars.outputs.BUILD_AMD64 == 'true' }}
       BUILD_ARM64: ${{ needs.expose-vars.outputs.BUILD_ARM64 == 'true' }}
       USE_QEMU: ${{ needs.expose-vars.outputs.USE_QEMU == 'true' }}
-      PR_NUMBER: ${{ github.event.pull_request.number || github.event.number }}
+      PR_NUMBER: ${{ needs.expose-vars.outputs.PREVIEW_PR_NUMBER }}
     secrets:
       ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
 
@@ -121,7 +125,7 @@ jobs:
     with:
       REGISTRY: ${{ needs.expose-vars.outputs.REGISTRY }}
       NAMESPACE: ${{ needs.expose-vars.outputs.NAMESPACE }}
-      TAG: pr-${{ github.event.pull_request.number || github.event.number }}
+      TAG: ${{ needs.expose-vars.outputs.IMAGE_TAG }}
 
   # Workaround for required status check in protection branches (see. https://github.com/orgs/community/discussions/13690)
   all-jobs-passed:
