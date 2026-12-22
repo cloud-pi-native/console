@@ -13,7 +13,6 @@ export async function getContract() {
     Clusters: (await import('./contracts/index.js')).clusterContract,
     ServiceChains: (await import('./contracts/index.js')).serviceChainContract,
     Deployments: (await import('./contracts/index.js')).deploymentContract,
-    Environments: (await import('./contracts/index.js')).environmentContract,
     EnvironmentsV2: (await import('./contracts/index.js')).environmentContractV2,
     Logs: (await import('./contracts/index.js')).logContract,
     PersonalAccessTokens: (await import('./contracts/index.js'))
@@ -24,7 +23,6 @@ export async function getContract() {
     ProjectsRoles: (await import('./contracts/index.js')).projectRoleContract,
     ProjectServices: (await import('./contracts/index.js'))
       .projectServiceContract,
-    Repositories: (await import('./contracts/index.js')).repositoryContract,
     RepositoriesV2: (await import('./contracts/index.js')).repositoryContractV2,
     Stages: (await import('./contracts/index.js')).stageContract,
     Services: (await import('./contracts/index.js')).serviceContract,
