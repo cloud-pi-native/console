@@ -16,6 +16,7 @@ import { GitlabClientService } from '../gitlab/gitlab-client.service'
 import { KeycloakClientService } from '../keycloak/keycloak-client.service'
 import { ObservabilityClientService } from './observability-client.service'
 import { ObservabilityDatastoreService } from './observability-datastore.service'
+import { ObservabilityProjectNotFoundError } from './observability-project-not-found-error'
 import {
   GRAFANA_GROUP_NAME,
   OBSERVABILITY_CHART_FILE,
@@ -173,7 +174,7 @@ export class ObservabilityService {
     const projectGroupPath = generateKeycloakRootGroupPath(project)
     const projectGroup = await this.keycloak.getGroupByPath(projectGroupPath)
     if (!projectGroup?.id) {
-      throw new Error(`Unable to find project root Keycloak group ${projectGroupPath}`)
+      throw new ObservabilityProjectNotFoundError(`Unable to find project root Keycloak group ${projectGroupPath}`)
     }
 
     const subgroups = await this.ensureGrafanaSubGroups(projectGroup.id)

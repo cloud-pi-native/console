@@ -4,6 +4,7 @@ import { ENABLED } from '@cpn-console/shared'
 import { Inject, Injectable } from '@nestjs/common'
 import { observabilityConfigFactory } from '../../../config/observability.config'
 import { ObservabilityDatastoreService } from './observability-datastore.service'
+import { ObservabilityProjectNotFoundError } from './observability-project-not-found-error'
 import { ENABLED_PLUGIN_KEY, INSTANCES_PLUGIN_KEY } from './observability.constants'
 import { isProdStage } from './observability.utils'
 
@@ -17,7 +18,7 @@ export class ObservabilityPluginService {
   async infos(projectId: string): Promise<ServiceInfos> {
     const project = await this.observabilityDatastore.getProjectForInfos(projectId)
     if (!project) {
-      throw new Error('Project not found')
+      throw new ObservabilityProjectNotFoundError('Project not found')
     }
     const hasProd = project.environments.some(e => isProdStage(e.stage))
     const hasHprod = project.environments.some(e => !isProdStage(e.stage))
