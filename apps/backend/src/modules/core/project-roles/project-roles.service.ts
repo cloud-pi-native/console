@@ -49,19 +49,12 @@ export class ProjectRolesService {
   async create(projectId: Project['id'], role: CreateProjectRoleInput) {
     const project = await getProjectBySlug(this.prisma, projectId)
     if (!project) throw new NotFoundException('Projet introuvable')
-    if (isSystemRoleType(role.type)) {
-      throw new BadRequestException('Impossible de créer un rôle système')
-    }
 
     const dbMaxPosRole = (await this.prisma.projectRole.findFirst({
       where: { projectId },
       orderBy: { position: 'desc' },
       select: { position: true },
     }))?.position ?? -1
-
-    if (role.oidcGroup && !role.oidcGroup.startsWith('/')) {
-      throw new BadRequestException('oidcGroup doit commencer par /')
-    }
 
     await this.prisma.projectRole.create({
       data: {

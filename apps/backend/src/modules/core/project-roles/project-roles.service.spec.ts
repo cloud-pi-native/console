@@ -1,12 +1,14 @@
 import type { TestingModule } from '@nestjs/testing'
 import type { Prisma } from '@prisma/client'
 import type { DeepMockProxy } from 'vitest-mock-extended'
+import { projectRoleContract } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
+import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
 import { AppEventsService } from '../events/app-events.service'
 import { makeProject, makeProjectMembers, makeProjectRole, makeProjectRoleWithProject } from './project-roles-testing.utils'
 import { ProjectRolesService } from './project-roles.service'
@@ -73,12 +75,22 @@ describe('projectRolesService', () => {
     expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('projectRole.upsert', expect.anything(), { action: 'Upsert Project Role' })
   })
 
-  it('rejects system role creation', async () => {
-    const projectId = faker.string.uuid()
-    prisma.project.findUnique.mockResolvedValueOnce(makeProject({ slug: 'slug' }))
+  describe('createProjectRole body refines', () => {
+    const pipe = new ZodValidationPipe(projectRoleContract.createProjectRole.body)
 
-    await expect(service.create(projectId, { name: 'test', permissions: '4', type: 'system:managed' }))
-      .rejects.toThrow(BadRequestException)
+    it('should reject a system role type at the boundary with 400', () => {
+      expect(() => pipe.transform({ name: 'test', permissions: '4', type: 'system:managed' }))
+        .toThrow(BadRequestException)
+      expect(() => pipe.transform({ name: 'test', permissions: '4', type: 'system:managed' }))
+        .toThrow('Impossible de créer un rôle système')
+    })
+
+    it('should reject an oidcGroup not starting with slash at the boundary with 400', () => {
+      expect(() => pipe.transform({ name: 'test', permissions: '4', oidcGroup: 'teams/dev' }))
+        .toThrow(BadRequestException)
+      expect(() => pipe.transform({ name: 'test', permissions: '4', oidcGroup: 'teams/dev' }))
+        .toThrow('oidcGroup doit commencer par /')
+    })
   })
 
   it('patches roles and validates positions', async () => {

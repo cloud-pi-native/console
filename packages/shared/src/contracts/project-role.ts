@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
 import { permissionLevelSchema } from '../schemas/_utils.js'
 import { ProjectRoleSchema } from '../schemas/role.js'
+import { isSystemRoleType } from '../utils/roles.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const projectRoleContract = contractInstance.router({
@@ -22,7 +23,9 @@ export const projectRoleContract = contractInstance.router({
   createProjectRole: {
     method: 'POST',
     path: '',
-    body: ProjectRoleSchema.omit({ position: true, id: true, projectId: true }).extend({ permissions: permissionLevelSchema.default('0') }),
+    body: ProjectRoleSchema.omit({ position: true, id: true, projectId: true }).extend({ permissions: permissionLevelSchema.default('0') })
+      .refine(({ type }) => !isSystemRoleType(type), { message: 'Impossible de créer un rôle système' })
+      .refine(({ oidcGroup }) => oidcGroup === undefined || oidcGroup.startsWith('/'), { message: 'oidcGroup doit commencer par /' }),
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       // 200: z.any(),
