@@ -1,7 +1,6 @@
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { faker } from '@faker-js/faker'
-import { BadRequestException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -60,14 +59,6 @@ describe('adminTokenService', () => {
   })
 
   describe('create', () => {
-    it('rejects an expiration date before tomorrow', async () => {
-      await expect(service.create({ name: 'my-token', permissions: '4', expirationDate: new Date() }))
-        .rejects.toThrow(BadRequestException)
-      await expect(service.create({ name: 'my-token', permissions: '4', expirationDate: new Date() }))
-        .rejects.toThrow('Date d\'expiration trop courte')
-      expect(prisma.$transaction).not.toHaveBeenCalled()
-    })
-
     it('returns created token with plaintext password and serialized permissions', async () => {
       const tokenId = faker.string.uuid()
       const botUserId = faker.string.uuid()

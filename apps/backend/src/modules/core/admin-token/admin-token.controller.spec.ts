@@ -1,9 +1,12 @@
 import type { TestingModule } from '@nestjs/testing'
 import type { MockProxy } from 'vitest-mock-extended'
+import { CreateAdminTokenBodySchema } from '@cpn-console/shared'
+import { BadRequestException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mock } from 'vitest-mock-extended'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
+import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
 import { makeAdminTokenRecord } from './admin-token-testing.utils'
 import { AdminTokenController } from './admin-token.controller'
 import { AdminTokenService } from './admin-token.service'
@@ -54,5 +57,14 @@ describe('adminTokenController', () => {
     expect(service.create).toHaveBeenCalledWith({ name: token.name, permissions: '0', expirationDate: null })
     expect(result.permissions).toBe('0')
     expect(result.password).toBe('plain-password')
+  })
+
+  it('rejects an expiration before tomorrow at the pipe boundary', () => {
+    const pipe = new ZodValidationPipe(CreateAdminTokenBodySchema)
+
+    expect(() => pipe.transform({ name: 'my-token', permissions: '4', expirationDate: new Date() }))
+      .toThrow(BadRequestException)
+    expect(() => pipe.transform({ name: 'my-token', permissions: '4', expirationDate: new Date() }))
+      .toThrow('Date d\'expiration trop courte')
   })
 })
