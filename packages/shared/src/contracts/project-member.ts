@@ -56,7 +56,7 @@ export const projectMemberContract = contractInstance.router({
     }),
     body: ContractNoBody,
     responses: {
-      204: MemberSchema.array(),
+      204: null,
       400: ErrorSchema,
       401: ErrorSchema,
       403: ErrorSchema,

@@ -21,7 +21,7 @@ export class ServiceChainController {
   ) {}
 
   @Post('validate/:validationId')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   async validate(@Param('validationId', ParseUUIDPipe) validationId: string) {
@@ -43,7 +43,7 @@ export class ServiceChainController {
   }
 
   @Post(':serviceChainId/retry')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   async retry(@Param('serviceChainId', ParseUUIDPipe) id: string) {
