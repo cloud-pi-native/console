@@ -64,16 +64,10 @@ for tag in main latest; do
   grep -Fq "type=raw,value=$tag,enable=\${{ needs.matrix.outputs.publish-main == 'true' }}" "$build"
 done
 grep -A 1 'name: Redeploy latest' "$build" | grep -Fq "needs.matrix.outputs.publish-main == 'true'"
-grep -Fq 'bash ci/scripts/check-reserved-image-tags.sh "$PUBLISH_MAIN" "$DOCKER_METADATA_OUTPUT_JSON"' "$build"
-grep -Fq "github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview') && inputs.PR_NUMBER != ''" "$build"
-
-for tag in main latest Latest; do
-  if bash ci/scripts/check-reserved-image-tags.sh false "{\"tags\":[\"ghcr.io/org/client:queue-abcd\",\"ghcr.io/org/client:$tag\"]}" 2>/dev/null; then
-    printf 'A non-main publication accepted the reserved tag %s.\n' "$tag" >&2
-    exit 1
-  fi
+grep -Fq 'flavor: latest=false' "$build"
+for tag_source in 'inputs.TAG' 'needs.matrix.outputs.lower-branch'; do
+  grep -Fq "!contains(fromJSON('[\"main\", \"latest\"]'), $tag_source)" "$build"
 done
-bash ci/scripts/check-reserved-image-tags.sh true '{"tags":["ghcr.io/org/client:main","ghcr.io/org/client:latest"]}'
-bash ci/scripts/check-reserved-image-tags.sh false '{"tags":["ghcr.io/org/client:pr-3262","ghcr.io/org/client:queue-abcd","ghcr.io/org/client:v10.0.0"]}'
+grep -Fq "github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview') && inputs.PR_NUMBER != ''" "$build"
 
 printf 'Workflow environment regression tests passed.\n'
