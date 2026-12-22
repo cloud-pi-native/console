@@ -11,6 +11,7 @@ import { defaultOrNullish, specificallyEnabled } from '../../core/plugin/plugin-
 import { VaultClientService } from '../vault/vault-client.service'
 import { RegistryClientService } from './registry-client.service'
 import { RegistryDatastoreService } from './registry-datastore.service'
+import { RegistryProjectNotFoundError } from './registry-http-client.service'
 import { PLUGIN_NAME, REGISTRY_CONFIG_KEY_PUBLISH_PROJECT_ROBOT } from './registry.constants'
 import { createProjectSlugCacheKey, formatRobotDuration } from './registry.utils'
 
@@ -77,7 +78,7 @@ export class RegistryPluginService {
   async infos(projectId: string): Promise<ServiceInfos> {
     const projectUrl = await this.resolveProjectUrl(projectId)
     if (!projectUrl) {
-      throw new Error('Project not found')
+      throw new RegistryProjectNotFoundError('Project not found')
     }
     return { ...this.manifest(), to: () => projectUrl }
   }

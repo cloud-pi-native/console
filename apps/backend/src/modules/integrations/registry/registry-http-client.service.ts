@@ -1,5 +1,5 @@
 import type { ConfigType } from '@nestjs/config'
-import { HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { BadGatewayException, ConflictException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { harborConfigFactory } from '../../../config/harbor.config'
 import { encodeBasicAuth } from './registry.utils'
@@ -18,31 +18,43 @@ export interface RegistryResponse<T = unknown> {
   data: T | null
 }
 
-export type RegistryErrorKind
-  = | 'NotConfigured'
-    | 'Unexpected'
+export interface RegistryUpstreamDetails {
+  status?: HttpStatus
+  method?: string
+  path?: string
+  statusText?: string
+}
 
-export class RegistryError extends Error {
-  readonly kind: RegistryErrorKind
-  readonly status?: HttpStatus
-  readonly method?: string
-  readonly path?: string
-  readonly statusText?: string
+export class RegistryUpstreamError extends BadGatewayException {
+  readonly operation?: string
+  readonly context: RegistryUpstreamDetails
 
-  constructor(
-    kind: RegistryErrorKind,
-    message: string,
-    details: { status?: HttpStatus, method?: string, path?: string, statusText?: string } = {},
-  ) {
+  constructor(message: string, details: RegistryUpstreamDetails = {}) {
     super(message)
-    this.name = 'RegistryError'
-    this.kind = kind
-    this.status = details.status
-    this.method = details.method
-    this.path = details.path
-    this.statusText = details.statusText
+    this.operation = details.method !== undefined && details.path !== undefined ? `${details.method} ${details.path}` : undefined
+    this.context = { ...details }
   }
 }
+
+export class RegistryRobotAlreadyExistsError extends ConflictException {
+  readonly robotName: string
+
+  constructor(robotName: string) {
+    super(`Harbor robot already exists (${robotName})`)
+    this.robotName = robotName
+  }
+}
+
+export class RegistryProjectNotFoundError extends NotFoundException {
+  readonly context: Record<string, unknown>
+
+  constructor(message: string, context: Record<string, unknown> = {}) {
+    super(message)
+    this.context = context
+  }
+}
+
+export type RegistryError = RegistryUpstreamError | RegistryRobotAlreadyExistsError | RegistryProjectNotFoundError
 
 @Injectable()
 export class RegistryHttpClientService {
@@ -69,8 +81,7 @@ export class RegistryHttpClientService {
 
     const request = this.createRequest(path, method, options)
     const response = await fetch(request).catch((error) => {
-      throw new RegistryError(
-        'Unexpected',
+      throw new RegistryUpstreamError(
         error instanceof Error ? error.message : String(error),
         { method, path },
       )

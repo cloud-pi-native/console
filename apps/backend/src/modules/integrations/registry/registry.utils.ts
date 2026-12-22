@@ -9,6 +9,7 @@ import type { RegistryResponse } from './registry-http-client.service'
 import { removeTrailingSlash } from '@cpn-console/shared'
 import { HttpStatus } from '@nestjs/common'
 import z from 'zod'
+import { RegistryUpstreamError } from './registry-http-client.service'
 import {
   HARBOR_ROLE_DEVELOPER,
   HARBOR_ROLE_GUEST,
@@ -45,12 +46,12 @@ export async function ensure<T>({
   const created = await create()
   if (created.status >= HttpStatus.BAD_REQUEST) {
     if (!isRegistryConflict(created)) {
-      throw new Error(`Harbor request failed (${created.status})`)
+      throw new RegistryUpstreamError(`Harbor request failed (${created.status})`, { status: created.status })
     }
     onCollision?.(created)
     const existing = await reload()
     if (existing !== undefined) return existing
-    throw new Error(`Harbor request failed (${created.status})`)
+    throw new RegistryUpstreamError(`Harbor request failed (${created.status})`, { status: created.status })
   }
   return reload()
 }

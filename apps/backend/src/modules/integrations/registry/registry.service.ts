@@ -10,7 +10,7 @@ import type {
 import type { ProjectWithDetails } from './registry-datastore.service'
 import type { VaultRobotSecret } from './registry.utils'
 import { daysAgo } from '@cpn-console/shared'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
 import { baseConfigFactory } from '../../../config/base.config'
@@ -22,6 +22,7 @@ import { VaultClientService } from '../vault/vault-client.service'
 import { isVaultNotFound } from '../vault/vault.utils'
 import { RegistryClientService, roAccess, rwAccess } from './registry-client.service'
 import { RegistryDatastoreService } from './registry-datastore.service'
+import { RegistryProjectNotFoundError, RegistryRobotAlreadyExistsError, RegistryUpstreamError } from './registry-http-client.service'
 import { RegistryPluginService } from './registry-plugin.service'
 import {
   BASE_ADMIN_PROJECT_GROUP_PATH_SUFFIX,
@@ -98,7 +99,7 @@ export class RegistryService {
       generateRobotPermissions(project, robotName, access, this.robotExpirationDays(robotName)),
     )
     if (!created) {
-      throw new Error(`Harbor robot already exists (${robotName})`)
+      throw new RegistryRobotAlreadyExistsError(robotName)
     }
     return created
   }
@@ -223,7 +224,7 @@ export class RegistryService {
 
     const members = await this.client.getGroupMembers(project.slug)
     if (members.status !== 200 || !members.data) {
-      throw new Error(`Harbor list members failed (${members.status})`)
+      throw new RegistryUpstreamError(`Harbor list members failed (${members.status})`, { status: members.status, method: 'GET', path: `projects/${encodeURIComponent(project.slug)}/members` })
     }
 
     const membersByName = new Map<string, HarborMember>()
@@ -251,7 +252,7 @@ export class RegistryService {
       'registry.storage_limit.bytes': storageLimit,
     })
     const harborProject = await this.client.ensureProject(project.slug, storageLimit)
-    if (harborProject === undefined) throw new Error(`Harbor project ${project.slug} not found`)
+    if (harborProject === undefined) throw new RegistryProjectNotFoundError(`Harbor project ${project.slug} not found`, { method: 'GET', path: `projects/${encodeURIComponent(project.slug)}` })
     const projectId = Number(harborProject.project_id)
     if (Number.isFinite(projectId)) {
       const quotas = await this.client.listQuotas(projectId)
@@ -284,10 +285,10 @@ export class RegistryService {
     })
     const storageLimit = options.storageLimitBytes ?? -1
     const harborProject = await this.ensureProjectQuota(project, storageLimit)
-    if (harborProject === undefined) throw new Error(`Harbor project ${project.slug} not found`)
+    if (harborProject === undefined) throw new RegistryProjectNotFoundError(`Harbor project ${project.slug} not found`, { method: 'GET', path: `projects/${encodeURIComponent(project.slug)}` })
     const harborProjectId = Number(harborProject.project_id)
     if (!Number.isFinite(harborProjectId))
-      throw new Error('Unable to retrieve Harbor project_id')
+      throw new RegistryUpstreamError('Unable to retrieve Harbor project_id', { status: HttpStatus.INTERNAL_SERVER_ERROR, method: 'GET', path: `projects/${encodeURIComponent(project.slug)}` })
 
     await Promise.all([
       this.ensureRobotSecret(project, harborProjectId, ROBOT_NAME_RO, roAccess),
@@ -317,7 +318,7 @@ export class RegistryService {
     await this.deleteRepositories(projectSlug)
     const deleted = await this.client.deleteProjectByName(projectSlug)
     if (deleted.status >= 300 && deleted.status !== 404) {
-      throw new Error(`Harbor delete project failed (${deleted.status})`)
+      throw new RegistryUpstreamError(`Harbor delete project failed (${deleted.status})`, { status: deleted.status, method: 'DELETE', path: `projects/${encodeURIComponent(projectSlug)}` })
     }
   }
 

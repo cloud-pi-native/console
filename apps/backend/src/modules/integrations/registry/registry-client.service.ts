@@ -1,6 +1,6 @@
 import type { RegistryQuery, RegistryResponse } from './registry-http-client.service'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { RegistryHttpClientService } from './registry-http-client.service'
+import { RegistryHttpClientService, RegistryUpstreamError } from './registry-http-client.service'
 import { ROBOT_LIST_PAGE_SIZE } from './registry.constants'
 import { ensure, isRegistryConflict } from './registry.utils'
 
@@ -136,7 +136,11 @@ export class RegistryClientService {
         // 201 returns an empty body: fetch by name to obtain the id.
         const response = await this.getProjectByName(projectName)
         if (response.status !== HttpStatus.OK || !response.data) {
-          throw new Error(`Harbor get project failed (${response.status})`)
+          throw new RegistryUpstreamError(`Harbor get project failed (${response.status})`, {
+            status: response.status,
+            method: 'GET',
+            path: `projects/${encodeURIComponent(projectName)}`,
+          })
         }
         return response.data
       },
@@ -224,7 +228,7 @@ export class RegistryClientService {
       return undefined
     }
     if (created.status >= HttpStatus.BAD_REQUEST || !created.data) {
-      throw new Error(`Harbor create robot failed (${created.status})`)
+      throw new RegistryUpstreamError(`Harbor create robot failed (${created.status})`, { status: created.status, method: 'POST', path: 'robots' })
     }
     return created.data
   }
@@ -235,7 +239,7 @@ export class RegistryClientService {
       body,
     })
     if (updated.status >= HttpStatus.BAD_REQUEST) {
-      throw new Error(`Harbor update robot failed (${updated.status})`)
+      throw new RegistryUpstreamError(`Harbor update robot failed (${updated.status})`, { status: updated.status, method: 'PUT', path: `robots/${encodeURIComponent(String(robotId))}` })
     }
     return updated
   }
@@ -247,7 +251,7 @@ export class RegistryClientService {
     // A 404 proves the robot is gone; anything else >= 300 must not look like a
     // successful revocation to callers that destroy the vault secret after it.
     if (deleted.status !== HttpStatus.NOT_FOUND && deleted.status >= HttpStatus.AMBIGUOUS) {
-      throw new Error(`Harbor delete robot failed (${deleted.status})`)
+      throw new RegistryUpstreamError(`Harbor delete robot failed (${deleted.status})`, { status: deleted.status, method: 'DELETE', path: `robots/${encodeURIComponent(String(robotId))}` })
     }
     return deleted
   }
@@ -270,12 +274,12 @@ export class RegistryClientService {
       // (Harbor signals the duplicate with 400 BAD_REQUEST): re-read its id.
       retentionId = await this.getRetentionId(projectName)
       if (retentionId === null) {
-        throw new Error(`Harbor request failed (${created.status})`)
+        throw new RegistryUpstreamError(`Harbor request failed (${created.status})`, { status: created.status, method: 'POST', path: 'retentions' })
       }
     }
     const updated = await this.updateRetention(retentionId, body)
     if (updated.status >= HttpStatus.BAD_REQUEST) {
-      throw new Error(`Harbor retention policy failed (${updated.status})`)
+      throw new RegistryUpstreamError(`Harbor retention policy failed (${updated.status})`, { status: updated.status, method: 'PUT', path: `retentions/${encodeURIComponent(String(retentionId))}` })
     }
   }
 
@@ -303,7 +307,7 @@ export class RegistryClientService {
       // empty list — callers cannot tell a proven absence from a failure.
       if (response.status === HttpStatus.NOT_FOUND) return
       if (response.status !== HttpStatus.OK) {
-        throw new Error(`Harbor list failed (${path}, ${response.status})`)
+        throw new RegistryUpstreamError(`Harbor list failed (${path}, ${response.status})`, { status: response.status, method: 'GET', path })
       }
       if (!response.data?.length) return
       yield* response.data
