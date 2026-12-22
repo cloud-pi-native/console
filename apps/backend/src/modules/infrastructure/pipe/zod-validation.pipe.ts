@@ -11,7 +11,7 @@ export class ZodValidationPipe implements PipeTransform {
     if (!result.success) {
       const messages = result.error.issues.map(issue => issue.message)
       throw new BadRequestException(
-        messages.every(message => message === messages[0]) ? messages[0] : result.error.flatten(),
+        messages.every(message => message === messages[0]) ? messages[0] : { message: messages, error: 'Bad Request' },
       )
     }
 
