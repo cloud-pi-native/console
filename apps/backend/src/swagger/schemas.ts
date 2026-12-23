@@ -1,0 +1,128 @@
+import type { ZodType } from 'zod'
+import {
+  AdminTokenSchema,
+  CleanedClusterSchema,
+  CleanLogSchema,
+  ClusterDetailsSchema,
+  ClusterUsageSchema,
+  CreateAdminTokenBodySchema,
+  CreateClusterBodySchema,
+  CreateDeploymentSchema,
+  CreateEnvironmentSchema,
+  CreatePersonalAccessTokenBodySchema,
+  CreateRepoFormSchema,
+  CreateRepositorySchema,
+  CreateStageBodySchema,
+  DeploymentSchema,
+  EnvironmentSchema,
+  EnvironmentWithDeploymentsCountSchema,
+  ExposedAdminTokenSchema,
+  ExposedPersonalAccessTokenSchema,
+  KubeconfigSchema,
+  LogSchema,
+  MemberSchema,
+  PatchUsersBodySchema,
+  PersonalAccessTokenSchema,
+  pluginSchema,
+  ProjectMemberSchema,
+  ProjectSchema,
+  ProjectSchemaV2,
+  RepoFormSchema,
+  RepoSchema,
+  RoleSchema,
+  ServiceChainDetailsSchema,
+  ServiceChainFlowsSchema,
+  ServiceChainSchema,
+  ServiceHealthSchema,
+  ServiceSchema,
+  StageSchema,
+  SyncRepositorySchema,
+  SystemSettingSchema,
+  TokenSchema,
+  UpdateClusterBodySchema,
+  UpdateDeploymentSchema,
+  UpdateEnvironmentSchema,
+  UpdateRepoFormSchema,
+  UpdateRepositorySchema,
+  UpdateStageBodySchema,
+  UpdateZoneBodySchema,
+  UserSchema,
+  ZoneSchema,
+} from '@cpn-console/shared'
+import { z } from 'zod'
+import { ignoreOverride, zodToJsonSchema } from 'zod-to-json-schema'
+
+const ErrorSchema = z.object({
+  statusCode: z.number(),
+  message: z.union([z.string(), z.array(z.string())]).optional(),
+  error: z.string().optional(),
+})
+
+const registry: Record<string, ZodType> = {
+  AdminTokenSchema,
+  CleanedClusterSchema,
+  CleanLogSchema,
+  ClusterDetailsSchema,
+  ClusterUsageSchema,
+  CreateAdminTokenBodySchema,
+  CreateClusterBodySchema,
+  CreateDeploymentSchema,
+  CreateEnvironmentSchema,
+  CreatePersonalAccessTokenBodySchema,
+  CreateRepoFormSchema,
+  CreateRepositorySchema,
+  CreateStageBodySchema,
+  DeploymentSchema,
+  EnvironmentSchema,
+  EnvironmentWithDeploymentsCountSchema,
+  ErrorSchema,
+  ExposedAdminTokenSchema,
+  ExposedPersonalAccessTokenSchema,
+  KubeconfigSchema,
+  LogSchema,
+  MemberSchema,
+  PatchUsersBodySchema,
+  PersonalAccessTokenSchema,
+  ProjectMemberSchema,
+  ProjectSchema,
+  ProjectSchemaV2,
+  RepoFormSchema,
+  RepoSchema,
+  RoleSchema,
+  ServiceChainDetailsSchema,
+  ServiceChainFlowsSchema,
+  ServiceChainSchema,
+  ServiceHealthSchema,
+  ServiceSchema,
+  StageSchema,
+  SyncRepositorySchema,
+  SystemSettingSchema,
+  TokenSchema,
+  UpdateClusterBodySchema,
+  UpdateDeploymentSchema,
+  UpdateEnvironmentSchema,
+  UpdateRepoFormSchema,
+  UpdateRepositorySchema,
+  UpdateStageBodySchema,
+  UpdateZoneBodySchema,
+  UserSchema,
+  ZoneSchema,
+  pluginSchema,
+}
+
+function toOpenApi(schema: ZodType) {
+  return zodToJsonSchema(schema, {
+    target: 'openApi3',
+    $refStrategy: 'none',
+    // Arbitrary JSON payloads such as service-chain flow inputs are lazily
+    // recursive in zod and would blow up the converter.
+    override: def => ((def as { typeName?: string }).typeName === 'ZodLazy' ? {} : ignoreOverride),
+  })
+}
+
+export const schemaComponents = Object.fromEntries(
+  Object.entries(registry)
+    .map(([name, schema]) => [name, toOpenApi(schema)]),
+)
+
+export const apiRef = (name: string) => ({ $ref: `#/components/schemas/${name}` }) as const

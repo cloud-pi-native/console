@@ -1,10 +1,9 @@
 import type { ConfigType } from '@nestjs/config'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { createRequire } from 'node:module'
 import { swaggerUiPath } from '@cpn-console/shared'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { SwaggerModule } from '@nestjs/swagger'
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node'
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
@@ -14,6 +13,7 @@ import { Logger } from 'nestjs-pino'
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici'
 import { baseConfigFactory } from './config/base.config'
 import { MainModule } from './main.module'
+import { createSwaggerDocument } from './swagger/swagger-document'
 
 const SERVICE_NAME = 'console-pi-native-console'
 
@@ -52,16 +52,7 @@ async function bootstrap() {
   const config = app.get<ConfigType<typeof baseConfigFactory>>(baseConfigFactory.KEY)
 
   // Setup swagger-ui route from the Nest controllers annotations
-  const { version } = createRequire(__filename)('../../package.json') as { version: string }
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Console Cloud π Native')
-    .setDescription('API de la Console Cloud π Native')
-    .setVersion(version)
-    .addApiKey({ type: 'apiKey', in: 'header', name: 'x-dso-token', description: 'Jeton d\'API console' }, 'dsoToken')
-    .addSecurityRequirements('dsoToken')
-    .build()
-  const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig)
-  SwaggerModule.setup(swaggerUiPath, app, documentFactory)
+  SwaggerModule.setup(swaggerUiPath, app, () => createSwaggerDocument(app))
 
   await app.listen(config.serverPort, config.serverHost)
 
