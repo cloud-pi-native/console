@@ -231,9 +231,9 @@ describe('swaggerDocument full api', () => {
     }
   })
 
-  it('should keep the audited public routes open', () => {
+  it('should only open the routes without an authentication guard', () => {
     const publicOperationIds = [
-      'Users.auth',
+      'Users.getMatchingUsers',
       'Services.getServiceHealth',
       'Zones.listZones',
       'SystemSettings.listSystemSettings',
@@ -245,6 +245,12 @@ describe('swaggerDocument full api', () => {
     for (const operation of operations()) {
       const expected = publicOperationIds.includes(operation.operationId) ? [] : undefined
       expect(operation.security).toEqual(expected)
+    }
+  })
+
+  it('should describe the access requirements of every route', () => {
+    for (const operation of operations()) {
+      expect(operation.description).toContain('**Accès**')
     }
   })
 })

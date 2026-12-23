@@ -1,6 +1,6 @@
 import type { AdminAuthorized, ProjectAuthorized } from '@cpn-console/shared'
-import type { ExecutionContext } from '@nestjs/common'
 import type { Project, User } from '@prisma/client'
+import type { PolicyContext } from '../user/user-policy.service'
 import { Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { ADMIN_PERMISSIONS_KEY } from '../user/user-admin-permission.decorator'
@@ -23,7 +23,7 @@ export interface ProjectPolicyConfig {
 export class ProjectPermissionPolicy {
   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
 
-  build(context: ExecutionContext): ProjectPolicyConfig {
+  build(context: PolicyContext): ProjectPolicyConfig {
     const targets = [context.getHandler(), context.getClass()]
     return {
       adminPermissions: this.reflector.getAllAndOverride<(keyof typeof AdminAuthorized)[] | undefined>(ADMIN_PERMISSIONS_KEY, targets) ?? [],
