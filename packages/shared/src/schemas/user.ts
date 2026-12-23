@@ -1,6 +1,6 @@
-import type Zod from 'zod'
 import { z } from 'zod'
-import { AtDatesToStringExtend, dateToString } from './_utils.js'
+import { AtDatesToStringExtend, dateToString, UuidOrCsvUuidSchema } from './_utils.js'
+import { RoleNameCsvSchema } from './role.js'
 
 export const UserSchema = z.object({
   id: z.string()
@@ -23,17 +23,41 @@ export const MemberSchema = z.object({
     .email(),
   roleIds: z.string().uuid().array(),
 })
-  .or(
-    z.object({
-      user: UserSchema,
-      roleIds: z.string().uuid().array(),
-    }).transform(({ user: { adminRoleIds: _, id: userId, ...user }, roleIds }) => ({ userId, roleIds, ...user })),
-  )
 
 export const ProjectMemberSchema = MemberSchema.and(z.object({
   projectId: z.string().uuid(),
 }))
 
-export type User = Zod.infer<typeof UserSchema>
-export type Member = Zod.infer<typeof MemberSchema>
-export type ProjectMember = Zod.infer<typeof ProjectMemberSchema>
+export const AddMemberBodySchema = z.object({ email: z.string() }).or(z.object({ userId: z.string() }))
+
+export const PatchMembersBodySchema = z.object({
+  userId: z.uuid(),
+  roles: z.uuid().array(),
+}).array()
+
+export const GetMatchingUsersQuerySchema = z.object({
+  letters: z.string(),
+  notInProjectId: z.uuid().optional(),
+})
+
+export const GetAllUsersQuerySchema = z.object({
+  adminRoles: RoleNameCsvSchema
+    .optional(),
+  adminRoleIds: UuidOrCsvUuidSchema
+    .optional(),
+  memberOfIds: UuidOrCsvUuidSchema
+    .optional(),
+  relationType: z.enum(['OR', 'AND'])
+    .optional(),
+})
+
+export const PatchUsersBodySchema = UserSchema.pick({ adminRoleIds: true, id: true }).array()
+
+export type User = z.infer<typeof UserSchema>
+export type Member = z.infer<typeof MemberSchema>
+export type ProjectMember = z.infer<typeof ProjectMemberSchema>
+export type AddMemberBody = z.infer<typeof AddMemberBodySchema>
+export type PatchMembersBody = z.infer<typeof PatchMembersBodySchema>
+export type GetMatchingUsersQuery = z.infer<typeof GetMatchingUsersQuerySchema>
+export type GetAllUsersQuery = z.infer<typeof GetAllUsersQuerySchema>
+export type PatchUsersBody = z.infer<typeof PatchUsersBodySchema>

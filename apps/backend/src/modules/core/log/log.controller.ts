@@ -1,15 +1,16 @@
-import type { AdminLogsQuery } from '@cpn-console/shared'
+import type { GetLogsQuery } from '@cpn-console/shared'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { AdminAuthorized, logContract } from '@cpn-console/shared'
-import { Controller, ForbiddenException, Get, Inject, Query, UseGuards } from '@nestjs/common'
+import type { LogPage } from './log.service'
+import { AdminAuthorized, GetLogsQuerySchema, PaginatedLogsSchema } from '@cpn-console/shared'
+import { Controller, ForbiddenException, Get, Inject, Query } from '@nestjs/common'
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { ProjectPermissionLoaderService } from '../../infrastructure/permission/project/project-loader.service'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { LogService } from './log.service'
 
 @Controller('api/v1/logs')
-@UseGuards(UserGuard)
+@RequireUser()
 export class LogController {
   constructor(
     @Inject(LogService) private readonly logs: LogService,
@@ -17,10 +18,15 @@ export class LogController {
   ) {}
 
   @Get('')
+  @ApiOperation({
+    summary: 'Get logs',
+    description: 'Retrieved all logs.',
+  })
+  @ApiOkResponse({ standardSchema: PaginatedLogsSchema })
   async getLogs(
-    @Query(new ZodValidationPipe(logContract.getLogs.query)) query: AdminLogsQuery,
+    @Query({ schema: GetLogsQuerySchema }) query: GetLogsQuery,
     @AuthUser() user: UserContext,
-  ) {
+  ): Promise<LogPage> {
     const isSystemAdmin = AdminAuthorized.ListSystem(user.adminPermissions ?? 0n)
     let effectiveQuery = query
 

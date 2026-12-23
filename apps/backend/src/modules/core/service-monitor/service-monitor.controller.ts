@@ -1,6 +1,9 @@
-import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
+import type { ServiceHealth } from './service-monitor.service'
+import { ServiceHealthDetailsSchema, ServiceHealthSchema } from '@cpn-console/shared'
+import { Controller, Get, Inject } from '@nestjs/common'
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ServiceMonitorService } from './service-monitor.service'
 import { toPublicServiceHealth, toServiceHealth } from './service-monitor.utils'
 
@@ -11,21 +14,36 @@ export class ServiceMonitorController {
   ) {}
 
   @Get('health-services')
-  getServiceHealth() {
+  @ApiOperation({
+    summary: 'Get services health',
+    description: 'Retrieve services health.',
+  })
+  @ApiOkResponse({ standardSchema: ServiceHealthSchema.array() })
+  getServiceHealth(): Promise<ServiceHealth[]> {
     return this.service.getServiceHealth().then(health => health.map(toPublicServiceHealth))
   }
 
   @Get('complete-services')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get services health with cause',
+    description: 'Retrieve services health with cause.',
+  })
+  @ApiOkResponse({ standardSchema: ServiceHealthDetailsSchema.array() })
+  @RequireUser()
   @RequireAdminPermission('ListSystem')
-  getCompleteServiceHealth() {
+  getCompleteServiceHealth(): Promise<ServiceHealth[]> {
     return this.service.getServiceHealth().then(health => health.map(toServiceHealth))
   }
 
   @Get('refresh-services')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Force services health',
+    description: 'Retrieved services health.',
+  })
+  @ApiOkResponse({ standardSchema: ServiceHealthSchema.array() })
+  @RequireUser()
   @RequireAdminPermission('ManageSystem')
-  refreshServiceHealth() {
+  refreshServiceHealth(): Promise<ServiceHealth[]> {
     return this.service.refreshServiceHealth().then(health => health.map(toServiceHealth))
   }
 }

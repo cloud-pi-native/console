@@ -1,4 +1,4 @@
-import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { Cluster, Prisma, Project } from '@prisma/client'
 import type { EnvironmentWithCluster } from './environment-datastore.service'
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
@@ -27,7 +27,7 @@ export class EnvironmentValidationService {
     @Inject(EnvironmentDatastoreService) private readonly environmentDatastoreService: EnvironmentDatastoreService,
   ) {}
 
-  async validateCreate(projectId: string, input: CreateEnvironment): Promise<void> {
+  async validateCreate(projectId: string, input: CreateEnvironmentBody): Promise<void> {
     const errorMessages: string[] = []
     const [stage, sameNameEnvironment, cluster] = await Promise.all([
       this.environmentDatastoreService.getStageById(input.stageId),
@@ -53,7 +53,7 @@ export class EnvironmentValidationService {
     }
   }
 
-  async validateUpdate(environment: EnvironmentWithCluster, input: UpdateEnvironment): Promise<void> {
+  async validateUpdate(environment: EnvironmentWithCluster, input: UpdateEnvironmentBody): Promise<void> {
     const errorMessages: string[] = []
     const clusterError = await this.checkClusterResources(input, environment.cluster, environment.id)
     if (clusterError) errorMessages.push(clusterError)

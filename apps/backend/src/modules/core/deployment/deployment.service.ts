@@ -1,4 +1,4 @@
-import type { CreateDeployment, UpdateDeployment } from '@cpn-console/shared'
+import type { CreateDeploymentBody, UpdateDeploymentBody } from '@cpn-console/shared'
 import type { Deployment } from '@prisma/client'
 import type { EventLogAction } from '../events/app-events.service'
 import type { SerializedDeployment } from './deployment.utils'
@@ -27,7 +27,7 @@ export class DeploymentService {
     return deployments.map(serializeDeployment)
   }
 
-  async createDeployment(projectId: string, deploymentToCreate: CreateDeployment, userId: string, requestId: string): Promise<Deployment> {
+  async createDeployment(projectId: string, deploymentToCreate: CreateDeploymentBody, userId: string, requestId: string): Promise<Deployment> {
     const model = parseCreateDeployment(deploymentToCreate)
 
     const deployment = await this.deploymentDatastoreService.createDeployment({
@@ -44,7 +44,7 @@ export class DeploymentService {
     return deployment
   }
 
-  async updateDeployment(projectId: string, deploymentId: string, deploymentToUpdate: UpdateDeployment, userId: string, requestId: string): Promise<Deployment> {
+  async updateDeployment(projectId: string, deploymentId: string, deploymentToUpdate: UpdateDeploymentBody, userId: string, requestId: string): Promise<Deployment> {
     const existing = await this.deploymentDatastoreService.getDeploymentById(deploymentId)
     const model = parseUpdateDeployment(deploymentToUpdate)
 

@@ -1,6 +1,5 @@
-import type Zod from 'zod'
 import { z } from 'zod'
-import { dateToString, ExpirationDateSchema, permissionLevelSchema } from './_utils.js'
+import { CoerceBooleanSchema, dateToString, ExpirationDateSchema, permissionLevelSchema } from './_utils.js'
 import { UserSchema } from './user.js'
 
 export const TokenSchema = z.object({
@@ -29,25 +28,29 @@ export const ExposedAdminTokenSchema = AdminTokenSchema.extend({
   password: z.string(),
 })
 
-export const CreateAdminTokenBodySchema = AdminTokenSchema
-  .pick({ name: true, permissions: true, expirationDate: true })
-  .extend({
-    expirationDate: z.preprocess(
-      value => value === '' ? null : value,
-      ExpirationDateSchema.nullable(),
-    ),
-  })
-  .required()
-
-export type AdminToken = Zod.infer<typeof AdminTokenSchema>
-export type ExposedAdminToken = Zod.infer<typeof ExposedAdminTokenSchema>
-
 // PAT section
 export const PersonalAccessTokenSchema = TokenSchema.extend({
   expirationDate: dateToString,
 })
+
 export const ExposedPersonalAccessTokenSchema = TokenSchema.extend({
   password: z.string(),
+})
+
+export const CreateAdminTokenBodySchema = AdminTokenSchema
+  .pick({ name: true, permissions: true, expirationDate: true })
+  .extend({
+    expirationDate: z.string()
+      .meta({ format: 'date-time' })
+      .nullable()
+      .transform(value => value || null)
+      .pipe(ExpirationDateSchema.nullable()),
+  })
+  .required()
+
+export const ListAdminTokensQuerySchema = z.object({
+  withRevoked: CoerceBooleanSchema
+    .optional(),
 })
 
 export const CreatePersonalAccessTokenBodySchema = PersonalAccessTokenSchema
@@ -55,6 +58,12 @@ export const CreatePersonalAccessTokenBodySchema = PersonalAccessTokenSchema
   .extend({ expirationDate: ExpirationDateSchema })
   .required()
 
-export type PersonalAccessToken = Zod.infer<typeof PersonalAccessTokenSchema>
-export type ExposedPersonalAccessToken = Zod.infer<typeof ExposedPersonalAccessTokenSchema>
-export type CreatePersonalAccessTokenBody = Zod.infer<typeof CreatePersonalAccessTokenBodySchema>
+export type AdminToken = z.infer<typeof AdminTokenSchema>
+export type ExposedAdminToken = z.infer<typeof ExposedAdminTokenSchema>
+export type PersonalAccessToken = z.infer<typeof PersonalAccessTokenSchema>
+export type ExposedPersonalAccessToken = z.infer<typeof ExposedPersonalAccessTokenSchema>
+export type CreatePersonalAccessTokenBody = z.infer<typeof CreatePersonalAccessTokenBodySchema>
+export type CreatePersonalAccessTokenBodyInput = z.input<typeof CreatePersonalAccessTokenBodySchema>
+export type ListAdminTokensQuery = z.infer<typeof ListAdminTokensQuerySchema>
+export type CreateAdminTokenBody = z.infer<typeof CreateAdminTokenBodySchema>
+export type CreateAdminTokenBodyInput = z.input<typeof CreateAdminTokenBodySchema>

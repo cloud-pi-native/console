@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { configProjectItemDeclaration } from './config.js'
 
@@ -12,9 +11,26 @@ export const pluginSchema = z.object({
   manifest: configProjectItemDeclaration.array(),
 })
 
-export type PluginSchema = Zod.infer<typeof pluginSchema>
-
 export const SystemSettingSchema = z.object({
   key: z.string(),
   value: z.string(),
 })
+
+export const ListSystemSettingsQuerySchema = SystemSettingSchema.pick({ key: true })
+  .partial()
+
+export const VersionSchema = z.object({
+  version: z.string(),
+})
+
+export const HealthSchema = z.object({
+  status: z.enum(['OK', 'KO']),
+})
+
+export const UpsertSystemSettingBodySchema = SystemSettingSchema
+
+export type PluginSchema = z.infer<typeof pluginSchema>
+export type SystemSetting = z.infer<typeof SystemSettingSchema>
+export type ListSystemSettingsQuery = z.infer<typeof ListSystemSettingsQuerySchema>
+export type UpsertSystemSettingBody = z.infer<typeof UpsertSystemSettingBodySchema>
+export type Version = z.infer<typeof VersionSchema>

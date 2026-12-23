@@ -1,19 +1,14 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import { CoerceBooleanSchema } from '../schemas/_utils.js'
-import { AdminTokenSchema, ExposedAdminTokenSchema } from '../schemas/token.js'
+import { AdminTokenSchema, CreateAdminTokenBodySchema, ExposedAdminTokenSchema, ListAdminTokensQuerySchema } from '../schemas/token.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const adminTokenContract = contractInstance.router({
   listAdminTokens: {
     method: 'GET',
     path: '',
-    query: z.object({
-      withRevoked: CoerceBooleanSchema
-        .optional(),
-    }),
+    query: ListAdminTokensQuerySchema,
     responses: {
       200: AdminTokenSchema.array(),
       400: ErrorSchema,
@@ -26,7 +21,7 @@ export const adminTokenContract = contractInstance.router({
   createAdminToken: {
     method: 'POST',
     path: '',
-    body: AdminTokenSchema.pick({ name: true, permissions: true, expirationDate: true }).required(),
+    body: CreateAdminTokenBodySchema,
     responses: {
       201: ExposedAdminTokenSchema,
       400: ErrorSchema,
@@ -53,6 +48,3 @@ export const adminTokenContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/admin/tokens`,
 })
-
-export type ListAdminTokensQuery = ClientInferRequest<typeof adminTokenContract.listAdminTokens>['query']
-export type CreateAdminTokenBody = ClientInferRequest<typeof adminTokenContract.createAdminToken>['body']

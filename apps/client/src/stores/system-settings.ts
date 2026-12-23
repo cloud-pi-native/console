@@ -1,6 +1,6 @@
 import type {
   ListSystemSettingsQuery,
-  SystemSettings,
+  SystemSetting,
   UpsertSystemSettingBody,
 } from '@cpn-console/shared'
 import {
@@ -10,7 +10,7 @@ import { defineStore } from 'pinia'
 import { apiClient, extractData } from '@/api/xhr-client.js'
 
 export const useSystemSettingsStore = defineStore('systemSettings', () => {
-  const systemSettings = ref<SystemSettings>([])
+  const systemSettings = ref<SystemSetting[]>([])
   const systemSettingsByKey = computed(() => resourceListToDictByKey(systemSettings.value))
 
   const listSystemSettings = async (query: ListSystemSettingsQuery = {}) => {

@@ -2,7 +2,7 @@ import type { Log, ProjectV2 } from '../index.js'
 import { faker } from '@faker-js/faker'
 import { describe, expect, it } from 'vitest'
 import { ZodError } from 'zod'
-import { ClusterDetailsSchema, ClusterPrivacy, ClusterUsageSchema, defaultBranchName, descriptionMaxLength, environmentLabelsMaxCount, EnvironmentLabelsSchema, EnvironmentSchema, instanciateSchema, LogSchema, parseZodError, projectRoleContract, ProjectSchemaV2, RepoSchema, StageSchema, UpdateEnvironmentSchema, UserSchema } from '../index.js'
+import { adminRoleContract, ClusterDetailsSchema, ClusterPrivacy, ClusterUsageSchema, defaultBranchName, descriptionMaxLength, environmentLabelsMaxCount, EnvironmentLabelsSchema, EnvironmentSchema, instanciateSchema, LogSchema, parseZodError, projectRoleContract, ProjectSchemaV2, RepoSchema, StageSchema, UpdateEnvironmentBodySchema, UserSchema } from '../index.js'
 import { permissionLevelSchema } from '../schemas/_utils.js'
 
 describe('schemas utils', () => {
@@ -86,7 +86,7 @@ describe('schemas utils', () => {
   })
 
   it('should keep environment labels unchanged when absent from an update', () => {
-    expect(UpdateEnvironmentSchema.parse({ cpu: 1, gpu: 0, memory: 1, autosync: true }).labels).toBeUndefined()
+    expect(UpdateEnvironmentBodySchema.parse({ cpu: 1, gpu: 0, memory: 1, autosync: true }).labels).toBeUndefined()
   })
 
   it.each([
@@ -290,7 +290,7 @@ describe('schemas utils', () => {
     expect(parseZodError(ProjectSchemaV2
       .safeParse(toParse)
       .error))
-      .toMatch('Validation error: String must contain at least 2 character(s) at "name"')
+      .toMatch('Validation error: Too small: expected string to have >=2 characters at "name"')
   })
 
   it('should not validate a too long project name', () => {
@@ -309,7 +309,7 @@ describe('schemas utils', () => {
     expect(parseZodError(ProjectSchemaV2
       .safeParse(toParse)
       .error))
-      .toMatch('Validation error: String must contain at most 20 character(s) at "name"')
+      .toMatch('Validation error: Too big: expected string to have <=20 characters at "name"')
   })
 
   it('should not validate a too long project description', () => {
@@ -415,5 +415,10 @@ describe('schemas utils', () => {
   it('should default a missing permission level to zero', () => {
     const result = projectRoleContract.createProjectRole.body.safeParse({ name: 'role' })
     expect(result.success && result.data.permissions).toBe('0')
+  })
+
+  it('should not default the type of a patched admin role', () => {
+    const [patched] = adminRoleContract.patchAdminRoles.body.parse([{ id: '9f2c1a52-3b4d-4e5f-8a6b-7c8d9e0f1a2b', name: 'role' }])
+    expect(patched).not.toHaveProperty('type')
   })
 })

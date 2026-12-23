@@ -13,7 +13,7 @@ export interface ProbeOutcome {
 const probeDetailSchema = z.object({
   status: z.string(),
   message: z.string().optional(),
-  cause: z.unknown(),
+  cause: z.unknown().optional(),
 })
 
 export function fromHealthCheck(result: unknown, key: string): ProbeOutcome {

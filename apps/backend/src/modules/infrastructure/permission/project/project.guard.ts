@@ -2,7 +2,8 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { Project } from '@prisma/client'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../auth/auth-user.decorator'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { applyDecorators, Inject, Injectable, Logger, UseGuards } from '@nestjs/common'
+import { ApiSecurity } from '@nestjs/swagger'
 import { AuthService } from '../../auth/auth.service'
 import { ProjectPermissionLoaderService } from './project-loader.service'
 import { ProjectPermissionPolicy } from './project.policy'
@@ -93,4 +94,9 @@ export class ProjectGuard implements CanActivate {
     request.project = project
     return project
   }
+}
+
+// Either credential is accepted (see AuthService): one requirement per scheme
+export function RequireProject() {
+  return applyDecorators(UseGuards(ProjectGuard), ApiSecurity('dsoToken'), ApiSecurity('keycloakJwt'))
 }

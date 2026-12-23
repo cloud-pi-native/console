@@ -1,8 +1,8 @@
 import type {
-  CreateDeployment,
+  CreateDeploymentBody,
   CreateDeploymentSource,
   DeploymentSource,
-  UpdateDeployment,
+  UpdateDeploymentBody,
   UpdateDeploymentSource,
   WritableDeploymentExternalValuesRef,
 } from '@cpn-console/shared'
@@ -12,7 +12,7 @@ import type { DeploymentWithRelations } from './deployment-datastore.service'
 // ---------------------------------------------------------------------------
 // Precise write model (the "parse, don't validate" boundary representation)
 //
-// The wire payloads (CreateDeployment / UpdateDeployment) carry value sources as
+// The wire payloads (CreateDeploymentBody / UpdateDeploymentBody) carry value sources as
 // a single ordered list discriminated by `type`, with an optional `id` on update
 // entries. The contract already ties external entries to the external ref through
 // the `useExternalValues` tag; these types go further and are the representation
@@ -144,7 +144,7 @@ function toDeploymentSourceFields(source: CreateDeploymentSource | UpdateDeploym
 }
 
 // Boundary parse for a creation payload: every value source is a fresh insert.
-export function parseCreateDeployment(deployment: CreateDeployment): CreateDeploymentModel {
+export function parseCreateDeployment(deployment: CreateDeploymentBody): CreateDeploymentModel {
   return {
     name: deployment.name,
     autosync: deployment.autosync,
@@ -158,7 +158,7 @@ export function parseCreateDeployment(deployment: CreateDeployment): CreateDeplo
 
 // Boundary parse for an update payload: deployment sources (and their value
 // sources) are split by whether the client sent an id.
-export function parseUpdateDeployment(deployment: UpdateDeployment): UpdateDeploymentModel {
+export function parseUpdateDeployment(deployment: UpdateDeploymentBody): UpdateDeploymentModel {
   const deploymentSourcesToCreate: CreateDeploymentSourceModel[] = []
   const deploymentSourcesToUpdate: UpdateDeploymentSourceModel[] = []
 

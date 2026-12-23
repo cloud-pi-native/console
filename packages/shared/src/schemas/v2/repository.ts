@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { invalidGitUrl, missingCredentials } from '../../utils/const.js'
 import { RepoSchema } from '../repository.js'
@@ -32,7 +31,7 @@ const RepositoryWriteBaseSchema = z.object({
 // Union discriminée sur `isPrivate` : dans le type, les credentials sont portés par le
 // dépôt privé et absents d'un dépôt public. Un dépôt public ne peut pas transporter
 // de token au-delà du boundary (zod retire les clés inconnues de la branche publique).
-export const CreateRepositorySchema = z.discriminatedUnion('isPrivate', [
+export const CreateRepositoryBodySchema = z.discriminatedUnion('isPrivate', [
   RepositoryWriteBaseSchema.extend({
     isPrivate: z.literal(false),
   }),
@@ -49,7 +48,7 @@ export const CreateRepositorySchema = z.discriminatedUnion('isPrivate', [
   )
 
 // Champs modifiables d'un dépôt (internalRepoName exclu : non modifiable après création).
-export const UpdateRepositorySchema = RepoSchema.pick({
+export const UpdateRepositoryBodySchema = RepoSchema.pick({
   externalRepoUrl: true,
   isPrivate: true,
   externalToken: true,
@@ -60,7 +59,7 @@ export const UpdateRepositorySchema = RepoSchema.pick({
   helmValuesFiles: true,
 }).partial()
 
-export const SyncRepositorySchema = z.discriminatedUnion('syncAllBranches', [
+export const SyncRepositoryBodySchema = z.discriminatedUnion('syncAllBranches', [
   z.object({
     syncAllBranches: z.literal(true),
   }),
@@ -70,6 +69,7 @@ export const SyncRepositorySchema = z.discriminatedUnion('syncAllBranches', [
   }),
 ])
 
-export type CreateRepository = Zod.infer<typeof CreateRepositorySchema>
-export type UpdateRepository = Zod.infer<typeof UpdateRepositorySchema>
-export type SyncRepository = Zod.infer<typeof SyncRepositorySchema>
+export type CreateRepositoryBody = z.infer<typeof CreateRepositoryBodySchema>
+export type CreateRepositoryBodyInput = z.input<typeof CreateRepositoryBodySchema>
+export type UpdateRepositoryBody = z.infer<typeof UpdateRepositoryBodySchema>
+export type SyncRepositoryBody = z.infer<typeof SyncRepositoryBodySchema>

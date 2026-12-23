@@ -1,19 +1,13 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import {
-  UpdateZoneBodySchema,
-  ZoneSchema,
-} from '../schemas/index.js'
+import { CreateZoneBodySchema, UpdateZoneBodySchema, ZoneSchema } from '../schemas/index.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const zoneContract = contractInstance.router({
   listZones: {
     method: 'GET',
     path: '',
-    summary: 'Get zones',
-    description: 'Get all zones.',
     responses: {
       200: ZoneSchema.array(),
       400: ErrorSchema,
@@ -27,11 +21,7 @@ export const zoneContract = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Create zone',
-    description: 'Create new zone.',
-    body: ZoneSchema
-      .omit({ id: true })
-      .extend({ clusterIds: z.string().uuid().array().optional() }),
+    body: CreateZoneBodySchema,
     responses: {
       201: ZoneSchema,
       400: ErrorSchema,
@@ -44,8 +34,6 @@ export const zoneContract = contractInstance.router({
   updateZone: {
     method: 'PUT',
     path: `/:zoneId`,
-    summary: 'Update zone',
-    description: 'Update a zone by its ID.',
     pathParams: z.object({
       zoneId: z.string()
         .uuid(),
@@ -63,8 +51,6 @@ export const zoneContract = contractInstance.router({
   deleteZone: {
     method: 'DELETE',
     path: `/:zoneId`,
-    summary: 'Delete zone',
-    description: 'Delete a zone by its ID.',
     body: ContractNoBody,
     pathParams: z.object({
       zoneId: z.string()
@@ -79,6 +65,3 @@ export const zoneContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/zones`,
 })
-
-export type CreateZoneBody = ClientInferRequest<typeof zoneContract.createZone>['body']
-export type UpdateZoneBody = ClientInferRequest<typeof zoneContract.updateZone>['body']

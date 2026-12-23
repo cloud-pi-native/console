@@ -1,4 +1,4 @@
-import type { PluginConfig, PluginsUpdateBody } from '@cpn-console/shared'
+import type { PluginConfig, UpdatePluginsConfigBody } from '@cpn-console/shared'
 
 export interface ServiceZone {
   id: string
@@ -8,7 +8,7 @@ export interface ServiceZone {
 }
 
 export interface ServiceUrlParameters {
-  store: PluginsUpdateBody
+  store: UpdatePluginsConfigBody
   clusters: {
     id: string
     label: string

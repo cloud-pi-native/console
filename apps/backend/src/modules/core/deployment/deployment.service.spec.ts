@@ -1,4 +1,4 @@
-import type { CreateDeployment, UpdateDeployment } from '@cpn-console/shared'
+import type { CreateDeploymentBody, UpdateDeploymentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { Test } from '@nestjs/testing'
@@ -39,7 +39,7 @@ describe('deploymentService', () => {
         valueSources: [],
       },
     ],
-  } satisfies CreateDeployment
+  } satisfies CreateDeploymentBody
 
   const validUpdateDeployment = {
     ...validCreateDeployment,
@@ -55,7 +55,7 @@ describe('deploymentService', () => {
         valueSources: [],
       },
     ],
-  } satisfies UpdateDeployment
+  } satisfies UpdateDeploymentBody
 
   beforeEach(async () => {
     datastore = mockDeep<DeploymentDatastoreService>()
@@ -144,7 +144,7 @@ describe('deploymentService', () => {
             ],
           },
         ],
-      } satisfies CreateDeployment
+      } satisfies CreateDeploymentBody
 
       datastore.createDeployment.mockResolvedValue(makeDeployment({ id: deploymentId, projectId }))
       appEvents.emitProjectResourceEvent.mockResolvedValue(okArgoCDResults)

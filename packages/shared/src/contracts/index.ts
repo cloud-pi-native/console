@@ -1,3 +1,4 @@
+export { EmptySchema, ErrorSchema } from './_utils.js'
 export * from './admin-role.js'
 export * from './admin-token.js'
 export * from './cluster.js'

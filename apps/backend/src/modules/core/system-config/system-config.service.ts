@@ -1,4 +1,4 @@
-import type { PluginsUpdateBody } from '@cpn-console/shared'
+import type { UpdatePluginsConfigBody } from '@cpn-console/shared'
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { buildEditStrippers, populateServiceManifest } from '../plugin/plugin-config.utils'
@@ -26,7 +26,7 @@ export class SystemConfigService {
     }).filter(plugin => plugin.manifest.length > 0)
   }
 
-  async update(body: PluginsUpdateBody) {
+  async update(body: UpdatePluginsConfigBody) {
     const parsedData = buildEditStrippers(this.plugins.manifests()).global.safeParse(body)
     if (!parsedData.success) {
       throw new BadRequestException(parsedData.error.message)

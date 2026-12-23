@@ -1,4 +1,4 @@
-import type { AddMemberInput, PatchMemberInput } from './project-members-queries.utils'
+import type { AddMemberBody, PatchMembersBody } from '@cpn-console/shared'
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
@@ -31,7 +31,7 @@ export class ProjectMembersService {
   @StartActiveSpan()
   async add(
     projectId: string,
-    body: AddMemberInput,
+    body: AddMemberBody,
   ) {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.id', projectId)
@@ -110,7 +110,7 @@ export class ProjectMembersService {
   @StartActiveSpan()
   async patch(
     projectId: string,
-    body: PatchMemberInput[],
+    body: PatchMembersBody,
   ) {
     const span = trace.getActiveSpan()
     span?.setAttribute('project.id', projectId)

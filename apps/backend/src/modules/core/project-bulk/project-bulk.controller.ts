@@ -1,11 +1,12 @@
+import type { BulkActionProjectBody } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { projectContract } from '@cpn-console/shared'
-import { Body, Controller, HttpCode, HttpStatus, Inject, Logger, Post, Req, UseGuards } from '@nestjs/common'
+import { BulkActionProjectBodySchema } from '@cpn-console/shared'
+import { Body, Controller, HttpCode, HttpStatus, Inject, Logger, Post, Req } from '@nestjs/common'
+import { ApiAcceptedResponse, ApiOperation } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ProjectBulkService } from './project-bulk.service'
 
 @Controller('api/v1/projects-bulk')
@@ -17,11 +18,16 @@ export class ProjectBulkController {
   ) {}
 
   @Post('')
+  @ApiOperation({
+    summary: 'Perform bulk action on projects',
+    description: 'Perform bulk action on projects.',
+  })
+  @ApiAcceptedResponse()
   @HttpCode(HttpStatus.ACCEPTED)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('Manage')
   async bulkAction(
-    @Body(new ZodValidationPipe(projectContract.bulkActionProject.body)) body: typeof projectContract.bulkActionProject.body._type,
+    @Body({ schema: BulkActionProjectBodySchema }) body: BulkActionProjectBody,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<void> {

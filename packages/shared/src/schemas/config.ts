@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 
 const configItemBase = z.object({
@@ -44,7 +43,7 @@ export const atomicValidators = {
   text: z.string().trim().regex(/[a-zA-Z-_0-9 ]*/),
 }
 
-export type SwitchParam = Zod.infer<typeof atomicValidators.switch>
+export type SwitchParam = z.infer<typeof atomicValidators.switch>
 
 const configItemSwitch = z.object({
   kind: z.literal('switch'),
@@ -63,7 +62,7 @@ const configGlobalItemDeclaration = z.discriminatedUnion('kind', [
   configItemInput.merge(globalVisibilty),
 ])
 
-export type PluginConfigItem = Zod.infer<typeof configGlobalItemDeclaration>
+export type PluginConfigItem = z.infer<typeof configGlobalItemDeclaration>
 
 export const configProjectItemDeclaration = z.discriminatedUnion('kind', [
   configItemSwitch.merge(projectVisibilty),
@@ -75,10 +74,10 @@ export const pluginConfig = z.object({
   project: configProjectItemDeclaration.array(),
 })
 
-export type PluginConfig = Zod.infer<typeof pluginConfig>
+export type PluginConfig = z.infer<typeof pluginConfig>
 
 export const pluginsPopulatedManifests = pluginConfig.partial()
-export type PluginsPopulatedManifests = Zod.infer<typeof pluginsPopulatedManifests>
+export type PluginsPopulatedManifests = z.infer<typeof pluginsPopulatedManifests>
 
-export const pluginUpdateBody = z.record(z.record(z.string()))
-export type PluginsUpdateBody = Zod.infer<typeof pluginUpdateBody>
+export const UpdatePluginsConfigBodySchema = z.record(z.string(), z.record(z.string(), z.string()))
+export type UpdatePluginsConfigBody = z.infer<typeof UpdatePluginsConfigBodySchema>

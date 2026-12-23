@@ -1,7 +1,6 @@
-import type { AdminRole } from '@cpn-console/shared'
+import type { AdminRole, CreateAdminRoleBody, PatchAdminRolesBody } from '@cpn-console/shared'
 import type { Prisma } from '@prisma/client'
 import type { AdminRoleEventName, AdminRoleEventPayload, EventLogAction } from '../events/app-events.service'
-import type { CreateAdminRoleBody, PatchAdminRolesBody } from './admin-role.utils'
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { PrismaService } from '../../infrastructure/database/prisma.service'

@@ -1,4 +1,4 @@
-import type { PluginsUpdateBody } from '@cpn-console/shared'
+import type { UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { Cluster, Environment, ProjectPlugin as PrismaProjectPlugin, Project, Zone } from '@prisma/client'
 import type { ServiceInfos } from '../plugin/plugin.types'
 import type { AdminPlugin, ProjectPlugin, ProjectWithDetails, PublicCluster } from './project-services-queries.utils'
@@ -114,7 +114,7 @@ export function makeServicesEnvironment(overrides: Partial<ProjectWithDetails['e
   }
 }
 
-export function makeServicesUpdateBody(pluginName: string = makeServicesPluginName()): PluginsUpdateBody {
+export function makeServicesUpdateBody(pluginName: string = makeServicesPluginName()): UpdatePluginsConfigBody {
   return {
     [pluginName]: {
       enabled: DEFAULT,

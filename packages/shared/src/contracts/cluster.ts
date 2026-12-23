@@ -1,17 +1,7 @@
-import type { ClientInferResponseBody } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import {
-  CleanedClusterSchema,
-  ClusterDetailsSchema,
-  ClusterUsageSchema,
-  CreateClusterBodySchema,
-  DeleteClusterQuerySchema,
-  UpdateClusterBodySchema,
-} from '../schemas/cluster.js'
-import { EnvironmentSchema } from '../schemas/environment.js'
-import { UserSchema } from '../schemas/user.js'
+import { CleanedClusterSchema, ClusterAssociatedEnvironmentsSchema, ClusterDetailsSchema, ClusterUsageSchema, CreateClusterBodySchema, DeleteClusterQuerySchema, UpdateClusterBodySchema } from '../schemas/cluster.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const ClusterParams = z.object({
@@ -22,8 +12,6 @@ export const clusterContract = contractInstance.router({
   listClusters: {
     method: 'GET',
     path: '',
-    summary: 'Get clusters',
-    description: 'Retrieve clusters authorized for user',
     responses: {
       200: z.array(CleanedClusterSchema),
       401: ErrorSchema,
@@ -35,8 +23,6 @@ export const clusterContract = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Create cluster',
-    description: 'Create new cluster.',
     body: CreateClusterBodySchema,
     responses: {
       201: ClusterDetailsSchema,
@@ -49,8 +35,6 @@ export const clusterContract = contractInstance.router({
   getClusterDetails: {
     method: 'GET',
     path: `/:clusterId`,
-    summary: 'Get cluster details',
-    description: 'Retrieved details of a cluster.',
     pathParams: ClusterParams,
     responses: {
       200: ClusterDetailsSchema,
@@ -63,8 +47,6 @@ export const clusterContract = contractInstance.router({
   getClusterUsage: {
     method: 'GET',
     path: `/usage/:clusterId`,
-    summary: 'Get cluster usage',
-    description: 'Retrieved resources usage of a cluster.',
     pathParams: ClusterParams,
     responses: {
       200: ClusterUsageSchema,
@@ -77,19 +59,9 @@ export const clusterContract = contractInstance.router({
   getClusterEnvironments: {
     method: 'GET',
     path: `/:clusterId/environments`,
-    summary: 'Get cluster envs',
-    description: 'Retrieved environments linked to a cluster.',
     pathParams: ClusterParams,
     responses: {
-      200: z.array(z.object({
-        // TODO: Remettre `ProjectSchemaV2.shape.name` mais attention aux projets non compatibles
-        project: z.string(),
-        name: EnvironmentSchema.shape.name,
-        owner: UserSchema.shape.email.optional(),
-        cpu: EnvironmentSchema.shape.cpu,
-        gpu: EnvironmentSchema.shape.gpu,
-        memory: EnvironmentSchema.shape.memory,
-      })),
+      200: ClusterAssociatedEnvironmentsSchema,
       401: ErrorSchema,
       404: ErrorSchema,
       500: ErrorSchema,
@@ -99,8 +71,6 @@ export const clusterContract = contractInstance.router({
   updateCluster: {
     method: 'PUT',
     path: `/:clusterId`,
-    summary: 'Update cluster',
-    description: 'Update a cluster by its ID.',
     pathParams: ClusterParams,
     body: UpdateClusterBodySchema,
     responses: {
@@ -115,8 +85,6 @@ export const clusterContract = contractInstance.router({
   deleteCluster: {
     method: 'DELETE',
     path: `/:clusterId`,
-    summary: 'Delete cluster',
-    description: 'Delete a cluster by its ID.',
     query: DeleteClusterQuerySchema,
     pathParams: ClusterParams,
     body: ContractNoBody,
@@ -133,5 +101,3 @@ export const clusterContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/clusters`,
 })
-
-export type ClusterAssociatedEnvironments = ClientInferResponseBody<typeof clusterContract.getClusterEnvironments, 200>

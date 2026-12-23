@@ -1,7 +1,7 @@
 import type {
   DeploymentSource,
   DeploymentValueSource,
-  UpdateDeployment,
+  UpdateDeploymentBody,
   UpdateDeploymentInternalValueSource,
   UpdateDeploymentSource,
   UpdateDeploymentValueSource,
@@ -16,7 +16,7 @@ type InternalOnlyValueSourcesDraft = Pick<Extract<UpdateDeploymentSource, { useE
 type WithExternalValueSourcesDraft = Pick<Extract<UpdateDeploymentSource, { useExternalValues: true }>, 'useExternalValues' | 'externalValuesRef' | 'valueSources'>
 export type ValueSourcesDraft = InternalOnlyValueSourcesDraft | WithExternalValueSourcesDraft
 export type DeploymentSourceDraft = Partial<Pick<UpdateDeploymentSource, DeploymentSourceFieldKeys>> & ValueSourcesDraft
-export type DeploymentDraft = Partial<Omit<UpdateDeployment, 'deploymentSources'>> & { id?: string, deploymentSources?: DeploymentSourceDraft[] }
+export type DeploymentDraft = Partial<Omit<UpdateDeploymentBody, 'deploymentSources'>> & { id?: string, deploymentSources?: DeploymentSourceDraft[] }
 
 type ReadValueSources
   = | Pick<Extract<DeploymentSource, { useExternalValues: false }>, 'useExternalValues' | 'valueSources'>

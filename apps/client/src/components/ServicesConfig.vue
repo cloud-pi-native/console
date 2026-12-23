@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { PermissionTarget, PluginConfigItem, PluginsUpdateBody, ProjectService } from '@cpn-console/shared'
+import type { PermissionTarget, PluginConfigItem, ProjectService, UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { Project } from '@/utils/project-utils.js'
 import { servicePluginOrder } from '@cpn-console/shared'
 import { computed, ref } from 'vue'
@@ -51,7 +51,7 @@ function refTheValues(services: ProjectService[]) {
   })
 }
 
-const updated = ref<PluginsUpdateBody>({})
+const updated = ref<UpdatePluginsConfigBody>({})
 
 function update(data: { value: string, key: string, plugin: string }) {
   if (!updated.value[data.plugin]) updated.value[data.plugin] = {}

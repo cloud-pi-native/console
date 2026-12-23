@@ -1,4 +1,4 @@
-import type { PermissionTarget, PluginConfig, PluginsUpdateBody } from '@cpn-console/shared'
+import type { PermissionTarget, PluginConfig, UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { ServiceInfos } from './plugin.types'
 import { atomicValidators, DEFAULT, DISABLED, ENABLED, pluginConfig } from '@cpn-console/shared'
 import { z } from 'zod'
@@ -24,8 +24,8 @@ const editStrippersGenerator = pluginConfig.transform((config) => {
 })
 
 export function buildEditStrippers(services: ServiceInfos[]): {
-  project: Record<'user' | 'admin', z.ZodType<PluginsUpdateBody>>
-  global: z.ZodType<PluginsUpdateBody>
+  project: Record<'user' | 'admin', z.ZodType<UpdatePluginsConfigBody>>
+  global: z.ZodType<UpdatePluginsConfigBody>
 } {
   const project = { user: z.object({}), admin: z.object({}) }
   let global = z.object({})

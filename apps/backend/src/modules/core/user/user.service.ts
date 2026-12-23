@@ -1,6 +1,5 @@
-import type { AllUsersQuerySchema, LettersQuery, PatchUsersBody } from '@cpn-console/shared'
+import type { GetAllUsersQuery, GetMatchingUsersQuery, PatchUsersBody } from '@cpn-console/shared'
 import type { User } from '@prisma/client'
-import type { z } from 'zod'
 import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
@@ -20,13 +19,13 @@ export class UserService {
     @Inject(AppEventsService) private readonly appEvents: AppEventsService,
   ) {}
 
-  async getAllUsers(query: z.infer<typeof AllUsersQuerySchema>): Promise<User[]> {
+  async getAllUsers(query: GetAllUsersQuery): Promise<User[]> {
     const where = await buildAllUsersWhere(this.prisma, query)
     return getUsers(this.prisma, where)
   }
 
   async getMatchingUsers(
-    query: LettersQuery,
+    query: GetMatchingUsersQuery,
   ): Promise<User[]> {
     const where = buildMatchingUsersWhere(query)
     return getMatchingUsers(this.prisma, where)

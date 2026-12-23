@@ -1,4 +1,4 @@
-import type { ProjectRole as SharedProjectRole } from '@cpn-console/shared'
+import type { PatchProjectRolesBody } from '@cpn-console/shared'
 import type { ProjectRole } from '@prisma/client'
 import type { ProjectRoleWithProject } from './project-roles-queries.utils'
 import { isSystemRoleType } from '@cpn-console/shared'
@@ -12,10 +12,6 @@ export interface ProjectRoleResponse {
   permissions: string
   userCount?: number
 }
-
-export type CreateProjectRoleInput = Omit<SharedProjectRole, 'position' | 'id' | 'projectId'>
-export type PatchProjectRoleInput = Pick<SharedProjectRole, 'id'> & Partial<Omit<SharedProjectRole, 'id' | 'projectId'>>
-export type PatchProjectRolesInput = PatchProjectRoleInput[]
 
 export function toProjectRoleResponse(
   role: ProjectRoleWithProject,
@@ -33,7 +29,7 @@ export function toProjectRoleResponse(
 export function buildUpdatedProjectRoles(
   projectSlug: string,
   dbRoles: ProjectRole[],
-  roles: PatchProjectRolesInput,
+  roles: PatchProjectRolesBody,
 ): { requestedPositionsCount: number, updatedRoles: ProjectRole[] } {
   const requestedPositions = new Set<number>()
   const updatedRoles: ProjectRole[] = []
@@ -60,7 +56,7 @@ export function validatePatchedProjectRolePositions(dbRolesCount: number, reques
   }
 }
 
-function validateProjectRolePatch(dbRole: ProjectRole, matchingRole: PatchProjectRoleInput): void {
+function validateProjectRolePatch(dbRole: ProjectRole, matchingRole: PatchProjectRolesBody[number]): void {
   if (isSystemRoleType(dbRole.type)) {
     throw new BadRequestException('Ce rôle système ne peut pas être modifié')
   }
@@ -77,7 +73,7 @@ function validateProjectRolePatch(dbRole: ProjectRole, matchingRole: PatchProjec
 function mergeProjectRolePatch(
   projectSlug: string,
   dbRole: ProjectRole,
-  matchingRole: PatchProjectRoleInput,
+  matchingRole: PatchProjectRolesBody[number],
 ): ProjectRole {
   const permissions = typeof matchingRole.permissions === 'string'
     ? BigInt(matchingRole.permissions)

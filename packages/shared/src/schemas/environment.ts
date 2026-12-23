@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { longestEnvironmentName } from '../utils/const.js'
 import { AtDatesToStringExtend } from './_utils.js'
@@ -66,9 +65,9 @@ export const EnvironmentSchema = z.object({
   stageId: z.string().uuid(),
   clusterId: z.string()
     .uuid(),
-  cpu: z.coerce.number().gte(0),
-  gpu: z.coerce.number().gte(0),
-  memory: z.coerce.number().gte(0),
+  cpu: z.coerce.number<number>().gte(0),
+  gpu: z.coerce.number<number>().gte(0),
+  memory: z.coerce.number<number>().gte(0),
   autosync: z.boolean(),
   labels: EnvironmentLabelsSchema.default({}),
 }).extend(AtDatesToStringExtend)
@@ -77,14 +76,14 @@ export const EnvironmentWithDeploymentsCountSchema = EnvironmentSchema.extend({
   deploymentsCount: z.number().int().gte(0),
 })
 
-export const CreateEnvironmentSchema = EnvironmentSchema.omit({
+export const CreateEnvironmentBodySchema = EnvironmentSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   projectId: true,
 })
 
-export const UpdateEnvironmentSchema = EnvironmentSchema.pick({
+export const UpdateEnvironmentBodySchema = EnvironmentSchema.pick({
   cpu: true,
   gpu: true,
   memory: true,
@@ -94,8 +93,8 @@ export const UpdateEnvironmentSchema = EnvironmentSchema.pick({
   labels: EnvironmentLabelsSchema.optional(),
 })
 
-export type EnvironmentLabels = Zod.infer<typeof EnvironmentLabelsSchema>
-export type Environment = Zod.infer<typeof EnvironmentSchema>
-export type EnvironmentWithDeploymentsCount = Zod.infer<typeof EnvironmentWithDeploymentsCountSchema>
-export type CreateEnvironment = Zod.infer<typeof CreateEnvironmentSchema>
-export type UpdateEnvironment = Zod.infer<typeof UpdateEnvironmentSchema>
+export type EnvironmentLabels = z.infer<typeof EnvironmentLabelsSchema>
+export type Environment = z.infer<typeof EnvironmentSchema>
+export type EnvironmentWithDeploymentsCount = z.infer<typeof EnvironmentWithDeploymentsCountSchema>
+export type CreateEnvironmentBody = z.infer<typeof CreateEnvironmentBodySchema>
+export type UpdateEnvironmentBody = z.infer<typeof UpdateEnvironmentBodySchema>

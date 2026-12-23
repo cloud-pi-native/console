@@ -1,21 +1,21 @@
-import type Zod from 'zod'
 import { z } from 'zod'
+import { CoerceDateToStringSchema } from './_utils.js'
 
 export const serviceChainStateEnum = ['opened', 'pending', 'success', 'failed'] as const
 export const ServiceChainStateZodEnum = z.enum(serviceChainStateEnum)
-export type ServiceChainState = Zod.infer<typeof ServiceChainStateZodEnum>
+export type ServiceChainState = z.infer<typeof ServiceChainStateZodEnum>
 
 export const serviceChainNetworkEnum = ['RIE', 'INTERNET'] as const
 export const ServiceChainNetworkZodEnum = z.enum(serviceChainNetworkEnum)
-export type ServiceChainNetwork = Zod.infer<typeof ServiceChainNetworkZodEnum>
+export type ServiceChainNetwork = z.infer<typeof ServiceChainNetworkZodEnum>
 
 export const serviceChainLocationEnum = ['SIR', 'SIL'] as const
 export const ServiceChainLocationZodEnum = z.enum(serviceChainLocationEnum)
-export type ServiceChainLocation = Zod.infer<typeof ServiceChainLocationZodEnum>
+export type ServiceChainLocation = z.infer<typeof ServiceChainLocationZodEnum>
 
 export const serviceChainEnvironmentEnum = ['INT', 'PROD', 'BAS'] as const
 export const ServiceChainEnvironmentZodEnum = z.enum(serviceChainEnvironmentEnum)
-export type ServiceChainEnvironment = Zod.infer<
+export type ServiceChainEnvironment = z.infer<
   typeof ServiceChainEnvironmentZodEnum
 >
 
@@ -27,20 +27,20 @@ export const ServiceChainSchema = z.object({
     z.string(),
   pai: z.string(),
   network: ServiceChainNetworkZodEnum,
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
+  createdAt: CoerceDateToStringSchema,
+  updatedAt: CoerceDateToStringSchema,
 })
-export type ServiceChain = Zod.infer<typeof ServiceChainSchema>
+export type ServiceChain = z.infer<typeof ServiceChainSchema>
 
 export const ServiceChainListSchema = z.array(ServiceChainSchema)
-export type ServiceChainList = Zod.infer<typeof ServiceChainListSchema>
+export type ServiceChainList = z.infer<typeof ServiceChainListSchema>
 
 export const ServiceChainDetailsSchema = ServiceChainSchema.extend({
   validationId: z.string().uuid(),
   validatedBy: z.nullable(z.string().uuid()),
   ref: z.nullable(z.string().uuid()),
   location: ServiceChainLocationZodEnum,
-  targetAddress: z.string().ip(),
+  targetAddress: z.union([z.ipv4(), z.ipv6()]),
   projectId: z.string().uuid(),
   env: ServiceChainEnvironmentZodEnum,
   subjectAlternativeName: z.array(
@@ -52,10 +52,10 @@ export const ServiceChainDetailsSchema = ServiceChainSchema.extend({
     maxFileSize: z.number(),
   })),
   websocket: z.boolean(),
-  ipWhiteList: z.array(z.string().cidr()),
+  ipWhiteList: z.array(z.union([z.cidrv4(), z.cidrv6()])),
   sslOutgoing: z.boolean(),
 })
-export type ServiceChainDetails = Zod.infer<typeof ServiceChainDetailsSchema>
+export type ServiceChainDetails = z.infer<typeof ServiceChainDetailsSchema>
 
 // JSON as String validation through Zod. Instead of adding yet-another-dependency,
 // I merely copied the code as-is.
@@ -75,22 +75,22 @@ const jsonSchema: z.ZodType<Json> = z.lazy(() =>
   z.union([
     literalSchema,
     z.array(jsonSchema),
-    z.record(jsonSchema),
+    z.record(z.string(), jsonSchema),
   ]),
-)
+).meta({ id: 'JsonValue' })
 export const json = () => jsonSchema
 
 export const serviceChainFlowStateEnum = ['opened', 'pending', 'success', 'failed'] as const
 export const ServiceChainFlowStateZodEnum = z.enum(serviceChainFlowStateEnum)
-export type ServiceChainFlowState = Zod.infer<typeof ServiceChainFlowStateZodEnum>
+export type ServiceChainFlowState = z.infer<typeof ServiceChainFlowStateZodEnum>
 
 export const ServiceChainFlowDetailsSchema = z.object({
   state: ServiceChainFlowStateZodEnum,
   input: json(),
   output: json(),
-  updatedAt: z.coerce.date(),
+  updatedAt: CoerceDateToStringSchema,
 })
-export type ServiceChainFlowDetails = Zod.infer<typeof ServiceChainFlowDetailsSchema>
+export type ServiceChainFlowDetails = z.infer<typeof ServiceChainFlowDetailsSchema>
 
 export const ServiceChainFlowsSchema = z.object({
   reserve_ip: ServiceChainFlowDetailsSchema,
@@ -100,4 +100,4 @@ export const ServiceChainFlowsSchema = z.object({
   dns_request: ServiceChainFlowDetailsSchema,
 })
 // Flows is on object, so always used in plural sense
-export type ServiceChainFlows = Zod.infer<typeof ServiceChainFlowsSchema>
+export type ServiceChainFlows = z.infer<typeof ServiceChainFlowsSchema>

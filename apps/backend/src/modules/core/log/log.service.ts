@@ -1,5 +1,5 @@
-import type { AdminLogsQuery } from '@cpn-console/shared'
-import type { Prisma } from '@prisma/client'
+import type { CleanLog, GetLogsQuery } from '@cpn-console/shared'
+import type { Log, Prisma } from '@prisma/client'
 import { CleanLogSchema, exclude } from '@cpn-console/shared'
 import { Inject, Injectable } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
@@ -22,6 +22,11 @@ export interface LogData {
   [key: string]: unknown
 }
 
+export interface LogPage {
+  total: number
+  logs: Log[] | CleanLog[]
+}
+
 interface AddLogArgs {
   action: string
   data: LogData
@@ -36,7 +41,7 @@ export class LogService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
   ) {}
 
-  async getLogs(params: AdminLogsQuery) {
+  async getLogs(params: GetLogsQuery): Promise<LogPage> {
     const [total, logs] = await this.getLogsWithCount(params.projectId, params.offset, params.limit)
 
     return {

@@ -1,4 +1,4 @@
-import type { projectContract } from '@cpn-console/shared'
+import type { CreateProjectBody, ListProjectsQuery, UpdateProjectBody } from '@cpn-console/shared'
 import type { ConfigType } from '@nestjs/config'
 import type { Prisma } from '@prisma/client'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
@@ -49,7 +49,7 @@ export class ProjectService {
 
   @StartActiveSpan()
   async listProjects(
-    query: typeof projectContract.listProjects.query._type,
+    query: ListProjectsQuery,
     user: UserContext,
   ): Promise<ProjectWithDetails[]> {
     const span = trace.getActiveSpan()
@@ -92,7 +92,7 @@ export class ProjectService {
 
   @StartActiveSpan()
   async create(
-    body: typeof projectContract.createProject.body._type,
+    body: CreateProjectBody,
     requestorUserId: string,
     requestId?: string,
   ): Promise<ProjectWithDetails> {
@@ -136,7 +136,7 @@ export class ProjectService {
   }
 
   async update(
-    body: typeof projectContract.updateProject.body._type,
+    body: UpdateProjectBody,
     user: UserContext,
     projectId: string,
     requestId?: string,
@@ -300,7 +300,7 @@ export class ProjectService {
   }
 
   private stripProjectUpdateBody(
-    body: typeof projectContract.updateProject.body._type,
+    body: UpdateProjectBody,
     user: UserContext,
     project: ProjectUpdateContext,
   ): { effectiveData: Record<string, unknown>, strippedKeys: string[] } {

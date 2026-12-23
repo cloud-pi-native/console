@@ -1,6 +1,7 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
-import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common'
+import { applyDecorators, Inject, Injectable, Logger, UnauthorizedException, UseGuards } from '@nestjs/common'
+import { ApiSecurity } from '@nestjs/swagger'
 import { AuthService } from '../../auth/auth.service'
 import { UserPermissionPolicy } from './user-policy.service'
 import { UserPermissionService } from './user.service'
@@ -59,4 +60,9 @@ export class UserGuard implements CanActivate {
   private validate(policy: ReturnType<UserPermissionPolicy['build']>, user: Awaited<ReturnType<UserGuard['authenticate']>>) {
     this.userService.validate(policy, user)
   }
+}
+
+// Either credential is accepted (see AuthService): one requirement per scheme
+export function RequireUser() {
+  return applyDecorators(UseGuards(UserGuard), ApiSecurity('dsoToken'), ApiSecurity('keycloakJwt'))
 }

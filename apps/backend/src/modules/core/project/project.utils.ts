@@ -1,4 +1,4 @@
-import type { CreateProjectBody, projectContract } from '@cpn-console/shared'
+import type { CreateProjectBody, ListProjectsQuery } from '@cpn-console/shared'
 import type { Prisma } from '@prisma/client'
 import type { ProjectWithDetails } from './project-queries.utils'
 import { PROJECT_PERMS, ProjectSchemaV2, ProjectStatusSchema } from '@cpn-console/shared'
@@ -136,7 +136,7 @@ export function generateProjectV2(project: ProjectWithDetails) {
 }
 
 export function generateProjectWhereInput(opts: {
-  query: typeof projectContract.listProjects.query._type
+  query: ListProjectsQuery
   requestorUserId: string
   appVersion: string
 }): Prisma.ProjectWhereInput[] {

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ConditionalModule } from '@nestjs/config'
 import { TerminusModule } from '@nestjs/terminus'
-import { optIn } from 'src/utils/config.utils'
+import { optIn } from '../../../utils/config.utils'
 import { DatabaseModule } from '../../infrastructure/database/database.module'
 import { ArgoCDModule } from '../../integrations/argocd/argocd.module'
 import { GitlabModule } from '../../integrations/gitlab/gitlab.module'

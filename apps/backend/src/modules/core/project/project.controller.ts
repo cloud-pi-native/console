@@ -1,19 +1,19 @@
-import type { ProjectV2 } from '@cpn-console/shared'
+import type { CreateProjectBody, ListProjectsQuery, ProjectV2, UpdateProjectBody } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
-import { AdminAuthorized, projectContract } from '@cpn-console/shared'
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
+import { AdminAuthorized, CreateProjectBodySchema, ErrorSchema, ListProjectsQuerySchema, projectContract, UpdateProjectBodySchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
 import { json2csv } from 'json-2-csv'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectAccess } from '../../infrastructure/permission/project/project-access.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
-import { ProjectGuard } from '../../infrastructure/permission/project/project.guard'
+import { RequireProject } from '../../infrastructure/permission/project/project.guard'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ProjectService } from './project.service'
 import { generateProjectV2 } from './project.utils'
 
@@ -24,16 +24,26 @@ export class ProjectController {
   ) {}
 
   @Get('/data')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Download projects csv report',
+    description: 'Retrieve all projects data for download as CSV file.',
+  })
+  @ApiOkResponse({ standardSchema: projectContract.getProjectsData.responses[200] })
+  @RequireUser()
   @RequireAdminPermission('Manage')
   async getProjectsData(): Promise<string> {
     return json2csv(await this.project.getProjectsData())
   }
 
   @Get('')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get projects',
+    description: 'Get projects with filters',
+  })
+  @ApiOkResponse({ standardSchema: projectContract.listProjects.responses[200] })
+  @RequireUser()
   async list(
-    @Query(new ZodValidationPipe(projectContract.listProjects.query)) query: typeof projectContract.listProjects.query._type,
+    @Query({ schema: ListProjectsQuerySchema }) query: ListProjectsQuery,
     @AuthUser() user: UserContext,
   ): Promise<ProjectV2[]> {
     if (query.filter === 'all' && !AdminAuthorized.Manage(user.adminPermissions)) {
@@ -43,11 +53,16 @@ export class ProjectController {
   }
 
   @Post('')
+  @ApiOperation({
+    summary: 'Create project',
+    description: 'Create a new project.',
+  })
+  @ApiCreatedResponse({ standardSchema: projectContract.createProject.responses[201] })
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageProjects')
   async create(
-    @Body(new ZodValidationPipe(projectContract.createProject.body)) body: typeof projectContract.createProject.body._type,
+    @Body({ schema: CreateProjectBodySchema }) body: CreateProjectBody,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<ProjectV2> {
@@ -55,7 +70,13 @@ export class ProjectController {
   }
 
   @Get('/:projectId')
-  @UseGuards(ProjectGuard)
+  @ApiOperation({
+    summary: 'Get a project',
+    description: 'Get a project',
+  })
+  @ApiParam({ name: 'projectId', type: String })
+  @ApiOkResponse({ standardSchema: projectContract.getProject.responses[200] })
+  @RequireProject()
   @RequireProjectAccess()
   async get(
     @Project() project: ProjectContext,
@@ -64,22 +85,35 @@ export class ProjectController {
   }
 
   @Put('/:projectId')
+  @ApiOperation({
+    summary: 'Update project',
+    description: 'Update a project.',
+  })
+  @ApiParam({ name: 'projectId', type: String })
+  @ApiOkResponse({ standardSchema: projectContract.updateProject.responses[200] })
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ProjectGuard)
+  @RequireProject()
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectPermission('Manage')
   async update(
-    @Body(new ZodValidationPipe(projectContract.updateProject.body)) data: typeof projectContract.updateProject.body._type,
+    @Body({ schema: UpdateProjectBodySchema }) body: UpdateProjectBody,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<ProjectV2> {
-    return generateProjectV2(await this.project.update(data, user, project.id, request.id))
+    return generateProjectV2(await this.project.update(body, user, project.id, request.id))
   }
 
   @Delete('/:projectId')
+  @ApiOperation({
+    summary: 'Delete project',
+    description: 'Delete a project.',
+  })
+  @ApiParam({ name: 'projectId', type: String })
+  @ApiNoContentResponse()
+  @ApiUnprocessableEntityResponse({ standardSchema: ErrorSchema })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(ProjectGuard)
+  @RequireProject()
   @RequireProjectPermission('Manage')
   async archive(
     @Project() project: ProjectContext,

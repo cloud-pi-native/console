@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type {
-  CreateProjectData,
+  CreateProjectBody,
 } from '@cpn-console/shared'
 import type { Ref } from 'vue'
 import {
@@ -25,7 +25,7 @@ const buttonState = ref({
   isCreating: false,
 })
 
-const project = ref<CreateProjectData>({
+const project = ref<CreateProjectBody>({
   name: '',
   description: '',
   limitless: false,

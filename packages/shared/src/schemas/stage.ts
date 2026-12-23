@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 
 export const StageSchema = z.object({
@@ -11,4 +10,18 @@ export const StageSchema = z.object({
   clusterIds: z.string().uuid().array(),
 })
 
-export type Stage = Zod.infer<typeof StageSchema>
+export const CreateStageBodySchema = StageSchema.omit({ id: true }).partial({ clusterIds: true })
+
+export const UpdateStageBodySchema = StageSchema.pick({ clusterIds: true, name: true })
+
+export const StageAssociatedEnvironmentsSchema = z.array(z.object({
+  project: z.string(),
+  name: z.string(),
+  cluster: z.string(),
+  owner: z.string().optional(),
+}))
+
+export type Stage = z.infer<typeof StageSchema>
+export type CreateStageBody = z.infer<typeof CreateStageBodySchema>
+export type UpdateStageBody = z.infer<typeof UpdateStageBodySchema>
+export type StageAssociatedEnvironments = z.infer<typeof StageAssociatedEnvironmentsSchema>

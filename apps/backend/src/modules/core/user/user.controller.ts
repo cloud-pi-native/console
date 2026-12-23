@@ -1,13 +1,12 @@
-import type { AllUsers, LettersQuery, MatchingUsers, PatchUsers, PatchUsersBody } from '@cpn-console/shared'
+import type { GetAllUsersQuery, GetMatchingUsersQuery, PatchUsersBody, User } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import type { z } from 'zod'
-import { AllUsersQuerySchema, MatchingUsersQuerySchema, PatchUsersBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Get, Inject, Patch, Query, Req, UseGuards } from '@nestjs/common'
+import { ErrorSchema, GetAllUsersQuerySchema, GetMatchingUsersQuerySchema, PatchUsersBodySchema, UserSchema } from '@cpn-console/shared'
+import { Body, Controller, Get, Inject, Patch, Query, Req } from '@nestjs/common'
+import { ApiOkResponse, ApiOperation, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { UserService } from './user.service'
 import { toContractUser } from './user.utils'
 
@@ -16,33 +15,49 @@ export class UserController {
   constructor(@Inject(UserService) private readonly userService: UserService) {}
 
   @Get()
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get all users',
+    description: 'Get all users.',
+  })
+  @ApiOkResponse({ standardSchema: UserSchema.array() })
+  @RequireUser()
   @RequireAdminPermission('ManageUsers')
   async getAllUsers(
-    @Query(new ZodValidationPipe(AllUsersQuerySchema)) query: z.infer<typeof AllUsersQuerySchema>,
-  ): Promise<AllUsers> {
+    @Query({ schema: GetAllUsersQuerySchema }) query: GetAllUsersQuery,
+  ): Promise<User[]> {
     const users = await this.userService.getAllUsers(query)
     return users.map(toContractUser)
   }
 
   @Get('matching')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get users by letters matching',
+    description: 'Retrieved users by letters matching.',
+  })
+  @ApiOkResponse({ standardSchema: UserSchema.array() })
+  @RequireUser()
   async getMatchingUsers(
-    @Query(new ZodValidationPipe(MatchingUsersQuerySchema)) query: LettersQuery,
-  ): Promise<MatchingUsers> {
+    @Query({ schema: GetMatchingUsersQuerySchema }) query: GetMatchingUsersQuery,
+  ): Promise<User[]> {
     const users = await this.userService.getMatchingUsers(query)
     return users.map(toContractUser)
   }
 
   @Patch()
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Patch users',
+    description: 'Update user admin role.',
+  })
+  @ApiOkResponse({ standardSchema: UserSchema.array() })
+  @ApiUnprocessableEntityResponse({ standardSchema: ErrorSchema })
+  @RequireUser()
   @RequireAdminPermission('ManageUsers')
   async patchUsers(
-    @Body(new ZodValidationPipe(PatchUsersBodySchema)) users: PatchUsersBody,
+    @Body({ schema: PatchUsersBodySchema }) body: PatchUsersBody,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
-  ): Promise<PatchUsers> {
-    const updatedUsers = await this.userService.patchUsers(users, user.userId, request.id)
+  ): Promise<User[]> {
+    const updatedUsers = await this.userService.patchUsers(body, user.userId, request.id)
     return updatedUsers.map(toContractUser)
   }
 }

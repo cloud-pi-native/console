@@ -1,8 +1,5 @@
+import type { CreateProjectRoleBody, PatchProjectRolesBody } from '@cpn-console/shared'
 import type { Project, ProjectRole } from '@prisma/client'
-import type {
-  CreateProjectRoleInput,
-  PatchProjectRolesInput,
-} from './project-roles.utils'
 import { isSystemRoleType } from '@cpn-console/shared'
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
@@ -30,7 +27,7 @@ export class ProjectRolesService {
     return roles.map(role => toProjectRoleResponse(role))
   }
 
-  async update(projectId: Project['id'], roles: PatchProjectRolesInput) {
+  async update(projectId: Project['id'], roles: PatchProjectRolesBody) {
     const project = await getProjectBySlug(this.prisma, projectId)
     if (!project) throw new NotFoundException('Projet introuvable')
 
@@ -46,7 +43,7 @@ export class ProjectRolesService {
     return this.list(projectId)
   }
 
-  async create(projectId: Project['id'], role: CreateProjectRoleInput) {
+  async create(projectId: Project['id'], role: CreateProjectRoleBody) {
     const project = await getProjectBySlug(this.prisma, projectId)
     if (!project) throw new NotFoundException('Projet introuvable')
     if (isSystemRoleType(role.type)) {

@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { longestDeploymentName } from '../utils/const.js'
 import { AtDatesToStringExtend } from './_utils.js'
@@ -112,7 +111,7 @@ const WritableDeploymentSourceBaseSchema = DeploymentSourceBaseSchema.omit({
 
 // First-class writable deployment source schemas, tagged like DeploymentSourceSchema:
 // parsing proves the ref is present whenever external entries are.
-// CreateDeploymentSchema / UpdateDeploymentSchema compose these.
+// CreateDeploymentBodySchema / UpdateDeploymentBodySchema compose these.
 export const CreateDeploymentSourceSchema = z.discriminatedUnion('useExternalValues', [
   WritableDeploymentSourceBaseSchema.extend({
     useExternalValues: z.literal(false),
@@ -139,7 +138,7 @@ export const UpdateDeploymentSourceSchema = z.discriminatedUnion('useExternalVal
   }),
 ])
 
-export const CreateDeploymentSchema = DeploymentSchema.omit({
+export const CreateDeploymentBodySchema = DeploymentSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -148,21 +147,21 @@ export const CreateDeploymentSchema = DeploymentSchema.omit({
   deploymentSources: CreateDeploymentSourceSchema.array().min(1, 'Au moins une source de déploiement est requise'),
 })
 
-export const UpdateDeploymentSchema = CreateDeploymentSchema.extend({
+export const UpdateDeploymentBodySchema = CreateDeploymentBodySchema.extend({
   deploymentSources: UpdateDeploymentSourceSchema.array().min(1, 'Au moins une source de déploiement est requise'),
 })
 
-export type DeploymentInternalValueSource = Zod.infer<typeof DeploymentInternalValueSourceSchema>
-export type DeploymentExternalValueSource = Zod.infer<typeof DeploymentExternalValueSourceSchema>
-export type DeploymentExternalValuesRef = Zod.infer<typeof DeploymentExternalValuesRefSchema>
-export type WritableDeploymentExternalValuesRef = Zod.infer<typeof WritableDeploymentExternalValuesRefSchema>
-export type DeploymentValueSource = Zod.infer<typeof DeploymentValueSourceSchema>
-export type DeploymentSource = Zod.infer<typeof DeploymentSourceSchema>
-export type CreateDeploymentValueSource = Zod.infer<typeof CreateDeploymentValueSourceSchema>
-export type UpdateDeploymentValueSource = Zod.infer<typeof UpdateDeploymentValueSourceSchema>
-export type UpdateDeploymentInternalValueSource = Zod.infer<typeof UpdateInternalValueSourceSchema>
-export type CreateDeploymentSource = Zod.infer<typeof CreateDeploymentSourceSchema>
-export type UpdateDeploymentSource = Zod.infer<typeof UpdateDeploymentSourceSchema>
-export type Deployment = Zod.infer<typeof DeploymentSchema>
-export type CreateDeployment = Zod.infer<typeof CreateDeploymentSchema>
-export type UpdateDeployment = Zod.infer<typeof UpdateDeploymentSchema>
+export type DeploymentInternalValueSource = z.infer<typeof DeploymentInternalValueSourceSchema>
+export type DeploymentExternalValueSource = z.infer<typeof DeploymentExternalValueSourceSchema>
+export type DeploymentExternalValuesRef = z.infer<typeof DeploymentExternalValuesRefSchema>
+export type WritableDeploymentExternalValuesRef = z.infer<typeof WritableDeploymentExternalValuesRefSchema>
+export type DeploymentValueSource = z.infer<typeof DeploymentValueSourceSchema>
+export type DeploymentSource = z.infer<typeof DeploymentSourceSchema>
+export type CreateDeploymentValueSource = z.infer<typeof CreateDeploymentValueSourceSchema>
+export type UpdateDeploymentValueSource = z.infer<typeof UpdateDeploymentValueSourceSchema>
+export type UpdateDeploymentInternalValueSource = z.infer<typeof UpdateInternalValueSourceSchema>
+export type CreateDeploymentSource = z.infer<typeof CreateDeploymentSourceSchema>
+export type UpdateDeploymentSource = z.infer<typeof UpdateDeploymentSourceSchema>
+export type Deployment = z.infer<typeof DeploymentSchema>
+export type CreateDeploymentBody = z.infer<typeof CreateDeploymentBodySchema>
+export type UpdateDeploymentBody = z.infer<typeof UpdateDeploymentBodySchema>

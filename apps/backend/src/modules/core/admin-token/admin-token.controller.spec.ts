@@ -38,11 +38,11 @@ describe('adminTokenController', () => {
   it('delegates list with withRevoked coerced to boolean and serializes permissions', async () => {
     service.list.mockResolvedValue([token])
 
-    const [listed] = await controller.list(true)
+    const [listed] = await controller.list({ withRevoked: true })
     expect(listed.permissions).toBe('0')
     expect(service.list).toHaveBeenCalledWith(true)
 
-    await controller.list(false)
+    await controller.list({ withRevoked: false })
     expect(service.list).toHaveBeenLastCalledWith(false)
   })
 

@@ -1,4 +1,4 @@
-import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { BadRequestException } from '@nestjs/common'
@@ -27,14 +27,14 @@ describe('environmentValidationService', () => {
     gpu: 0,
     memory: 4,
     autosync: true,
-  } satisfies CreateEnvironment
+  } satisfies CreateEnvironmentBody
 
   const validUpdateEnvironment = {
     cpu: 4,
     gpu: 1,
     memory: 8,
     autosync: false,
-  } satisfies UpdateEnvironment
+  } satisfies UpdateEnvironmentBody
 
   beforeEach(async () => {
     datastore = mockDeep<EnvironmentDatastoreService>()

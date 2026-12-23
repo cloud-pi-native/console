@@ -31,7 +31,7 @@ const harborFeatureSchema = z.object({
   for (const [robot, days] of [['RO', raw.HARBOR_ROBOT_EXPIRATION_RO_DAYS], ['RW', raw.HARBOR_ROBOT_EXPIRATION_RW_DAYS], ['PROJECT', raw.HARBOR_ROBOT_EXPIRATION_PROJECT_DAYS]] as const) {
     if (days > 0 && raw.HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS >= days) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS (${raw.HARBOR_ROBOT_ROTATION_THRESHOLD_DAYS}) must be strictly lower than HARBOR_ROBOT_EXPIRATION_${robot}_DAYS (${days})`,
       })
     }
