@@ -1,10 +1,18 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { TestingModule } from '@nestjs/testing'
 import type { MockProxy } from 'vitest-mock-extended'
 import { AllUsersQuerySchema } from '@cpn-console/shared'
+import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mock } from 'vitest-mock-extended'
+import { AuthService } from '../../infrastructure/auth/auth.service'
+import { DsoTokenService } from '../../infrastructure/auth/dso-token/dso-token.service'
+import { KeycloakJwtService } from '../../infrastructure/auth/keycloak-jwt/keycloak-jwt.service'
+import { UserPermissionPolicy } from '../../infrastructure/permission/user/user-policy.service'
+import { makeUserContext } from '../../infrastructure/permission/user/user-testing.utils'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
+import { UserPermissionService } from '../../infrastructure/permission/user/user.service'
 import { makeUser } from './user-testing.utils'
 import { UserController } from './user.controller'
 import { UserService } from './user.service'
@@ -61,5 +69,56 @@ describe('userController', () => {
 
     expect(await controller.patchUsers(body)).toEqual(users.map(toContractUser))
     expect(service.patchUsers).toHaveBeenCalledWith(body)
+  })
+})
+
+describe('userController authentication', () => {
+  let app: NestFastifyApplication
+  let service: MockProxy<UserService>
+  let keycloakJwtService: MockProxy<KeycloakJwtService>
+
+  beforeEach(async () => {
+    service = mock<UserService>()
+    keycloakJwtService = mock<KeycloakJwtService>()
+
+    const module = await Test.createTestingModule({
+      controllers: [UserController],
+      providers: [
+        AuthService,
+        UserPermissionPolicy,
+        UserPermissionService,
+        { provide: UserService, useValue: service },
+        { provide: DsoTokenService, useValue: mock<DsoTokenService>() },
+        { provide: KeycloakJwtService, useValue: keycloakJwtService },
+      ],
+    }).compile()
+
+    app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
+    await app.init()
+  })
+
+  afterEach(async () => {
+    await app.close()
+  })
+
+  it('rejects an unauthenticated matching search with 401 before reaching the service', async () => {
+    service.getMatchingUsers.mockResolvedValue([makeUser()])
+
+    const response = await app.inject({ method: 'GET', url: '/api/v1/users/matching?letters=ab' })
+
+    expect(response.statusCode).toEqual(401)
+    expect(service.getMatchingUsers).not.toHaveBeenCalled()
+  })
+
+  it('serves the matching search to an authenticated user without admin permissions', async () => {
+    const user = makeUser()
+    service.getMatchingUsers.mockResolvedValue([user])
+    keycloakJwtService.authenticate.mockResolvedValue(makeUserContext({ adminPermissions: 0n }))
+
+    const response = await app.inject({ method: 'GET', url: '/api/v1/users/matching?letters=ab' })
+
+    expect(response.statusCode).toEqual(200)
+    expect(response.json()).toEqual([expect.objectContaining({ id: user.id })])
+    expect(service.getMatchingUsers).toHaveBeenCalledWith({ letters: 'ab' })
   })
 })
