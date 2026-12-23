@@ -23,6 +23,7 @@ export class UserController {
   }
 
   @Get('matching')
+  @UseGuards(UserGuard)
   async getMatchingUsers(
     @Query(new ZodValidationPipe(MatchingUsersQuerySchema)) query: LettersQuery,
   ): Promise<MatchingUsers> {
