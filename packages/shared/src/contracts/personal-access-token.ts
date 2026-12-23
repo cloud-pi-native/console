@@ -9,6 +9,8 @@ export const personalAccessTokenContract = contractInstance.router({
   listPersonalAccessTokens: {
     method: 'GET',
     path: '',
+    summary: 'Get personal access tokens',
+    description: 'Get the personal access tokens of the authenticated user.',
     responses: {
       200: PersonalAccessTokenSchema.array(),
       400: ErrorSchema,
@@ -21,6 +23,8 @@ export const personalAccessTokenContract = contractInstance.router({
   createPersonalAccessToken: {
     method: 'POST',
     path: '',
+    summary: 'Create personal access token',
+    description: 'Create a personal access token for the authenticated user. Its secret value (password) is returned only in this response.',
     body: CreatePersonalAccessTokenBodySchema,
     responses: {
       201: ExposedPersonalAccessTokenSchema,
@@ -34,6 +38,8 @@ export const personalAccessTokenContract = contractInstance.router({
   deletePersonalAccessToken: {
     method: 'DELETE',
     path: `/:tokenId`,
+    summary: 'Delete personal access token',
+    description: 'Delete a personal access token of the authenticated user by its ID.',
     pathParams: z.object({ tokenId: z.string().uuid() }),
     body: ContractNoBody,
     responses: {

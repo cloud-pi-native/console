@@ -10,6 +10,8 @@ export const adminTokenContract = contractInstance.router({
   listAdminTokens: {
     method: 'GET',
     path: '',
+    summary: 'Get admin tokens',
+    description: 'Get all admin tokens. Revoked tokens are listed only with withRevoked=true.',
     query: z.object({
       withRevoked: CoerceBooleanSchema
         .optional(),
@@ -26,6 +28,8 @@ export const adminTokenContract = contractInstance.router({
   createAdminToken: {
     method: 'POST',
     path: '',
+    summary: 'Create admin token',
+    description: 'Create an admin token. Its secret value (password) is returned only in this response.',
     body: AdminTokenSchema.pick({ name: true, permissions: true, expirationDate: true }).required(),
     responses: {
       201: ExposedAdminTokenSchema,
@@ -39,6 +43,8 @@ export const adminTokenContract = contractInstance.router({
   deleteAdminToken: {
     method: 'DELETE',
     path: `/:tokenId`,
+    summary: 'Revoke admin token',
+    description: 'Revoke an admin token by its ID.',
     pathParams: z.object({ tokenId: z.string().uuid() }),
     body: ContractNoBody,
     responses: {
