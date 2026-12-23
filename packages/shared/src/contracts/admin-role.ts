@@ -9,6 +9,8 @@ export const adminRoleContract = contractInstance.router({
   listAdminRoles: {
     method: 'GET',
     path: '',
+    summary: 'Get admin roles',
+    description: 'Get all admin roles.',
     responses: {
       200: AdminRoleSchema.array(),
       400: ErrorSchema,
@@ -21,6 +23,8 @@ export const adminRoleContract = contractInstance.router({
   createAdminRole: {
     method: 'POST',
     path: '',
+    summary: 'Create admin role',
+    description: 'Create a new admin role and return the updated list of admin roles.',
     body: AdminRoleSchema.pick({ name: true }),
     responses: {
       201: AdminRoleSchema.array(),
@@ -35,6 +39,8 @@ export const adminRoleContract = contractInstance.router({
   patchAdminRoles: {
     method: 'PATCH',
     path: '',
+    summary: 'Update admin roles',
+    description: 'Update several admin roles at once and return the updated list of admin roles.',
     body: AdminRoleSchema.partial({ name: true, permissions: true, position: true, oidcGroup: true, type: true }).array(),
     responses: {
       200: AdminRoleSchema.array(),
@@ -49,6 +55,8 @@ export const adminRoleContract = contractInstance.router({
   adminRoleMemberCounts: {
     method: 'GET',
     path: `/member-counts`,
+    summary: 'Count admin role members',
+    description: 'Get the number of members of each admin role, keyed by role ID.',
     responses: {
       200: z.record(z.number().min(0)), // Record<role uuid, number of member>
       400: ErrorSchema,
@@ -61,6 +69,8 @@ export const adminRoleContract = contractInstance.router({
   deleteAdminRole: {
     method: 'DELETE',
     path: `/:roleId`,
+    summary: 'Delete admin role',
+    description: 'Delete an admin role by its ID.',
     pathParams: z.object({
       roleId: z.string().uuid(),
     }),
