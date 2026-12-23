@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { pluginsPopulatedManifests } from './config.js'
 
@@ -8,8 +7,6 @@ export const serviceUrl = z.object({
   description: z.string()
     .optional(),
 })
-
-export type ServiceUrl = Zod.infer<typeof serviceUrl>
 
 export const ServiceSchema = z.object({
   description: z.string()
@@ -24,9 +21,6 @@ export const ServiceSchema = z.object({
 
 export const permissionTarget = z.enum(['user', 'admin']).default('user')
 
-export type PermissionTarget = Zod.infer<typeof permissionTarget>
-export type ProjectService = Zod.infer<typeof ServiceSchema>
-
 export const ServiceHealthSchema = z.object({
   name: z.string(),
   status: z.enum(['OK', 'Dégradé', 'En échec', 'Inconnu']),
@@ -34,3 +28,16 @@ export const ServiceHealthSchema = z.object({
   lastUpdateTimestamp: z.number(),
   message: z.string(),
 })
+
+export const GetServicesQuerySchema = z.object({ permissionTarget })
+
+export const ServiceHealthDetailsSchema = ServiceHealthSchema.extend({
+  cause: z.string().optional(),
+})
+
+export type ServiceUrl = z.infer<typeof serviceUrl>
+export type PermissionTarget = z.infer<typeof permissionTarget>
+export type ProjectService = z.infer<typeof ServiceSchema>
+export type GetServicesQuery = z.infer<typeof GetServicesQuerySchema>
+export type ServiceHealth = z.infer<typeof ServiceHealthSchema>
+export type ServiceHealthDetails = z.infer<typeof ServiceHealthDetailsSchema>

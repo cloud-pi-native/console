@@ -1,4 +1,4 @@
-import type { CreateRepository, UpdateRepository } from '@cpn-console/shared'
+import type { CreateRepositoryBody, UpdateRepositoryBody } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
 import { describe, expect, it } from 'vitest'
 import { buildRepositoryCreateData, buildRepositoryUpdateData, parseRepositoryCredentialUpdate } from './repository.utils'
@@ -16,7 +16,7 @@ describe('buildRepositoryCreateData', () => {
       deployRevision: faker.git.branch(),
       deployPath: faker.system.directoryPath(),
       helmValuesFiles: `${faker.word.noun()}.yaml`,
-    } satisfies CreateRepository
+    } satisfies CreateRepositoryBody
 
     const result = buildRepositoryCreateData(projectId, data)
 
@@ -45,7 +45,7 @@ describe('buildRepositoryCreateData', () => {
       deployRevision: 'HEAD',
       deployPath: '.',
       helmValuesFiles: '',
-    } satisfies CreateRepository
+    } satisfies CreateRepositoryBody
 
     const result = buildRepositoryCreateData(projectId, data)
 
@@ -66,7 +66,7 @@ describe('buildRepositoryCreateData', () => {
 
 describe('buildRepositoryUpdateData', () => {
   it('never persists the external token', () => {
-    const data = { externalToken: faker.string.alphanumeric(16), isPrivate: true } satisfies UpdateRepository
+    const data = { externalToken: faker.string.alphanumeric(16), isPrivate: true } satisfies UpdateRepositoryBody
 
     const result = buildRepositoryUpdateData(data)
 
@@ -75,7 +75,7 @@ describe('buildRepositoryUpdateData', () => {
   })
 
   it('keeps the stored external username when the repository becomes public', () => {
-    const data = { isPrivate: false, externalUserName: faker.internet.username() } satisfies UpdateRepository
+    const data = { isPrivate: false, externalUserName: faker.internet.username() } satisfies UpdateRepositoryBody
 
     const result = buildRepositoryUpdateData(data)
 
@@ -85,7 +85,7 @@ describe('buildRepositoryUpdateData', () => {
 
   it('updates the external username when the repository stays private', () => {
     const externalUserName = faker.internet.username()
-    const data = { isPrivate: true, externalUserName } satisfies UpdateRepository
+    const data = { isPrivate: true, externalUserName } satisfies UpdateRepositoryBody
 
     const result = buildRepositoryUpdateData(data)
 
@@ -99,7 +99,7 @@ describe('buildRepositoryUpdateData', () => {
       deployRevision: faker.git.branch(),
       deployPath: faker.system.directoryPath(),
       helmValuesFiles: `${faker.word.noun()}.yaml`,
-    } satisfies UpdateRepository
+    } satisfies UpdateRepositoryBody
 
     const result = buildRepositoryUpdateData(data)
 

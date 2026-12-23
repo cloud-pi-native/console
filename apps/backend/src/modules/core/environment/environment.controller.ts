@@ -1,27 +1,33 @@
-import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { Environment } from '@prisma/client'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import type { EnvironmentWithStage } from './environment-datastore.service'
-import { CreateEnvironmentSchema, UpdateEnvironmentSchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { CreateEnvironmentBodySchema, EnvironmentSchema, EnvironmentWithDeploymentsCountSchema, UpdateEnvironmentBodySchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
-import { ProjectGuard } from '../../infrastructure/permission/project/project.guard'
+import { RequireProject } from '../../infrastructure/permission/project/project.guard'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
 import { EnvironmentService } from './environment.service'
 
+@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
 @Controller('api/v2/projects/:projectId/environments')
-@UseGuards(ProjectGuard)
+@RequireProject()
 export class EnvironmentController {
   constructor(@Inject(EnvironmentService) private readonly environmentService: EnvironmentService) {}
 
   @Get('')
+  @ApiOperation({
+    summary: 'Get environments',
+    description: 'Retrieved project environments.',
+  })
+  @ApiOkResponse({ standardSchema: EnvironmentWithDeploymentsCountSchema.array() })
   @RequireAdminPermission('ListProjects')
   @RequireProjectPermission('ListEnvironments')
   list(@Project() project: ProjectContext): Promise<EnvironmentWithStage[]> {
@@ -29,35 +35,52 @@ export class EnvironmentController {
   }
 
   @Post('')
+  @ApiOperation({
+    summary: 'Create environment',
+    description: 'Create new environment.',
+  })
+  @ApiCreatedResponse({ standardSchema: EnvironmentSchema })
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @HttpCode(HttpStatus.CREATED)
   create(
-    @Body(new ZodValidationPipe(CreateEnvironmentSchema)) data: CreateEnvironment,
+    @Body({ schema: CreateEnvironmentBodySchema }) body: CreateEnvironmentBody,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<Environment> {
-    return this.environmentService.createEnvironment(project.id, data, user.userId, request.id)
+    return this.environmentService.createEnvironment(project.id, body, user.userId, request.id)
   }
 
   @Put(':environmentId')
+  @ApiOperation({
+    summary: 'Update environment',
+    description: 'Update an environment by its ID.',
+  })
+  @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: EnvironmentSchema })
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @HttpCode(HttpStatus.OK)
   update(
     @Param('environmentId', ParseUUIDPipe) environmentId: string,
-    @Body(new ZodValidationPipe(UpdateEnvironmentSchema)) data: UpdateEnvironment,
+    @Body({ schema: UpdateEnvironmentBodySchema }) body: UpdateEnvironmentBody,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<Environment> {
-    return this.environmentService.updateEnvironment(project.id, environmentId, data, user.userId, request.id)
+    return this.environmentService.updateEnvironment(project.id, environmentId, body, user.userId, request.id)
   }
 
   @Delete(':environmentId')
+  @ApiOperation({
+    summary: 'Delete environment',
+    description: 'Delete an environment by its ID.',
+  })
+  @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)

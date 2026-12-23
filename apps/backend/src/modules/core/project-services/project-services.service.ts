@@ -1,4 +1,4 @@
-import type { PermissionTarget, PluginsUpdateBody, ProjectService } from '@cpn-console/shared'
+import type { PermissionTarget, ProjectService, UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { ServiceZone } from '../plugin/plugin.types'
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
@@ -88,7 +88,7 @@ export class ProjectServicesService {
     return services.filter(service => service.urls.length || service.manifest.global?.length || service.manifest.project?.length)
   }
 
-  async update(projectId: string, data: PluginsUpdateBody, stripperRoles: Array<'user' | 'admin'>) {
+  async update(projectId: string, data: UpdatePluginsConfigBody, stripperRoles: Array<'user' | 'admin'>) {
     this.logger.log(`Update project services started (projectId=${projectId}, pluginCount=${Object.keys(data).length}, stripperRoles=${stripperRoles.join(',')})`)
     const editStrippers = buildEditStrippers(await this.plugin.infos(projectId))
 

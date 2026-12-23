@@ -1,4 +1,4 @@
-import type { CreateRepository, SyncRepository, UpdateRepository } from '@cpn-console/shared'
+import type { CreateRepositoryBody, SyncRepositoryBody, UpdateRepositoryBody } from '@cpn-console/shared'
 import type { Repository } from '@prisma/client'
 import type { EventLogAction, RepositorySyncEventPayload } from '../events/app-events.service'
 import type { PluginResults } from '../plugin/plugin.utils'
@@ -24,7 +24,7 @@ export class RepositoryService {
     return this.repositoryDatastoreService.getRepositoriesByProjectId(projectId)
   }
 
-  async createRepository(projectId: string, projectSlug: string, repositoryToCreate: CreateRepository, userId: string, requestId: string): Promise<Repository> {
+  async createRepository(projectId: string, projectSlug: string, repositoryToCreate: CreateRepositoryBody, userId: string, requestId: string): Promise<Repository> {
     if (await this.repositoryDatastoreService.hasRepositoryWithName(projectId, repositoryToCreate.internalRepoName)) {
       throw new BadRequestException(`Le nom du dépôt interne ${repositoryToCreate.internalRepoName} existe déjà en base pour ce projet`)
     }
@@ -82,7 +82,7 @@ export class RepositoryService {
    * project reconciliation, this is the user's whole intent for the request, so a
    * failing plugin must surface as a 422 rather than a silent log entry.
    */
-  async syncRepository(projectId: string, repositoryId: string, syncRequest: SyncRepository, userId: string, requestId: string): Promise<void> {
+  async syncRepository(projectId: string, repositoryId: string, syncRequest: SyncRepositoryBody, userId: string, requestId: string): Promise<void> {
     await this.getProjectRepositoryOrThrow(projectId, repositoryId)
 
     if (!syncRequest.syncAllBranches) {
@@ -114,7 +114,7 @@ export class RepositoryService {
     })
   }
 
-  async updateRepository(projectId: string, projectSlug: string, repositoryId: string, repositoryToUpdate: UpdateRepository, userId: string, requestId: string): Promise<Repository> {
+  async updateRepository(projectId: string, projectSlug: string, repositoryId: string, repositoryToUpdate: UpdateRepositoryBody, userId: string, requestId: string): Promise<Repository> {
     await this.getProjectRepositoryOrThrow(projectId, repositoryId)
 
     const repository = await this.repositoryDatastoreService.updateRepository(

@@ -1,4 +1,4 @@
-import type { CreateRepository, UpdateRepository } from '@cpn-console/shared'
+import type { CreateRepositoryBody, UpdateRepositoryBody } from '@cpn-console/shared'
 import type { Prisma } from '@prisma/client'
 
 /**
@@ -11,7 +11,7 @@ import type { Prisma } from '@prisma/client'
  */
 export function buildRepositoryCreateData(
   projectId: string,
-  createRepositoryInfos: CreateRepository,
+  createRepositoryInfos: CreateRepositoryBody,
 ): Prisma.RepositoryUncheckedCreateInput {
   return {
     projectId,
@@ -32,7 +32,7 @@ export function buildRepositoryCreateData(
  * (`isPrivate === false`) leaves its stored `externalUserName` untouched.
  */
 export function buildRepositoryUpdateData(
-  updateRepositoryInfos: UpdateRepository,
+  updateRepositoryInfos: UpdateRepositoryBody,
 ): Prisma.RepositoryUncheckedUpdateInput {
   const { externalToken: _externalToken, externalUserName, isPrivate, ...rest } = updateRepositoryInfos
 
@@ -72,7 +72,7 @@ export type RepositoryMirrorCredentialUpdate
  * write. `isPrivate === false` wins: making a repository public clears its creds.
  */
 export function parseRepositoryCredentialUpdate(
-  updateRepositoryInfos: UpdateRepository,
+  updateRepositoryInfos: UpdateRepositoryBody,
 ): RepositoryMirrorCredentialUpdate {
   if (updateRepositoryInfos.isPrivate === false) {
     return { kind: 'clear' }

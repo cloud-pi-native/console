@@ -1,4 +1,4 @@
-import type { CreateRepository, UpdateRepository } from '@cpn-console/shared'
+import type { CreateRepositoryBody, UpdateRepositoryBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { faker } from '@faker-js/faker'
@@ -24,8 +24,8 @@ describe('repositoryService', () => {
   let repositoryId: string
   let userId: string
   let requestId: string
-  let validCreateRepository: CreateRepository
-  let validUpdateRepository: UpdateRepository
+  let validCreateRepository: CreateRepositoryBody
+  let validUpdateRepository: UpdateRepositoryBody
 
   beforeEach(async () => {
     projectId = faker.string.uuid()
@@ -161,7 +161,7 @@ describe('repositoryService', () => {
         deployRevision: 'HEAD',
         deployPath: '.',
         helmValuesFiles: '',
-      } satisfies CreateRepository
+      } satisfies CreateRepositoryBody
       datastore.hasRepositoryWithName.mockResolvedValue(false)
       datastore.createRepository.mockResolvedValue(makeRepository({ projectId, internalRepoName: publicRepository.internalRepoName, isPrivate: false }))
       appEvents.emitProjectResourceEvent.mockResolvedValue({})

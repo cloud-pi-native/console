@@ -1,35 +1,51 @@
-import type { CreateAdminTokenBody } from '@cpn-console/shared'
-import { CoerceBooleanSchema, CreateAdminTokenBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common'
+import type { AdminToken, CreateAdminTokenBody, ExposedAdminToken, ListAdminTokensQuery } from '@cpn-console/shared'
+import { AdminTokenSchema, CreateAdminTokenBodySchema, ExposedAdminTokenSchema, ListAdminTokensQuerySchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { AdminTokenService } from './admin-token.service'
 import { toAdminToken, toExposedAdminToken } from './admin-token.utils'
 
 @Controller('api/v1/admin/tokens')
-@UseGuards(UserGuard)
+@RequireUser()
 export class AdminTokenController {
   constructor(@Inject(AdminTokenService) private readonly service: AdminTokenService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get admin tokens',
+    description: 'Get all admin tokens. Revoked tokens are listed only with withRevoked=true.',
+  })
+  @ApiOkResponse({ standardSchema: AdminTokenSchema.array() })
   @RequireAdminPermission('ListAdminToken')
-  async list(@Query('withRevoked', new ZodValidationPipe(CoerceBooleanSchema.optional())) withRevoked?: boolean) {
+  async list(@Query({ schema: ListAdminTokensQuerySchema }) { withRevoked }: ListAdminTokensQuery): Promise<AdminToken[]> {
     const tokens = await this.service.list(withRevoked === true)
     return tokens.map(toAdminToken)
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Create admin token',
+    description: 'Create an admin token. Its secret value (password) is returned only in this response.',
+  })
+  @ApiCreatedResponse({ standardSchema: ExposedAdminTokenSchema })
   @HttpCode(HttpStatus.CREATED)
   @RequireAdminPermission('ManageAdminToken')
   async create(
-    @Body(new ZodValidationPipe(CreateAdminTokenBodySchema)) data: CreateAdminTokenBody,
-  ) {
-    const { token, password } = await this.service.create(data)
+    @Body({ schema: CreateAdminTokenBodySchema }) body: CreateAdminTokenBody,
+  ): Promise<ExposedAdminToken> {
+    const { token, password } = await this.service.create(body)
     return toExposedAdminToken(token, password)
   }
 
   @Delete(':tokenId')
+  @ApiOperation({
+    summary: 'Revoke admin token',
+    description: 'Revoke an admin token by its ID.',
+  })
+  @ApiParam({ name: 'tokenId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAdminPermission('ManageAdminToken')
   async revoke(@Param('tokenId', ParseUUIDPipe) tokenId: string): Promise<void> {

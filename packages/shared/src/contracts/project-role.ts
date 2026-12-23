@@ -1,9 +1,7 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import { permissionLevelSchema } from '../schemas/_utils.js'
-import { ProjectRoleSchema } from '../schemas/role.js'
+import { CreateProjectRoleBodySchema, PatchProjectRolesBodySchema, ProjectRoleSchema, RoleMemberCountsSchema } from '../schemas/role.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const projectRoleContract = contractInstance.router({
@@ -22,7 +20,7 @@ export const projectRoleContract = contractInstance.router({
   createProjectRole: {
     method: 'POST',
     path: '',
-    body: ProjectRoleSchema.omit({ position: true, id: true, projectId: true }).extend({ permissions: permissionLevelSchema.default('0') }),
+    body: CreateProjectRoleBodySchema,
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       // 200: z.any(),
@@ -38,7 +36,7 @@ export const projectRoleContract = contractInstance.router({
     path: '',
     pathParams: z.object({ projectId: z.string().uuid() }),
     // body: z.any(),
-    body: ProjectRoleSchema.pick({ id: true }).merge(ProjectRoleSchema.omit({ id: true, projectId: true }).partial()).array(),
+    body: PatchProjectRolesBodySchema,
     responses: {
       // 200: z.any(),
       200: ProjectRoleSchema.array(),
@@ -53,7 +51,7 @@ export const projectRoleContract = contractInstance.router({
     path: `/member-counts`,
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
-      200: z.record(z.number().min(0)), // Record<role uuid, number of member>
+      200: RoleMemberCountsSchema, // Record<role uuid, number of member>
       400: ErrorSchema,
       401: ErrorSchema,
       403: ErrorSchema,
@@ -80,6 +78,3 @@ export const projectRoleContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/projects/:projectId/roles`,
 })
-
-export type PatchProjectRolesBody = ClientInferRequest<typeof projectRoleContract.patchProjectRoles>['body']
-export type CreateProjectRoleBody = ClientInferRequest<typeof projectRoleContract.createProjectRole>['body']

@@ -1,8 +1,7 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import { MemberSchema } from '../schemas/user.js'
+import { AddMemberBodySchema, MemberSchema, PatchMembersBodySchema } from '../schemas/user.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const projectMemberContract = contractInstance.router({
@@ -21,7 +20,7 @@ export const projectMemberContract = contractInstance.router({
   addMember: {
     method: 'POST',
     path: '',
-    body: z.object({ email: z.string() }).or(z.object({ userId: z.string() })),
+    body: AddMemberBodySchema,
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       201: MemberSchema.array(),
@@ -34,10 +33,7 @@ export const projectMemberContract = contractInstance.router({
   patchMembers: {
     method: 'PATCH',
     path: '',
-    body: z.object({
-      userId: z.string().uuid(),
-      roles: z.string().uuid().array(),
-    }).array(),
+    body: PatchMembersBodySchema,
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       200: MemberSchema.array(),
@@ -56,7 +52,7 @@ export const projectMemberContract = contractInstance.router({
     }),
     body: ContractNoBody,
     responses: {
-      204: MemberSchema.array(),
+      200: MemberSchema.array(),
       400: ErrorSchema,
       401: ErrorSchema,
       403: ErrorSchema,
@@ -67,5 +63,3 @@ export const projectMemberContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/projects/:projectId/members`,
 })
-
-export type PatchMembersBody = ClientInferRequest<typeof projectMemberContract.patchMembers>['body']

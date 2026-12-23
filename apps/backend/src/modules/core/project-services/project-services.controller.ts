@@ -1,31 +1,37 @@
-import type { PermissionTarget, PluginsUpdateBody } from '@cpn-console/shared'
+import type { GetServicesQuery, ProjectService, UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
-import { AdminAuthorized, projectServiceContract } from '@cpn-console/shared'
-import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Query, UseGuards } from '@nestjs/common'
+import { AdminAuthorized, GetServicesQuerySchema, ServiceSchema, UpdatePluginsConfigBodySchema } from '@cpn-console/shared'
+import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Query } from '@nestjs/common'
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
-import { ProjectGuard } from '../../infrastructure/permission/project/project.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireProject } from '../../infrastructure/permission/project/project.guard'
 import { ProjectServicesService } from './project-services.service'
 
+@ApiParam({ name: 'projectId', type: String })
 @Controller('api/v1/projects/:projectId/services')
-@UseGuards(ProjectGuard)
+@RequireProject()
 export class ProjectServicesController {
   constructor(
     @Inject(ProjectServicesService) private readonly projectServices: ProjectServicesService,
   ) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get Project\'s services',
+    description: 'Get all informations about services related to a project.',
+  })
+  @ApiOkResponse({ standardSchema: ServiceSchema.array() })
   @RequireProjectPermission('ListEnvironments')
   async get(
-    @Query(new ZodValidationPipe(projectServiceContract.getServices.query)) query: { permissionTarget: PermissionTarget },
+    @Query({ schema: GetServicesQuerySchema }) query: GetServicesQuery,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
-  ) {
+  ): Promise<ProjectService[]> {
     if (query.permissionTarget === 'admin' && !AdminAuthorized.Manage(user.adminPermissions ?? 0n)) {
       throw new ForbiddenException('Vous ne pouvez pas demander les paramètres admin')
     }
@@ -34,12 +40,17 @@ export class ProjectServicesController {
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Update project service configuration',
+    description: 'Update project service configuration',
+  })
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   async update(
-    @Body(new ZodValidationPipe(projectServiceContract.updateProjectServices.body)) body: PluginsUpdateBody,
+    @Body({ schema: UpdatePluginsConfigBodySchema }) body: UpdatePluginsConfigBody,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
   ): Promise<void> {

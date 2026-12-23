@@ -1,4 +1,4 @@
-import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import {
@@ -42,7 +42,7 @@ describe('environmentService', () => {
     memory: 4,
     autosync: true,
     labels: { team: 'alpha', 'example.com/cost-center': '1234' },
-  } satisfies CreateEnvironment
+  } satisfies CreateEnvironmentBody
 
   const failedReconciliation = {
     gitlab: { status: 'KO', message: 'Unable to provision environment', executionTime: 1, error: new Error('boom') },
@@ -53,7 +53,7 @@ describe('environmentService', () => {
     gpu: 1,
     memory: 8,
     autosync: false,
-  } satisfies UpdateEnvironment
+  } satisfies UpdateEnvironmentBody
 
   beforeEach(async () => {
     datastore = mockDeep<EnvironmentDatastoreService>()

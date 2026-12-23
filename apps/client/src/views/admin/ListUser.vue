@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { AllUsers, Role } from '@cpn-console/shared'
+import type { Role, User } from '@cpn-console/shared'
 import { formatDate } from '@cpn-console/shared'
 import { onBeforeMount, ref } from 'vue'
 import { useAdminRoleStore } from '@/stores/admin-role.js'
@@ -9,7 +9,7 @@ import { copyContent } from '@/utils/func.js'
 const adminRoleStore = useAdminRoleStore()
 const usersStore = useUsersStore()
 const adminRoles = ref<Role[]>([])
-const allUsers = ref<AllUsers>([])
+const allUsers = ref<User[]>([])
 
 const inputSearchText = ref('')
 const isLoading = ref(true)

@@ -1,9 +1,8 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefixV2, contractInstance } from '../../api-client.js'
 import { RepoSchema } from '../../schemas/repository.js'
-import { CreateRepositorySchema, SyncRepositorySchema, UpdateRepositorySchema } from '../../schemas/v2/repository.js'
+import { CreateRepositoryBodySchema, SyncRepositoryBodySchema, UpdateRepositoryBodySchema } from '../../schemas/v2/repository.js'
 import { baseHeaders, ErrorSchema } from '../_utils.js'
 
 // Contrat des dépôts pour l'API v2 (backend). projectId est porté par le chemin.
@@ -14,9 +13,7 @@ export const repositoryContractV2 = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Create repository',
-    description: 'Create new repository.',
-    body: CreateRepositorySchema,
+    body: CreateRepositoryBodySchema,
     responses: {
       201: RepoSchema,
       400: ErrorSchema,
@@ -30,8 +27,6 @@ export const repositoryContractV2 = contractInstance.router({
   listRepositoriesV2: {
     method: 'GET',
     path: '',
-    summary: 'Get repositories',
-    description: 'Retrieved all repositories of the project.',
     responses: {
       200: RepoSchema.array(),
       400: ErrorSchema,
@@ -45,13 +40,11 @@ export const repositoryContractV2 = contractInstance.router({
   updateRepositoryV2: {
     method: 'PUT',
     path: '/:repositoryId',
-    summary: 'Update repository',
-    description: 'Update a repository by its ID.',
     pathParams: z.object({
       repositoryId: z.string()
         .uuid(),
     }),
-    body: UpdateRepositorySchema,
+    body: UpdateRepositoryBodySchema,
     responses: {
       200: RepoSchema,
       400: ErrorSchema,
@@ -66,13 +59,11 @@ export const repositoryContractV2 = contractInstance.router({
     method: 'POST',
     path: '/:repositoryId/sync',
     contentType: 'application/json',
-    summary: 'Sync repository',
-    description: 'Trigger a GitLab mirror synchronization for a repository.',
     pathParams: z.object({
       repositoryId: z.string()
         .uuid(),
     }),
-    body: SyncRepositorySchema,
+    body: SyncRepositoryBodySchema,
     responses: {
       204: null,
       400: ErrorSchema,
@@ -87,8 +78,6 @@ export const repositoryContractV2 = contractInstance.router({
   deleteRepositoryV2: {
     method: 'DELETE',
     path: '/:repositoryId',
-    summary: 'Delete repository',
-    description: 'Delete a repository by its ID.',
     body: ContractNoBody,
     pathParams: z.object({
       repositoryId: z.string()
@@ -113,8 +102,3 @@ export const repositoryContractV2 = contractInstance.router({
 
 // Types de corps de requête : côté appelant ce sont les entrées des schémas
 // (avant transformations), d'où leur dérivation du contrat plutôt que de `z.infer`.
-export type CreateRepositoryBodyV2 = ClientInferRequest<typeof repositoryContractV2.createRepositoryV2>['body']
-
-export type UpdateRepositoryBodyV2 = ClientInferRequest<typeof repositoryContractV2.updateRepositoryV2>['body']
-
-export type SyncRepositoryBodyV2 = ClientInferRequest<typeof repositoryContractV2.syncRepositoryV2>['body']

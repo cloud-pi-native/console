@@ -1,5 +1,4 @@
-import type { ExecutionContext } from '@nestjs/common'
-import type { HttpArgumentsHost } from '@nestjs/common/interfaces'
+import type { ExecutionContext, HttpArgumentsHost } from '@nestjs/common'
 import type { AdminToken, PersonalAccessToken, User } from '@prisma/client'
 import type { FastifyRequest } from 'fastify'
 import type { DeepMockProxy } from 'vitest-mock-extended'

@@ -1,4 +1,4 @@
-import type { CreateEnvironment, UpdateEnvironment } from '@cpn-console/shared'
+import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { Environment } from '@prisma/client'
 import type { EventLogAction } from '../events/app-events.service'
 import type { EnvironmentWithCluster, EnvironmentWithDeploymentsCount } from './environment-datastore.service'
@@ -29,7 +29,7 @@ export class EnvironmentService {
     }))
   }
 
-  async createEnvironment(projectId: string, environmentToCreate: CreateEnvironment, userId: string, requestId: string): Promise<Environment> {
+  async createEnvironment(projectId: string, environmentToCreate: CreateEnvironmentBody, userId: string, requestId: string): Promise<Environment> {
     await this.environmentValidationService.validateCreate(projectId, environmentToCreate)
 
     const environment = await this.environmentDatastoreService.createEnvironment({
@@ -54,7 +54,7 @@ export class EnvironmentService {
     return environment
   }
 
-  async updateEnvironment(projectId: string, environmentId: string, environmentToUpdate: UpdateEnvironment, userId: string, requestId: string): Promise<Environment> {
+  async updateEnvironment(projectId: string, environmentId: string, environmentToUpdate: UpdateEnvironmentBody, userId: string, requestId: string): Promise<Environment> {
     const existingEnvironment = await this.getProjectEnvironmentOrThrow(projectId, environmentId)
     await this.environmentValidationService.validateUpdate(existingEnvironment, environmentToUpdate)
 

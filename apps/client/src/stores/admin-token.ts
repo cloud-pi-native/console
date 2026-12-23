@@ -1,4 +1,4 @@
-import type { AdminToken, CreateAdminTokenBody, ListAdminTokensQuery } from '@cpn-console/shared'
+import type { AdminToken, CreateAdminTokenBodyInput, ListAdminTokensQuery } from '@cpn-console/shared'
 import { defineStore } from 'pinia'
 import { apiClient, extractData } from '../api/xhr-client.js'
 
@@ -12,7 +12,7 @@ export const useAdminTokenStore = defineStore('adminToken', () => {
   }
 
   const createToken = async (
-    body: CreateAdminTokenBody,
+    body: CreateAdminTokenBodyInput,
   ) => {
     return apiClient.AdminTokens.createAdminToken({ body }).then((res: any) =>
       extractData(res, 201),

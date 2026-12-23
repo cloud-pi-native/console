@@ -1,4 +1,4 @@
-import type { ServiceBody } from '@cpn-console/shared'
+import type { ServiceHealthDetails } from '@cpn-console/shared'
 // @ts-ignore '@gouvminint/vue-dsfr' missing types
 import type { DsfrAlertType } from '@gouvminint/vue-dsfr'
 import { MonitorStatus } from '@cpn-console/shared'
@@ -58,7 +58,7 @@ export const useServiceStore = defineStore('serviceMonitor', () => {
   const callStastus = ref<'ok' | 'fetching' | 'error'>('fetching')
 
   const displayCause = ref(false)
-  const services = ref<ServiceBody>([])
+  const services = ref<ServiceHealthDetails[]>([])
 
   const serviceHealthIndex = computed<keyof typeof serviceHealthOptions>(() => {
     if (callStastus.value === 'fetching') {

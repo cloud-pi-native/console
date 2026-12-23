@@ -3,7 +3,7 @@ import type { TestingModule } from '@nestjs/testing'
 import type { FastifyRequest } from 'fastify'
 import type { MockProxy } from 'vitest-mock-extended'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { AllUsersQuerySchema } from '@cpn-console/shared'
+import { GetAllUsersQuerySchema } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
@@ -50,10 +50,10 @@ describe('userController', () => {
     const users = [makeUser()]
     service.getAllUsers.mockResolvedValue(users)
 
-    const result = await controller.getAllUsers(AllUsersQuerySchema.parse({ adminRoleIds: 'd33a4d4a-3543-4bba-b880-d2d4efb9607c', relationType: 'OR' }))
+    const result = await controller.getAllUsers(GetAllUsersQuerySchema.parse({ adminRoleIds: 'd33a4d4a-3543-4bba-b880-d2d4efb9607c', relationType: 'OR' }))
 
     expect(result).toEqual(users.map(toContractUser))
-    expect(service.getAllUsers).toHaveBeenCalledWith(AllUsersQuerySchema.parse({ adminRoleIds: 'd33a4d4a-3543-4bba-b880-d2d4efb9607c', relationType: 'OR' }))
+    expect(service.getAllUsers).toHaveBeenCalledWith(GetAllUsersQuerySchema.parse({ adminRoleIds: 'd33a4d4a-3543-4bba-b880-d2d4efb9607c', relationType: 'OR' }))
   })
 
   it('delegates matching query to the service', async () => {

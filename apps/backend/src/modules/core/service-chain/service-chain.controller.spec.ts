@@ -14,7 +14,7 @@ describe('serviceChainController', () => {
   let service: MockProxy<ServiceChainService>
 
   const uuid = '550e8400-e29b-41d4-a716-446655440000'
-  const date = new Date('2026-01-01T00:00:00.000Z')
+  const date = '2026-01-01T00:00:00.000Z'
   const serviceChain: ServiceChain = {
     id: uuid,
     state: 'opened',

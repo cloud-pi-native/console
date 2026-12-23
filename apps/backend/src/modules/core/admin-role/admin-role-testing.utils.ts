@@ -1,5 +1,5 @@
+import type { CreateAdminRoleBody, PatchAdminRolesBody } from '@cpn-console/shared'
 import type { AdminRole } from './admin-role-queries.utils'
-import type { CreateAdminRoleBody, PatchAdminRolesBody } from './admin-role.utils'
 
 export function makeAdminRole(overrides: Partial<AdminRole> = {}): AdminRole {
   return {

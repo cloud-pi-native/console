@@ -1,3 +1,5 @@
+import type { ServiceChain, ServiceChainDetails, ServiceChainFlows } from '@cpn-console/shared'
+import { EmptySchema, ServiceChainDetailsSchema, ServiceChainFlowsSchema, ServiceChainSchema } from '@cpn-console/shared'
 import {
   Controller,
   Get,
@@ -7,10 +9,10 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  UseGuards,
 } from '@nestjs/common'
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTooManyRequestsResponse } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ServiceChainService } from './service-chain.service'
 
 @Controller('api/v1/service-chains')
@@ -21,39 +23,70 @@ export class ServiceChainController {
   ) {}
 
   @Post('validate/:validationId')
+  @ApiOperation({
+    summary: 'Validate Service Chain creation',
+    description: 'Trigger the whole service chain creation.',
+  })
+  @ApiParam({ name: 'validationId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiTooManyRequestsResponse({ standardSchema: EmptySchema })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageSystem')
-  async validate(@Param('validationId', ParseUUIDPipe) validationId: string) {
+  async validate(@Param('validationId', ParseUUIDPipe) validationId: string): Promise<void> {
     await this.serviceChainService.validate(validationId)
   }
 
   @Get()
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get Service Chains',
+    description: 'Retrieve Service Chains authorized for user',
+  })
+  @ApiOkResponse({ standardSchema: ServiceChainSchema.array() })
+  @RequireUser()
   @RequireAdminPermission('ListSystem')
-  async list() {
+  async list(): Promise<ServiceChain[]> {
     return this.serviceChainService.list()
   }
 
   @Get(':serviceChainId')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get Service Chain details',
+    description: 'Retrieved details of a Service Chain.',
+  })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: ServiceChainDetailsSchema })
+  @RequireUser()
   @RequireAdminPermission('ListSystem')
-  async getDetails(@Param('serviceChainId', ParseUUIDPipe) id: string) {
+  async getDetails(@Param('serviceChainId', ParseUUIDPipe) id: string): Promise<ServiceChainDetails> {
     return this.serviceChainService.getDetails(id)
   }
 
   @Post(':serviceChainId/retry')
+  @ApiOperation({
+    summary: 'Retry Service Chain creation',
+    description: 'Retry the whole service chain creation from the point it failed.',
+  })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiTooManyRequestsResponse({ standardSchema: EmptySchema })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageSystem')
-  async retry(@Param('serviceChainId', ParseUUIDPipe) id: string) {
+  async retry(@Param('serviceChainId', ParseUUIDPipe) id: string): Promise<void> {
     await this.serviceChainService.retry(id)
   }
 
   @Get(':serviceChainId/flows')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get Service Chain flow details',
+    description: 'Retrieved flow details of a Service Chain.',
+  })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: ServiceChainFlowsSchema })
+  @RequireUser()
   @RequireAdminPermission('ListSystem')
-  async getFlows(@Param('serviceChainId', ParseUUIDPipe) id: string) {
+  async getFlows(@Param('serviceChainId', ParseUUIDPipe) id: string): Promise<ServiceChainFlows> {
     return this.serviceChainService.getFlows(id)
   }
 }

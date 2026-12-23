@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { AdminPermsKeys, LettersQuery, SharedZodError, User } from '@cpn-console/shared'
+import type { AdminPermsKeys, GetMatchingUsersQuery, SharedZodError, User } from '@cpn-console/shared'
 import { ADMIN_PERMS, adminPermsDetails, generateSystemRoleType, getBaseRoleType, isManagedRoleType, isSystemRoleType, RoleSchema, shallowEqual } from '@cpn-console/shared'
 import pDebounce from 'p-debounce'
 import { computed, onBeforeMount, ref } from 'vue'
@@ -84,7 +84,7 @@ const usersToSuggest = computed(() => usersToAdd.value.map(userToAdd => ({
   furtherInfo: `${userToAdd.firstName} ${userToAdd.lastName}`,
 })))
 
-const retrieveUsersToAdd = pDebounce(async (letters: LettersQuery['letters']) => {
+const retrieveUsersToAdd = pDebounce(async (letters: GetMatchingUsersQuery['letters']) => {
   // Ne pas lancer de requête à moins de 3 caractères tapés
   if (letters.length < 3) return
   // Ne pas relancer de requête à chaque lettre ajoutée si aucun user ne correspond aux premières lettres données

@@ -1,4 +1,3 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
@@ -10,8 +9,6 @@ export const repositoryContract = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Create repo',
-    description: 'Create new repo.',
     body: RepoSchema.omit({ id: true, createdAt: true, updatedAt: true, branchName: true }),
     responses: {
       201: RepoSchema,
@@ -25,8 +22,6 @@ export const repositoryContract = contractInstance.router({
   listRepositories: {
     method: 'GET',
     path: '',
-    summary: 'Get repos',
-    description: 'Retrieved all repos.',
     query: z.object({
       projectId: z.string()
         .uuid(),
@@ -43,8 +38,6 @@ export const repositoryContract = contractInstance.router({
   syncRepository: {
     method: 'POST',
     path: `/:repositoryId/sync`,
-    summary: 'application/json',
-    description: 'Trigger a gitlab synchronization for a repository',
     pathParams: z.object({
       repositoryId: z.string()
         .uuid(),
@@ -65,8 +58,6 @@ export const repositoryContract = contractInstance.router({
   updateRepository: {
     method: 'PUT',
     path: `/:repositoryId`,
-    summary: 'Update repo',
-    description: 'Update a repo by its ID.',
     pathParams: z.object({
       repositoryId: z.string()
         .uuid(),
@@ -81,8 +72,6 @@ export const repositoryContract = contractInstance.router({
   deleteRepository: {
     method: 'DELETE',
     path: `/:repositoryId`,
-    summary: 'Delete repo',
-    description: 'Delete a repo by its ID.',
     body: ContractNoBody,
     pathParams: z.object({
       repositoryId: z.string()
@@ -97,11 +86,3 @@ export const repositoryContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/repositories`,
 })
-
-export type CreateRepositoryBody = ClientInferRequest<typeof repositoryContract.createRepository>['body']
-
-export type UpdateRepositoryBody = ClientInferRequest<typeof repositoryContract.updateRepository>['body']
-
-export type SyncRepositoryParams = ClientInferRequest<typeof repositoryContract.syncRepository>['params']
-
-export type RepositoryParams = ClientInferRequest<typeof repositoryContract.updateRepository>['params']

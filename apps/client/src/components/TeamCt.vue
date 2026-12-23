@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type {
-  LettersQuery,
+  GetMatchingUsersQuery,
   User,
 } from '@cpn-console/shared'
 import type { Project } from '@/utils/project-utils.js'
@@ -57,7 +57,7 @@ const usersToSuggest = computed(() => usersToAdd.value.map(userToAdd => ({
 
 const getRolesNames = (ids?: string[]) => ids ? props.project.roles.filter(role => ids.includes(role.id)).map(role => role.name).join(' / ') || '-' : ''
 
-const retrieveUsersToAdd = pDebounce(async (letters: LettersQuery['letters']) => {
+const retrieveUsersToAdd = pDebounce(async (letters: GetMatchingUsersQuery['letters']) => {
   // Ne pas lancer de requête à moins de 3 caractères tapés
   if (letters.length < 3) return
   // Ne pas relancer de requête à chaque lettre ajoutée si aucun user ne correspond aux premières lettres données

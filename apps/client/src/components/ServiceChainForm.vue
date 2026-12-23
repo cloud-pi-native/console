@@ -27,8 +27,8 @@ const props = withDefaults(
       commonName: '',
       pai: '',
       network: 'RIE',
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       validationId: '',
       validatedBy: '',
       ref: '',
@@ -49,31 +49,31 @@ const props = withDefaults(
         state: 'failed',
         input: '',
         output: '',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       },
       create_cert: {
         state: 'failed',
         input: '',
         output: '',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       },
       call_exec: {
         state: 'failed',
         input: '',
         output: '',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       },
       activate_ip: {
         state: 'failed',
         input: '',
         output: '',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       },
       dns_request: {
         state: 'failed',
         input: '',
         output: '',
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       },
     }),
   },
@@ -113,10 +113,10 @@ const state = computed(() => {
   }
 })
 const createdAt = computed(() =>
-  localServiceChainDetails.value.createdAt.toISOString().slice(0, 19),
+  localServiceChainDetails.value.createdAt.slice(0, 19),
 )
 const updatedAt = computed(() =>
-  localServiceChainDetails.value.updatedAt.toISOString().slice(0, 19),
+  localServiceChainDetails.value.updatedAt.slice(0, 19),
 )
 const subjectAlternativeNameList = computed(() =>
   localServiceChainDetails.value.subjectAlternativeName.join(', '),

@@ -9,7 +9,7 @@ import type {
 import type { DsfrRadioButtonProps } from '@gouvminint/vue-dsfr'
 import type { DeploymentDraft, DeploymentSourceDraft } from '@/utils/deployment-draft'
 import type { Project } from '@/utils/project-utils.js'
-import { CreateDeploymentSchema, DeploymentSchema, longestDeploymentName, UpdateDeploymentSchema } from '@cpn-console/shared'
+import { CreateDeploymentBodySchema, DeploymentSchema, longestDeploymentName, UpdateDeploymentBodySchema } from '@cpn-console/shared'
 import { useSnackbarStore } from '@/stores/snackbar'
 import { toDeploymentDraft } from '@/utils/deployment-draft'
 import { scrollToFirstError } from '@/utils/func'
@@ -82,8 +82,8 @@ function upsertDeployment() {
 
   const id = deployment.value.id
   const body = id
-    ? UpdateDeploymentSchema.safeParse(deployment.value)
-    : CreateDeploymentSchema.safeParse(deployment.value)
+    ? UpdateDeploymentBodySchema.safeParse(deployment.value)
+    : CreateDeploymentBodySchema.safeParse(deployment.value)
 
   if (!body.success) {
     isDirty.value = true

@@ -1,11 +1,10 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
 import {
-  CreateDeploymentSchema,
+  CreateDeploymentBodySchema,
   DeploymentSchema,
-  UpdateDeploymentSchema,
+  UpdateDeploymentBodySchema,
 } from '../schemas/index.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
@@ -14,9 +13,7 @@ export const deploymentContract = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Create deployment',
-    description: 'Create new deployment.',
-    body: CreateDeploymentSchema,
+    body: CreateDeploymentBodySchema,
     responses: {
       201: DeploymentSchema,
       400: ErrorSchema,
@@ -28,8 +25,6 @@ export const deploymentContract = contractInstance.router({
   listDeployments: {
     method: 'GET',
     path: '',
-    summary: 'Get deployments',
-    description: 'Retrieved project deployments.',
     responses: {
       200: DeploymentSchema.array(),
       400: ErrorSchema,
@@ -43,13 +38,11 @@ export const deploymentContract = contractInstance.router({
   updateDeployment: {
     method: 'PUT',
     path: `/:deploymentId`,
-    summary: 'Update deployment',
-    description: 'Update a deployment by its ID.',
     pathParams: z.object({
       deploymentId: z.string()
         .uuid(),
     }),
-    body: UpdateDeploymentSchema,
+    body: UpdateDeploymentBodySchema,
     responses: {
       200: DeploymentSchema,
       400: ErrorSchema,
@@ -63,8 +56,6 @@ export const deploymentContract = contractInstance.router({
   deleteDeployment: {
     method: 'DELETE',
     path: `/:deploymentId`,
-    summary: 'Delete deployment',
-    description: 'Delete a deployment by its ID.',
     body: ContractNoBody,
     pathParams: z.object({
       deploymentId: z.string()
@@ -86,6 +77,3 @@ export const deploymentContract = contractInstance.router({
     projectId: z.string().uuid(),
   }),
 })
-
-export type CreateDeploymentBody = ClientInferRequest<typeof deploymentContract.createDeployment>['body']
-export type UpdateDeploymentBody = ClientInferRequest<typeof deploymentContract.updateDeployment>['body']

@@ -1,8 +1,10 @@
 import type { User } from '@cpn-console/shared'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
+import { UserSchema } from '@cpn-console/shared'
+import { Controller, Get, Inject } from '@nestjs/common'
+import { ApiOkResponse, ApiOperation, ApiTemporaryRedirectResponse } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { toContractUser } from '../user/user.utils'
 import { AuthUserService } from './auth.service'
 
@@ -11,7 +13,13 @@ export class AuthController {
   constructor(@Inject(AuthUserService) private readonly authUserService: AuthUserService) {}
 
   @Get()
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Login',
+    description: 'OIDC callback to signin or signup',
+  })
+  @ApiOkResponse({ standardSchema: UserSchema })
+  @ApiTemporaryRedirectResponse()
+  @RequireUser()
   async auth(@AuthUser() user: UserContext): Promise<User> {
     const contractUser = toContractUser(await this.authUserService.getUser(user.userId))
     return user.adminRoleIds === undefined

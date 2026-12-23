@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type {
   CleanedCluster,
-  CreateEnvironment,
+  CreateEnvironmentBody,
   Environment,
   EnvironmentWithDeploymentsCount,
 } from '@cpn-console/shared'
@@ -49,7 +49,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  addEnvironment: [environment: CreateEnvironment]
+  addEnvironment: [environment: CreateEnvironmentBody]
   putEnvironment: [environment: Pick<Environment, 'cpu' | 'gpu' | 'memory' | 'autosync' | 'labels'>]
   deleteEnvironment: [environmentId: Environment['id']]
   cancel: []

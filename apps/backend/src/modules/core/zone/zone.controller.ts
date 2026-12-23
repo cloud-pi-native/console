@@ -1,13 +1,13 @@
 import type { CreateZoneBody, UpdateZoneBody, Zone } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { zoneContract } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { CreateZoneBodySchema, UpdateZoneBodySchema, ZoneSchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUserType } from '../../infrastructure/permission/user/user-type.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ZoneService } from './zone.service'
 import { toZone, toZones } from './zone.utils'
 
@@ -16,17 +16,27 @@ export class ZoneController {
   constructor(@Inject(ZoneService) private readonly zoneService: ZoneService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get zones',
+    description: 'Get all zones.',
+  })
+  @ApiOkResponse({ standardSchema: ZoneSchema.array() })
   async list(): Promise<Zone[]> {
     return toZones(await this.zoneService.list())
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Create zone',
+    description: 'Create new zone.',
+  })
+  @ApiCreatedResponse({ standardSchema: ZoneSchema })
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireUserType('human')
   @RequireAdminPermission('ManageZones')
   async create(
-    @Body(new ZodValidationPipe(zoneContract.createZone.body)) body: CreateZoneBody,
+    @Body({ schema: CreateZoneBodySchema }) body: CreateZoneBody,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<Zone> {
@@ -34,12 +44,18 @@ export class ZoneController {
   }
 
   @Put(':zoneId')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Update zone',
+    description: 'Update a zone by its ID.',
+  })
+  @ApiParam({ name: 'zoneId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: ZoneSchema })
+  @RequireUser()
   @RequireUserType('human')
   @RequireAdminPermission('ManageZones')
   async update(
     @Param('zoneId', ParseUUIDPipe) zoneId: string,
-    @Body(new ZodValidationPipe(zoneContract.updateZone.body)) body: UpdateZoneBody,
+    @Body({ schema: UpdateZoneBodySchema }) body: UpdateZoneBody,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,
   ): Promise<Zone> {
@@ -47,8 +63,14 @@ export class ZoneController {
   }
 
   @Delete(':zoneId')
+  @ApiOperation({
+    summary: 'Delete zone',
+    description: 'Delete a zone by its ID.',
+  })
+  @ApiParam({ name: 'zoneId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireUserType('human')
   @RequireAdminPermission('ManageZones')
   async delete(

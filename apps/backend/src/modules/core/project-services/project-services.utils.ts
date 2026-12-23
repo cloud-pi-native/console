@@ -1,4 +1,4 @@
-import type { PluginsUpdateBody, ServiceUrl } from '@cpn-console/shared'
+import type { ServiceUrl, UpdatePluginsConfigBody } from '@cpn-console/shared'
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 
 export interface PluginRecord {
@@ -7,8 +7,8 @@ export interface PluginRecord {
   value: string
 }
 
-export function generatePluginsUpdateBody(records: PluginRecord[]): PluginsUpdateBody {
-  const obj: PluginsUpdateBody = {}
+export function generatePluginsUpdateBody(records: PluginRecord[]): UpdatePluginsConfigBody {
+  const obj: UpdatePluginsConfigBody = {}
   for (const record of records) {
     if (!obj[record.pluginName]) obj[record.pluginName] = {}
     obj[record.pluginName][record.key] = record.value
@@ -16,7 +16,7 @@ export function generatePluginsUpdateBody(records: PluginRecord[]): PluginsUpdat
   return obj
 }
 
-export function parsePluginsUpdateBody(obj: PluginsUpdateBody): PluginRecord[] {
+export function parsePluginsUpdateBody(obj: UpdatePluginsConfigBody): PluginRecord[] {
   return Object.entries(obj)
     .flatMap(([pluginName, values]) => Object.entries(values)
       .map(([key, value]) => ({ pluginName, key, value })))

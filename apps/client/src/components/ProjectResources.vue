@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CleanedCluster, Cluster, CreateEnvironment, Environment, EnvironmentWithDeploymentsCount, Repo, Stage, SyncRepositoryBodyV2, UpdateEnvironment, Zone } from '@cpn-console/shared'
+import type { CleanedCluster, Cluster, CreateEnvironmentBody, Environment, EnvironmentWithDeploymentsCount, Repo, Stage, SyncRepositoryBody, UpdateEnvironmentBody, Zone } from '@cpn-console/shared'
 import type { Project } from '@/utils/project-utils.js'
 import type { RepoFormResult } from '@/utils/repository-utils.js'
 import { logger } from '@cpn-console/logger/browser'
@@ -72,7 +72,7 @@ watch(selectedRepo, () => {
   branchName.value = selectedRepo.value?.branchName ?? defaultBranchName
 })
 
-async function putEnvironment(environment: UpdateEnvironment, envId: Environment['id']) {
+async function putEnvironment(environment: UpdateEnvironmentBody, envId: Environment['id']) {
   selectedEnv.value = undefined
   if (!props.project.locked) {
     props.project.Environments.update(envId, environment)
@@ -90,7 +90,7 @@ async function deleteEnvironment(environmentId: Environment['id']) {
   }
 }
 
-async function addEnvironment(environment: CreateEnvironment) {
+async function addEnvironment(environment: CreateEnvironmentBody) {
   newResource.value = undefined
   if (!props.project.locked) {
     props.project.Environments.create(environment)
@@ -126,7 +126,7 @@ async function syncRepository() {
   const repo = selectedRepo.value
   if (!repo) return
   if (!isAllSyncing.value && !branchName.value) branchName.value = defaultBranchName
-  const syncRequest: SyncRepositoryBodyV2 = isAllSyncing.value
+  const syncRequest: SyncRepositoryBody = isAllSyncing.value
     ? { syncAllBranches: true }
     : { syncAllBranches: false, branchName: branchName.value }
   await props.project.Repositories.sync(repo.id, syncRequest)
@@ -401,7 +401,7 @@ async function copyToClipboard(text: string) {
       :is-editable="false"
       :is-project-locked="project.locked"
       :can-manage="canManageEnvs || (AdminAuthorized.Manage(userStore.adminPerms) && asProfile === 'admin')"
-      @put-environment="(environmentUpdate: UpdateEnvironment) => putEnvironment(environmentUpdate, selectedEnv!.id)"
+      @put-environment="(environmentUpdate: UpdateEnvironmentBody) => putEnvironment(environmentUpdate, selectedEnv!.id)"
       @delete-environment="() => deleteEnvironment(selectedEnv!.id)"
       @cancel="selectedEnv = undefined"
     />
@@ -411,7 +411,7 @@ async function copyToClipboard(text: string) {
       :available-clusters="projectClusters"
       :can-manage="canManageEnvs"
       is-editable
-      @add-environment="(environment: CreateEnvironment) => addEnvironment(environment)"
+      @add-environment="(environment: CreateEnvironmentBody) => addEnvironment(environment)"
       @cancel="newResource = undefined"
     />
     <template

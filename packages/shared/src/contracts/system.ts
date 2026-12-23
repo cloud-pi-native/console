@@ -1,23 +1,13 @@
-import type { ClientInferRequest, ClientInferResponseBody } from '@ts-rest/core'
-import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import {
-  pluginSchema,
-  pluginUpdateBody,
-  SystemSettingSchema,
-} from '../schemas/index.js'
+import { HealthSchema, ListSystemSettingsQuerySchema, pluginSchema, SystemSettingSchema, UpdatePluginsConfigBodySchema, UpsertSystemSettingBodySchema, VersionSchema } from '../schemas/index.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const systemContract = contractInstance.router({
   getVersion: {
     method: 'GET',
     path: `/version`,
-    summary: 'Get version',
-    description: 'Retrieve api version.',
     responses: {
-      200: z.object({
-        version: z.string(),
-      }),
+      200: VersionSchema,
       500: ErrorSchema,
     },
   },
@@ -25,12 +15,8 @@ export const systemContract = contractInstance.router({
   getHealth: {
     method: 'GET',
     path: `/healthz`,
-    summary: 'Get health',
-    description: 'Retrieve api health infos.',
     responses: {
-      200: z.object({
-        status: z.enum(['OK', 'KO']),
-      }),
+      200: HealthSchema,
       500: ErrorSchema,
     },
   },
@@ -42,8 +28,6 @@ export const systemPluginContract = contractInstance.router({
   getPluginsConfig: {
     method: 'GET',
     path: '',
-    summary: 'Get plugins configuration',
-    description: 'Get plugins configuration',
     responses: {
       200: pluginSchema.array(),
       400: ErrorSchema,
@@ -55,9 +39,7 @@ export const systemPluginContract = contractInstance.router({
   updatePluginsConfig: {
     method: 'POST',
     path: '',
-    summary: 'Update project service configuration',
-    description: 'Update project service configuration',
-    body: pluginUpdateBody,
+    body: UpdatePluginsConfigBodySchema,
     responses: {
       204: null,
       400: ErrorSchema,
@@ -75,10 +57,7 @@ export const systemSettingsContract = contractInstance.router({
   listSystemSettings: {
     method: 'GET',
     path: '',
-    summary: 'Get System Settings state',
-    description: 'Get System Settings state',
-    query: SystemSettingSchema.pick({ key: true })
-      .partial(),
+    query: ListSystemSettingsQuerySchema,
     responses: {
       200: SystemSettingSchema.array(),
       500: ErrorSchema,
@@ -89,9 +68,7 @@ export const systemSettingsContract = contractInstance.router({
     method: 'POST',
     path: '',
     contentType: 'application/json',
-    summary: 'Update System Settings state',
-    description: 'Update System Settings state',
-    body: SystemSettingSchema,
+    body: UpsertSystemSettingBodySchema,
     responses: {
       201: SystemSettingSchema,
       400: ErrorSchema,
@@ -103,10 +80,3 @@ export const systemSettingsContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/system/settings`,
 })
-
-export type SystemSettings = ClientInferResponseBody<typeof systemSettingsContract.listSystemSettings, 200>
-
-export type SystemSetting = SystemSettings[number]
-
-export type UpsertSystemSettingBody = ClientInferRequest<typeof systemSettingsContract.upsertSystemSetting>['body']
-export type ListSystemSettingsQuery = ClientInferRequest<typeof systemSettingsContract.listSystemSettings>['query']

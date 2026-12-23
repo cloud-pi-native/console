@@ -57,7 +57,7 @@ describe('zoneService', () => {
       prisma.$transaction.mockImplementation(async cb => cb(tx))
 
       const result = await service.create(
-        { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: zone.description, clusterIds: ['cluster-1'] },
+        { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: 'Zone de test', clusterIds: ['cluster-1'] },
         faker.string.uuid(),
         faker.string.uuid(),
       )
@@ -78,7 +78,7 @@ describe('zoneService', () => {
       prisma.$transaction.mockImplementation(async cb => cb(tx))
 
       const result = await service.create(
-        { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: zone.description },
+        { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: 'Zone de test' },
         faker.string.uuid(),
         faker.string.uuid(),
       )
@@ -93,7 +93,7 @@ describe('zoneService', () => {
 
       await expect(
         service.create(
-          { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl },
+          { slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: '' },
           faker.string.uuid(),
           faker.string.uuid(),
         ),
@@ -110,7 +110,7 @@ describe('zoneService', () => {
       })
 
       await expect(
-        service.create({ slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl }, faker.string.uuid(), faker.string.uuid()),
+        service.create({ slug: zone.slug, label: zone.label, argocdUrl: zone.argocdUrl, description: '' }, faker.string.uuid(), faker.string.uuid()),
       ).rejects.toThrow('Echec des services lors de la création de la zone')
     })
   })
@@ -128,7 +128,7 @@ describe('zoneService', () => {
 
       const result = await service.update(
         zone.id,
-        { label: 'new label', argocdUrl: zone.argocdUrl, description: zone.description },
+        { label: 'new label', argocdUrl: zone.argocdUrl, description: 'Zone de test' },
         faker.string.uuid(),
         faker.string.uuid(),
       )
@@ -142,7 +142,7 @@ describe('zoneService', () => {
       prisma.zone.findUnique.mockResolvedValue(null)
 
       await expect(
-        service.update(zone.id, { label: 'new label', argocdUrl: zone.argocdUrl }, faker.string.uuid(), faker.string.uuid()),
+        service.update(zone.id, { label: 'new label', argocdUrl: zone.argocdUrl, description: '' }, faker.string.uuid(), faker.string.uuid()),
       ).rejects.toThrow('Zone non trouvée')
     })
   })

@@ -1,9 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
-import { swaggerUiPath } from '@cpn-console/shared'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node'
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
@@ -13,6 +11,7 @@ import { Logger } from 'nestjs-pino'
 import { EnvHttpProxyAgent, setGlobalDispatcher } from 'undici'
 import { baseConfigFactory } from './config/base.config'
 import { MainModule } from './main.module'
+import { setupSwagger } from './swagger'
 
 const SERVICE_NAME = 'console-pi-native-console'
 
@@ -50,15 +49,7 @@ async function bootstrap() {
 
   const config = app.get<ConfigType<typeof baseConfigFactory>>(baseConfigFactory.KEY)
 
-  // Setup swagger-ui route
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Console Cloud π Native')
-    .setDescription('Description de l\' API Cloud π Native')
-    .setVersion('1.0')
-    .addTag('console')
-    .build()
-  const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig)
-  SwaggerModule.setup(swaggerUiPath, app, documentFactory)
+  setupSwagger(app)
 
   await app.listen(config.serverPort, config.serverHost)
 

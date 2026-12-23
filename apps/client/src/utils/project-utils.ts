@@ -1,25 +1,25 @@
 import type {
   CreateDeploymentBody,
-  CreateEnvironment,
+  CreateEnvironmentBody,
   CreateProjectRoleBody,
-  CreateRepositoryBodyV2,
+  CreateRepositoryBodyInput,
   Deployment,
   Environment,
   EnvironmentWithDeploymentsCount,
-  GetLogsQuery,
+  GetLogsQueryInput,
   PatchMembersBody,
   PatchProjectRolesBody,
   PermissionTarget,
-  PluginsUpdateBody,
   ProjectService,
   ProjectV2,
   Repo,
   Role,
-  SyncRepositoryBodyV2,
+  SyncRepositoryBody,
   UpdateDeploymentBody,
-  UpdateEnvironment,
+  UpdateEnvironmentBody,
+  UpdatePluginsConfigBody,
   UpdateProjectBody,
-  UpdateRepositoryBodyV2,
+  UpdateRepositoryBody,
   User,
 } from '@cpn-console/shared'
 import type { Ref } from 'vue'
@@ -280,7 +280,7 @@ export class Project implements ProjectV2 {
         .then((response: any) => extractData(response, 200))
       return this.environments.value
     },
-    create: async (envData: CreateEnvironment) => {
+    create: async (envData: CreateEnvironmentBody) => {
       const callback = this.addOperation('envManagement')
       try {
         await apiClient.EnvironmentsV2.createEnvironmentV2({ params: { projectId: this.id }, body: envData })
@@ -288,7 +288,7 @@ export class Project implements ProjectV2 {
         return this.Environments.list()
       } finally { callback() }
     },
-    update: async (id: Environment['id'], environment: UpdateEnvironment) => {
+    update: async (id: Environment['id'], environment: UpdateEnvironmentBody) => {
       const callback = this.addOperation('envManagement')
       try {
         await apiClient.EnvironmentsV2.updateEnvironmentV2({ body: environment, params: { projectId: this.id, environmentId: id } })
@@ -314,7 +314,7 @@ export class Project implements ProjectV2 {
         .then((response: any) => extractData(response, 200))
       return this.repositories.value
     },
-    sync: async (repositoryId: Repo['id'], syncRequest: SyncRepositoryBodyV2) => {
+    sync: async (repositoryId: Repo['id'], syncRequest: SyncRepositoryBody) => {
       const callback = this.addOperation('repoManagement')
       try {
         return apiClient.RepositoriesV2.syncRepositoryV2({
@@ -324,7 +324,7 @@ export class Project implements ProjectV2 {
           .then((response: any) => extractData(response, 204))
       } finally { callback() }
     },
-    create: async (repoData: CreateRepositoryBodyV2) => {
+    create: async (repoData: CreateRepositoryBodyInput) => {
       const callback = this.addOperation('repoManagement')
       try {
         await apiClient.RepositoriesV2.createRepositoryV2({ params: { projectId: this.id }, body: repoData })
@@ -332,7 +332,7 @@ export class Project implements ProjectV2 {
         return this.Repositories.list()
       } finally { callback() }
     },
-    update: async (id: Repo['id'], repoData: UpdateRepositoryBodyV2) => {
+    update: async (id: Repo['id'], repoData: UpdateRepositoryBody) => {
       const callback = this.addOperation('repoManagement')
       try {
         await apiClient.RepositoriesV2.updateRepositoryV2({ params: { projectId: this.id, repositoryId: id }, body: repoData })
@@ -397,7 +397,7 @@ export class Project implements ProjectV2 {
         .then((response: any) => extractData(response, 200))
       return this.services
     },
-    update: async (body: PluginsUpdateBody) => {
+    update: async (body: UpdatePluginsConfigBody) => {
       const callback = this.addOperation('saveServices')
       try {
         await apiClient.ProjectServices.updateProjectServices({ params: { projectId: this.id }, body })
@@ -408,7 +408,7 @@ export class Project implements ProjectV2 {
   }
 
   Logs = {
-    list: async ({ offset, limit, clean }: GetLogsQuery = { offset: 0, limit: 10 }) => {
+    list: async ({ offset, limit, clean }: GetLogsQueryInput = { offset: 0, limit: 10 }) => {
       return apiClient.Logs.getLogs({ query: { offset, limit, clean, projectId: this.id } })
         .then((response: any) => extractData(response, 200))
     },

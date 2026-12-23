@@ -1,5 +1,5 @@
 import type {
-  CreatePersonalAccessTokenRequest,
+  CreatePersonalAccessTokenBodyInput,
   PersonalAccessToken,
 } from '@cpn-console/shared'
 import { defineStore } from 'pinia'
@@ -13,7 +13,7 @@ export const useTokenStore = defineStore('token', () => {
   }
 
   const createPersonalAccessToken = async (
-    body: CreatePersonalAccessTokenRequest,
+    body: CreatePersonalAccessTokenBodyInput,
   ) => {
     return apiClient.PersonalAccessTokens.createPersonalAccessToken({
       body,

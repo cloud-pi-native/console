@@ -21,8 +21,6 @@ export const serviceChainContract = contractInstance.router(
     listServiceChains: {
       method: 'GET',
       path: '',
-      summary: 'Get Service Chains',
-      description: 'Retrieve Service Chains authorized for user',
       responses: {
         200: z.array(ServiceChainSchema),
         401: ErrorSchema,
@@ -33,8 +31,6 @@ export const serviceChainContract = contractInstance.router(
     getServiceChainDetails: {
       method: 'GET',
       path: `/:serviceChainId`,
-      summary: 'Get Service Chain details',
-      description: 'Retrieved details of a Service Chain.',
       pathParams: ServiceChainParams,
       responses: {
         200: ServiceChainDetailsSchema,
@@ -47,9 +43,6 @@ export const serviceChainContract = contractInstance.router(
     retryServiceChain: {
       method: 'POST',
       path: `/:serviceChainId/retry`,
-      summary: 'Retry Service Chain creation',
-      description:
-        'Retry the whole service chain creation from the point it failed.',
       pathParams: ServiceChainParams,
       body: ContractNoBody,
       responses: {
@@ -64,8 +57,6 @@ export const serviceChainContract = contractInstance.router(
     validateServiceChain: {
       method: 'POST',
       path: `/validate/:validationId`,
-      summary: 'Validate Service Chain creation',
-      description: 'Trigger the whole service chain creation.',
       pathParams: ServiceChainValidationParams,
       body: ContractNoBody,
       responses: {
@@ -80,8 +71,6 @@ export const serviceChainContract = contractInstance.router(
     getServiceChainFlows: {
       method: 'GET',
       path: `/:serviceChainId/flows`,
-      summary: 'Get Service Chain flow details',
-      description: 'Retrieved flow details of a Service Chain.',
       pathParams: ServiceChainParams,
       responses: {
         200: ServiceChainFlowsSchema,

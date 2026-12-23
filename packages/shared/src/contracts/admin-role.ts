@@ -1,8 +1,7 @@
-import type { ClientInferRequest } from '@ts-rest/core'
 import { ContractNoBody } from '@ts-rest/core'
 import { z } from 'zod'
 import { apiPrefix, contractInstance } from '../api-client.js'
-import { AdminRoleSchema } from '../schemas/role.js'
+import { AdminRoleSchema, CreateAdminRoleBodySchema, PatchAdminRolesBodySchema, RoleMemberCountsSchema } from '../schemas/role.js'
 import { baseHeaders, ErrorSchema } from './_utils.js'
 
 export const adminRoleContract = contractInstance.router({
@@ -21,7 +20,7 @@ export const adminRoleContract = contractInstance.router({
   createAdminRole: {
     method: 'POST',
     path: '',
-    body: AdminRoleSchema.pick({ name: true }),
+    body: CreateAdminRoleBodySchema,
     responses: {
       201: AdminRoleSchema.array(),
       400: ErrorSchema,
@@ -35,7 +34,7 @@ export const adminRoleContract = contractInstance.router({
   patchAdminRoles: {
     method: 'PATCH',
     path: '',
-    body: AdminRoleSchema.partial({ name: true, permissions: true, position: true, oidcGroup: true, type: true }).array(),
+    body: PatchAdminRolesBodySchema,
     responses: {
       200: AdminRoleSchema.array(),
       400: ErrorSchema,
@@ -50,7 +49,7 @@ export const adminRoleContract = contractInstance.router({
     method: 'GET',
     path: `/member-counts`,
     responses: {
-      200: z.record(z.number().min(0)), // Record<role uuid, number of member>
+      200: RoleMemberCountsSchema, // Record<role uuid, number of member>
       400: ErrorSchema,
       401: ErrorSchema,
       403: ErrorSchema,
@@ -78,5 +77,3 @@ export const adminRoleContract = contractInstance.router({
   baseHeaders,
   pathPrefix: `${apiPrefix}/admin/roles`,
 })
-
-export type PatchAdminRolesBody = ClientInferRequest<typeof adminRoleContract.patchAdminRoles>['body']

@@ -506,7 +506,7 @@ export class GitlabService {
       [...project.members.map(m => m.user.id), project.owner.id].filter((id): id is string => Boolean(id)),
     )
     const emaillessMembers = members.filter(member => member.id !== undefined && !member.email && !isOwnedUser(member))
-    const managedIdLookups = await Promise.all(emaillessMembers.map(async member => {
+    const managedIdLookups = await Promise.all(emaillessMembers.map(async (member) => {
       // A failed attribute read keeps the member: purge is destructive, an
       // ambiguous match resolves toward not removing.
       const cpnUserId = await this.gitlab.getUserManagedUserId(member.id).catch(() => project.owner.id)

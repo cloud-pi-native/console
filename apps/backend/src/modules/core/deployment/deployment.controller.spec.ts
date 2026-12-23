@@ -1,4 +1,4 @@
-import type { CreateDeployment, UpdateDeployment } from '@cpn-console/shared'
+import type { CreateDeploymentBody, UpdateDeploymentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { FastifyRequest } from 'fastify'
 import type { DeepMockProxy } from 'vitest-mock-extended'
@@ -41,7 +41,7 @@ describe('deploymentController', () => {
         valueSources: [],
       },
     ],
-  } satisfies CreateDeployment
+  } satisfies CreateDeploymentBody
 
   const validUpdateDeployment = {
     ...validCreateDeployment,
@@ -56,7 +56,7 @@ describe('deploymentController', () => {
         valueSources: [],
       },
     ],
-  } satisfies UpdateDeployment
+  } satisfies UpdateDeploymentBody
 
   beforeEach(async () => {
     service = mockDeep<DeploymentService>()

@@ -1,7 +1,7 @@
 import type {
-  CreateDeployment,
+  CreateDeploymentBody,
   CreateDeploymentSource,
-  UpdateDeployment,
+  UpdateDeploymentBody,
   UpdateDeploymentSource,
   WritableDeploymentExternalValuesRef,
 } from '@cpn-console/shared'
@@ -29,7 +29,7 @@ const internalId = faker.string.uuid()
 const externalId = faker.string.uuid()
 
 // Common top-level fields; tests only care about the deploymentSources they pass.
-function makeCreateDeployment(deploymentSources: CreateDeploymentSource[]): CreateDeployment {
+function makeCreateDeployment(deploymentSources: CreateDeploymentSource[]): CreateDeploymentBody {
   return {
     name: 'mydeployment',
     projectId: faker.string.uuid(),
@@ -39,7 +39,7 @@ function makeCreateDeployment(deploymentSources: CreateDeploymentSource[]): Crea
   }
 }
 
-function makeUpdateDeployment(deploymentSources: UpdateDeploymentSource[]): UpdateDeployment {
+function makeUpdateDeployment(deploymentSources: UpdateDeploymentSource[]): UpdateDeploymentBody {
   return { ...makeCreateDeployment([]), deploymentSources }
 }
 

@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 import { defaultBranchName, forbiddenRepoNames, invalidGitUrl, invalidInternalRepoName, missingCredentials } from '../utils/const.js'
 import { AtDatesToStringExtend } from './_utils.js'
@@ -73,4 +72,4 @@ export const CreateRepoFormSchema = RepoFormSchema
     return true
   }, { message: 'Veuillez renseignez l\'url du dépôt externe', path: ['externalRepoUrl'] })
 
-export type Repo = Zod.infer<typeof RepoSchema>
+export type Repo = z.infer<typeof RepoSchema>

@@ -1,7 +1,7 @@
-import type Zod from 'zod'
 import { z } from 'zod'
-
 import { CoerceBooleanSchema } from './_utils.js'
+import { EnvironmentSchema } from './environment.js'
+import { UserSchema } from './user.js'
 
 export const ClusterPrivacySchema = z.enum(['public', 'dedicated'])
 
@@ -19,7 +19,8 @@ export const CleanedClusterSchema = z.object({
     .max(1000)
     .optional()
     .nullable()
-    .transform(value => value ?? ''),
+    .transform(value => value ?? '')
+    .pipe(z.string()),
   clusterResources: z.boolean(),
   privacy: ClusterPrivacySchema,
   zoneId: z.string()
@@ -27,9 +28,9 @@ export const CleanedClusterSchema = z.object({
   stageIds: z.string()
     .uuid()
     .array(),
-  cpu: z.coerce.number().gte(0),
-  gpu: z.coerce.number().gte(0),
-  memory: z.coerce.number().gte(0),
+  cpu: z.coerce.number<number>().gte(0),
+  gpu: z.coerce.number<number>().gte(0),
+  memory: z.coerce.number<number>().gte(0),
 })
 
 export const KubeconfigSchema = z.object({
@@ -64,6 +65,12 @@ export const ClusterDetailsSchema = CleanedClusterSchema.merge(z.object({
   kubeconfig: KubeconfigSchema,
 }))
 
+export const ClusterUsageSchema = z.object({
+  cpu: z.number(),
+  gpu: z.number(),
+  memory: z.number(),
+})
+
 export const CreateClusterBodySchema = ClusterDetailsSchema.omit({ id: true })
 
 export const UpdateClusterBodySchema = CreateClusterBodySchema.partial()
@@ -72,18 +79,22 @@ export const DeleteClusterQuerySchema = z.object({
   force: CoerceBooleanSchema.optional(),
 })
 
-export const ClusterUsageSchema = z.object({
-  cpu: z.number(),
-  gpu: z.number(),
-  memory: z.number(),
-})
+export const ClusterAssociatedEnvironmentsSchema = z.array(z.object({
+  // TODO: Remettre `ProjectSchemaV2.shape.name` mais attention aux projets non compatibles
+  project: z.string(),
+  name: EnvironmentSchema.shape.name,
+  owner: UserSchema.shape.email.optional(),
+  cpu: EnvironmentSchema.shape.cpu,
+  gpu: EnvironmentSchema.shape.gpu,
+  memory: EnvironmentSchema.shape.memory,
+}))
 
-export type Cluster = Zod.infer<typeof CleanedClusterSchema>
-export type ClusterDetails = Zod.infer<typeof ClusterDetailsSchema>
-export type Kubeconfig = Zod.infer<typeof KubeconfigSchema>
-export type CreateClusterBody = Zod.infer<typeof CreateClusterBodySchema>
-export type UpdateClusterBody = Zod.infer<typeof UpdateClusterBodySchema>
-export type DeleteClusterQuery = Zod.infer<typeof DeleteClusterQuerySchema>
-
-export type CleanedCluster = Zod.infer<typeof CleanedClusterSchema>
-export type ClusterUsage = Zod.infer<typeof ClusterUsageSchema>
+export type Cluster = z.infer<typeof CleanedClusterSchema>
+export type ClusterDetails = z.infer<typeof ClusterDetailsSchema>
+export type Kubeconfig = z.infer<typeof KubeconfigSchema>
+export type CreateClusterBody = z.infer<typeof CreateClusterBodySchema>
+export type UpdateClusterBody = z.infer<typeof UpdateClusterBodySchema>
+export type DeleteClusterQuery = z.infer<typeof DeleteClusterQuerySchema>
+export type CleanedCluster = z.infer<typeof CleanedClusterSchema>
+export type ClusterUsage = z.infer<typeof ClusterUsageSchema>
+export type ClusterAssociatedEnvironments = z.infer<typeof ClusterAssociatedEnvironmentsSchema>

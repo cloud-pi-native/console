@@ -1,6 +1,7 @@
 import type { ConfigType } from '@nestjs/config'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter'
+import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -49,7 +50,7 @@ describe('appEventsModule', () => {
       ],
     }).compile()
 
-    const app = moduleRef.createNestApplication()
+    const app = moduleRef.createNestApplication(new FastifyAdapter())
     await app.init()
 
     eventEmitter = moduleRef.get(EventEmitter2)

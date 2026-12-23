@@ -1,9 +1,9 @@
 import type { CreateStageBody, Stage, StageAssociatedEnvironments, UpdateStageBody } from '@cpn-console/shared'
-import { CreateStageBodySchema, UpdateStageBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common'
+import { CreateStageBodySchema, StageAssociatedEnvironmentsSchema, StageSchema, UpdateStageBodySchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { StageService } from './stage.service'
 import { toStage, toStageAssociatedEnvironments, toStages } from './stage.utils'
 
@@ -12,12 +12,23 @@ export class StageController {
   constructor(@Inject(StageService) private readonly service: StageService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get stages',
+    description: 'Retrieved all stages.',
+  })
+  @ApiOkResponse({ standardSchema: StageSchema.array() })
   async list(): Promise<Stage[]> {
     return toStages(await this.service.listStages())
   }
 
   @Get(':stageId/environments')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get stages',
+    description: 'Retrieved all stages.',
+  })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: StageAssociatedEnvironmentsSchema })
+  @RequireUser()
   @RequireAdminPermission('ListStages')
   async getStageEnvironments(
     @Param('stageId', ParseUUIDPipe) stageId: string,
@@ -26,28 +37,45 @@ export class StageController {
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Create stage',
+    description: 'Create new stage.',
+  })
+  @ApiCreatedResponse({ standardSchema: StageSchema })
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageStages')
   async create(
-    @Body(new ZodValidationPipe(CreateStageBodySchema)) data: CreateStageBody,
+    @Body({ schema: CreateStageBodySchema }) body: CreateStageBody,
   ): Promise<Stage> {
-    return toStage(await this.service.createStage(data))
+    return toStage(await this.service.createStage(body))
   }
 
   @Put(':stageId')
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Update stage',
+    description: 'Update a stage by its ID.',
+  })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiOkResponse({ standardSchema: StageSchema })
+  @RequireUser()
   @RequireAdminPermission('ManageStages')
   async update(
     @Param('stageId', ParseUUIDPipe) stageId: string,
-    @Body(new ZodValidationPipe(UpdateStageBodySchema)) data: UpdateStageBody,
+    @Body({ schema: UpdateStageBodySchema }) body: UpdateStageBody,
   ): Promise<Stage> {
-    return toStage(await this.service.updateStage(stageId, data))
+    return toStage(await this.service.updateStage(stageId, body))
   }
 
   @Delete(':stageId')
+  @ApiOperation({
+    summary: 'Delete stage',
+    description: 'Delete a stage by its ID.',
+  })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageStages')
   async delete(
     @Param('stageId', ParseUUIDPipe) stageId: string,

@@ -1,9 +1,9 @@
-import type { PluginsUpdateBody } from '@cpn-console/shared'
-import { pluginUpdateBody } from '@cpn-console/shared'
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, UseGuards } from '@nestjs/common'
+import type { PluginSchema, UpdatePluginsConfigBody } from '@cpn-console/shared'
+import { pluginSchema, UpdatePluginsConfigBodySchema } from '@cpn-console/shared'
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common'
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
-import { UserGuard } from '../../infrastructure/permission/user/user.guard'
-import { ZodValidationPipe } from '../../infrastructure/pipe/zod-validation.pipe'
+import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { SystemConfigService } from './system-config.service'
 
 @Controller('api/v1/system/plugins')
@@ -11,17 +11,27 @@ export class SystemConfigController {
   constructor(@Inject(SystemConfigService) private readonly service: SystemConfigService) {}
 
   @Get()
-  @UseGuards(UserGuard)
+  @ApiOperation({
+    summary: 'Get plugins configuration',
+    description: 'Get plugins configuration',
+  })
+  @ApiOkResponse({ standardSchema: pluginSchema.array() })
+  @RequireUser()
   @RequireAdminPermission('ListSystem')
-  async get() {
+  async get(): Promise<PluginSchema[]> {
     return this.service.list()
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Update project service configuration',
+    description: 'Update project service configuration',
+  })
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(UserGuard)
+  @RequireUser()
   @RequireAdminPermission('ManageSystem')
-  async update(@Body(new ZodValidationPipe(pluginUpdateBody)) body: PluginsUpdateBody) {
+  async update(@Body({ schema: UpdatePluginsConfigBodySchema }) body: UpdatePluginsConfigBody): Promise<void> {
     await this.service.update(body)
   }
 }

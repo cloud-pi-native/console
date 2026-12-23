@@ -1,6 +1,5 @@
-import type { AllUsersQuerySchema, LettersQuery, PatchUsersBody } from '@cpn-console/shared'
+import type { GetAllUsersQuery, GetMatchingUsersQuery, PatchUsersBody } from '@cpn-console/shared'
 import type { Prisma, User } from '@prisma/client'
-import type { z } from 'zod'
 import type { PrismaService } from '../../infrastructure/database/prisma.service'
 import { BadRequestException } from '@nestjs/common'
 
@@ -34,7 +33,7 @@ export function patchUsers(tx: Prisma.TransactionClient, users: PatchUsersBody) 
 
 export async function buildAllUsersWhere(
   prisma: PrismaService,
-  { relationType: relation, ...query }: z.infer<typeof AllUsersQuerySchema>,
+  { relationType: relation, ...query }: GetAllUsersQuery,
 ): Promise<Prisma.UserWhereInput> {
   const relationType = relation ?? 'AND'
   const whereInputs: Prisma.UserWhereInput[] = []
@@ -62,7 +61,7 @@ export async function buildAllUsersWhere(
   return { [relationType]: whereInputs }
 }
 
-export function buildMatchingUsersWhere(query: LettersQuery): Prisma.UserWhereInput {
+export function buildMatchingUsersWhere(query: GetMatchingUsersQuery): Prisma.UserWhereInput {
   const AND: Prisma.UserWhereInput[] = []
   if (query.notInProjectId) {
     AND.push({ projectMembers: { none: { projectId: query.notInProjectId } } })

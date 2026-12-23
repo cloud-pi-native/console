@@ -59,11 +59,11 @@ export const cronSchema = z
   .superRefine((value, ctx) => {
     const fields = value.trim().split(/\s+/)
     if (fields.length !== 6) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'cron must have 6 fields (seconds required)' })
+      ctx.addIssue({ code: 'custom', message: 'cron must have 6 fields (seconds required)' })
       return
     }
     if (!fields.every((field, i) => field.split(',').every(part => isCronItem(part, i)))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'invalid cron expression' })
+      ctx.addIssue({ code: 'custom', message: 'invalid cron expression' })
     }
   })
 
@@ -73,7 +73,7 @@ export const truthySchema = z.enum(['true', 'false', '1', '0'])
 // Boolean flag. Strictly takes a z string schema (e.g. truthySchema.default('true')).
 // Lowercases, then coerces 'true'/'1' -> true, 'false'/'0' -> false.
 // Missing value falls back to the schema's default.
-export function flag(schema: z.ZodType<string, z.ZodTypeDef, unknown>) {
+export function flag(schema: z.ZodType<string>) {
   return z
     .preprocess(
       val => (typeof val === 'string' ? val.toLowerCase() : val),
@@ -84,7 +84,7 @@ export function flag(schema: z.ZodType<string, z.ZodTypeDef, unknown>) {
 
 // Comma-separated string -> array of schema-validated, trimmed non-empty parts.
 // Empty/missing -> []. Strictly takes a z string schema (applied per element).
-export function csv<T extends z.ZodType<string, z.ZodTypeDef, unknown>>(schema: T) {
+export function csv<T extends z.ZodType<string, string>>(schema: T) {
   return z
     .preprocess(
       val => (typeof val === 'string' ? val : val ?? ''),

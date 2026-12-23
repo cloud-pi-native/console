@@ -1,4 +1,4 @@
-import type { ServiceBody } from '@cpn-console/shared'
+import type { ServiceHealthDetails } from '@cpn-console/shared'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../api/xhr-client.js'
@@ -15,7 +15,7 @@ describe('service Store', () => {
   })
 
   it('should get services health by api call (healthy)', async () => {
-    const data: ServiceBody = [
+    const data: ServiceHealthDetails[] = [
       { interval: 300000, lastUpdateTimestamp: Date.now(), message: 'OK', name: 'Keycloak', status: 'OK' },
       { interval: 300000, lastUpdateTimestamp: Date.now(), message: 'Service perdu', name: 'Gitlab', status: 'OK' },
     ]

@@ -1,4 +1,3 @@
-import type Zod from 'zod'
 import { z } from 'zod'
 
 export const ZoneSchema = z.object({
@@ -18,9 +17,16 @@ export const ZoneSchema = z.object({
     .max(200)
     .optional()
     .nullable()
-    .transform(value => value ?? ''),
+    .transform(value => value ?? '')
+    .pipe(z.string()),
 })
 
 export const UpdateZoneBodySchema = ZoneSchema.omit({ id: true, slug: true })
 
-export type Zone = Zod.infer<typeof ZoneSchema>
+export const CreateZoneBodySchema = ZoneSchema
+  .omit({ id: true })
+  .extend({ clusterIds: z.uuid().array().optional() })
+
+export type Zone = z.infer<typeof ZoneSchema>
+export type CreateZoneBody = z.infer<typeof CreateZoneBodySchema>
+export type UpdateZoneBody = z.infer<typeof UpdateZoneBodySchema>
