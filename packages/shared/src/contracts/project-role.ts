@@ -10,6 +10,8 @@ export const projectRoleContract = contractInstance.router({
   listProjectRoles: {
     method: 'GET',
     path: '',
+    summary: 'Get project roles',
+    description: 'Get the roles of a project.',
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       200: ProjectRoleSchema.array(),
@@ -22,6 +24,8 @@ export const projectRoleContract = contractInstance.router({
   createProjectRole: {
     method: 'POST',
     path: '',
+    summary: 'Create project role',
+    description: 'Create a role in a project and return the updated list of roles.',
     body: ProjectRoleSchema.omit({ position: true, id: true, projectId: true }).extend({ permissions: permissionLevelSchema.default('0') }),
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
@@ -36,6 +40,8 @@ export const projectRoleContract = contractInstance.router({
   patchProjectRoles: {
     method: 'PATCH',
     path: '',
+    summary: 'Update project roles',
+    description: 'Update several roles of a project at once and return the updated list of roles.',
     pathParams: z.object({ projectId: z.string().uuid() }),
     // body: z.any(),
     body: ProjectRoleSchema.pick({ id: true }).merge(ProjectRoleSchema.omit({ id: true, projectId: true }).partial()).array(),
@@ -51,6 +57,8 @@ export const projectRoleContract = contractInstance.router({
   projectRoleMemberCounts: {
     method: 'GET',
     path: `/member-counts`,
+    summary: 'Count project role members',
+    description: 'Get the number of members of each project role, keyed by role ID.',
     pathParams: z.object({ projectId: z.string().uuid() }),
     responses: {
       200: z.record(z.number().min(0)), // Record<role uuid, number of member>
@@ -63,6 +71,8 @@ export const projectRoleContract = contractInstance.router({
   deleteProjectRole: {
     method: 'DELETE',
     path: `/:roleId`,
+    summary: 'Delete project role',
+    description: 'Delete a project role by its ID.',
     pathParams: z.object({
       projectId: z.string().uuid(),
       roleId: z.string().uuid(),
