@@ -2,9 +2,60 @@ import type { TestingModule } from '@nestjs/testing'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { baseConfigFactory } from '../config/base.config'
+import { AdminRoleController } from '../modules/core/admin-role/admin-role.controller'
+import { AdminRoleService } from '../modules/core/admin-role/admin-role.service'
+import { AdminTokenController } from '../modules/core/admin-token/admin-token.controller'
+import { AdminTokenService } from '../modules/core/admin-token/admin-token.service'
+import { AuthController } from '../modules/core/auth/auth.controller'
+import { AuthUserService } from '../modules/core/auth/auth.service'
 import { ClusterController } from '../modules/core/cluster/cluster.controller'
 import { ClusterService } from '../modules/core/cluster/cluster.service'
+import { DeploymentController } from '../modules/core/deployment/deployment.controller'
+import { DeploymentService } from '../modules/core/deployment/deployment.service'
+import { EnvironmentController } from '../modules/core/environment/environment.controller'
+import { EnvironmentService } from '../modules/core/environment/environment.service'
+import { HealthzController } from '../modules/core/healthz/healthz.controller'
+import { HealthzService } from '../modules/core/healthz/healthz.service'
+import { LogController } from '../modules/core/log/log.controller'
+import { LogService } from '../modules/core/log/log.service'
+import { ProjectBulkController } from '../modules/core/project-bulk/project-bulk.controller'
+import { ProjectBulkService } from '../modules/core/project-bulk/project-bulk.service'
+import { ProjectHooksController } from '../modules/core/project-hooks/project-hooks.controller'
+import { ProjectHooksService } from '../modules/core/project-hooks/project-hooks.service'
+import { ProjectMembersController } from '../modules/core/project-members/project-members.controller'
+import { ProjectMembersService } from '../modules/core/project-members/project-members.service'
+import { ProjectRolesController } from '../modules/core/project-roles/project-roles.controller'
+import { ProjectRolesService } from '../modules/core/project-roles/project-roles.service'
+import { ProjectSecretsController } from '../modules/core/project-secrets/project-secrets.controller'
+import { ProjectSecretsService } from '../modules/core/project-secrets/project-secrets.service'
+import { ProjectServicesController } from '../modules/core/project-services/project-services.controller'
+import { ProjectServicesService } from '../modules/core/project-services/project-services.service'
+import { ProjectController } from '../modules/core/project/project.controller'
+import { ProjectService } from '../modules/core/project/project.service'
+import { RepositoryController } from '../modules/core/repository/repository.controller'
+import { RepositoryService } from '../modules/core/repository/repository.service'
+import { ServiceChainController } from '../modules/core/service-chain/service-chain.controller'
+import { ServiceChainService } from '../modules/core/service-chain/service-chain.service'
+import { ServiceMonitorController } from '../modules/core/service-monitor/service-monitor.controller'
+import { ServiceMonitorService } from '../modules/core/service-monitor/service-monitor.service'
+import { StageController } from '../modules/core/stage/stage.controller'
+import { StageService } from '../modules/core/stage/stage.service'
+import { SystemConfigController } from '../modules/core/system-config/system-config.controller'
+import { SystemConfigService } from '../modules/core/system-config/system-config.service'
+import { SystemSettingsController } from '../modules/core/system-settings/system-settings.controller'
+import { SystemSettingsService } from '../modules/core/system-settings/system-settings.service'
+import { UserTokensController } from '../modules/core/user-tokens/user-tokens.controller'
+import { UserTokensService } from '../modules/core/user-tokens/user-tokens.service'
+import { UserController } from '../modules/core/user/user.controller'
+import { UserService } from '../modules/core/user/user.service'
+import { VersionController } from '../modules/core/version/version.controller'
+import { ZoneController } from '../modules/core/zone/zone.controller'
+import { ZoneService } from '../modules/core/zone/zone.service'
 import { AuthService } from '../modules/infrastructure/auth/auth.service'
+import { ProjectPermissionLoaderService } from '../modules/infrastructure/permission/project/project-loader.service'
+import { ProjectPermissionPolicy } from '../modules/infrastructure/permission/project/project.policy'
+import { ProjectPermissionService } from '../modules/infrastructure/permission/project/project.service'
 import { UserPermissionPolicy } from '../modules/infrastructure/permission/user/user-policy.service'
 import { UserPermissionService } from '../modules/infrastructure/permission/user/user.service'
 import { schemaComponents } from './schemas'
@@ -64,5 +115,136 @@ describe('swaggerDocument', () => {
     const cluster = document.components.schemas.CleanedClusterSchema
     expect(cluster.type).toBe('object')
     expect(cluster.properties).toHaveProperty('id')
+  })
+})
+
+describe('swaggerDocument full api', () => {
+  let module: TestingModule
+
+  const controllers = [
+    AdminRoleController,
+    AdminTokenController,
+    AuthController,
+    ClusterController,
+    DeploymentController,
+    EnvironmentController,
+    HealthzController,
+    LogController,
+    ProjectBulkController,
+    ProjectHooksController,
+    ProjectMembersController,
+    ProjectRolesController,
+    ProjectSecretsController,
+    ProjectServicesController,
+    ProjectController,
+    RepositoryController,
+    ServiceChainController,
+    ServiceMonitorController,
+    StageController,
+    SystemConfigController,
+    SystemSettingsController,
+    UserTokensController,
+    UserController,
+    VersionController,
+    ZoneController,
+  ]
+
+  const stubbedServices = [
+    AdminRoleService,
+    AdminTokenService,
+    AuthUserService,
+    ClusterService,
+    DeploymentService,
+    EnvironmentService,
+    HealthzService,
+    LogService,
+    ProjectPermissionLoaderService,
+    ProjectBulkService,
+    ProjectHooksService,
+    ProjectMembersService,
+    ProjectRolesService,
+    ProjectSecretsService,
+    ProjectService,
+    ProjectServicesService,
+    RepositoryService,
+    ServiceChainService,
+    ServiceMonitorService,
+    StageService,
+    SystemConfigService,
+    SystemSettingsService,
+    UserTokensService,
+    UserService,
+    ZoneService,
+  ]
+
+  beforeEach(async () => {
+    module = await Test.createTestingModule({
+      controllers,
+      providers: [
+        ...stubbedServices.map(service => ({ provide: service, useValue: {} })),
+        { provide: baseConfigFactory.KEY, useValue: { appVersion: '0.0.0-test' } },
+        { provide: AuthService, useValue: { authenticate: vi.fn() } },
+        { provide: ProjectPermissionService, useValue: {} },
+        { provide: ProjectPermissionPolicy, useValue: {} },
+        UserPermissionService,
+        UserPermissionPolicy,
+      ],
+    }).compile()
+  })
+
+  const buildDocument = () => {
+    const app = module.createNestApplication(new FastifyAdapter())
+    const document = createSwaggerDocument(app)
+    void app.close()
+    return document
+  }
+
+  const operations = () =>
+    Object.values(buildDocument().paths).flatMap(path => Object.values(path))
+
+  it('should expose the 79 audited routes with mandatory metadata', () => {
+    const ops = operations()
+
+    expect(ops).toHaveLength(79)
+    const operationIds = ops.map(operation => operation.operationId)
+    expect(new Set(operationIds).size).toBe(operationIds.length)
+    for (const operation of ops) {
+      expect(operation.summary).toBeTruthy()
+      expect(operation.tags).toBeTruthy()
+      const statuses = Object.keys(operation.responses ?? {})
+      expect(statuses.some(status => +status >= 200 && +status < 300)).toBe(true)
+      expect(statuses.some(status => +status >= 400)).toBe(true)
+    }
+  })
+
+  it('should only reference the declared security schemes', () => {
+    const schemes = ['dsoToken', 'keycloakJwt']
+
+    for (const operation of operations()) {
+      const security = operation.security ?? []
+      expect(Array.isArray(security)).toBe(true)
+      for (const requirement of security) {
+        for (const scheme of Object.keys(requirement)) {
+          expect(schemes).toContain(scheme)
+        }
+      }
+    }
+  })
+
+  it('should keep the audited public routes open', () => {
+    const publicOperationIds = [
+      'Users.auth',
+      'Services.getServiceHealth',
+      'Zones.listZones',
+      'SystemSettings.listSystemSettings',
+      'System.getVersion',
+      'System.getHealth',
+      'Stages.listStages',
+    ]
+
+    for (const operation of operations()) {
+      const expected = publicOperationIds.includes(operation.operationId) ? [] : undefined
+      expect(operation.security).toEqual(expected)
+    }
   })
 })
