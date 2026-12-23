@@ -1,7 +1,10 @@
 import type { INestApplication } from '@nestjs/common'
 import type { OpenAPIObject } from '@nestjs/swagger'
-import { swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
+import { getContract, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
+import { Logger } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { applyAccess, collectRouteAccess } from './swagger-access'
+import { applyContract, collectContractRoutes } from './swagger-contract'
 
 export const dsoTokenSecuritySchemeName = 'dsoToken'
 export const keycloakJwtSecuritySchemeName = 'keycloakJwt'
@@ -31,8 +34,20 @@ export function buildSwaggerConfig(): Omit<OpenAPIObject, 'paths'> {
     .build()
 }
 
-export function setupSwagger(app: INestApplication) {
-  const documentFactory = () => SwaggerModule.createDocument(app, buildSwaggerConfig())
+// Summaries, descriptions, schemas and examples come from the ts-rest contracts
+// of @cpn-console/shared, access requirements from the controller decorators.
+export async function setupSwagger(app: INestApplication) {
+  const routes = collectContractRoutes(await getContract())
+  const accessByOperationId = collectRouteAccess(app)
+  const documentFactory = () => {
+    const document = SwaggerModule.createDocument(app, buildSwaggerConfig())
+    const undocumented = applyContract(document, routes)
+    if (undocumented.length) {
+      new Logger('Swagger').warn(`Operations without a ts-rest contract: ${undocumented.join(', ')}`)
+    }
+    applyAccess(document, accessByOperationId)
+    return document
+  }
   SwaggerModule.setup(swaggerUiPath, app, documentFactory, {
     swaggerOptions: { persistAuthorization: true },
   })
