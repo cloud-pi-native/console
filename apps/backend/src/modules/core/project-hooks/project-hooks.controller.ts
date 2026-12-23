@@ -2,7 +2,8 @@ import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { Controller, HttpCode, HttpStatus, Inject, Put, Req, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiNoContentResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { apiRef } from '../../../swagger/schemas'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -24,6 +25,10 @@ export class ProjectHooksController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ReplayHooks')
+  @ApiOperation({ summary: 'Rejoue les hooks d un projet', operationId: 'Projects.replayHooksForProject' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiNoContentResponse({ description: 'Hooks rejoués' })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async replay(
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,

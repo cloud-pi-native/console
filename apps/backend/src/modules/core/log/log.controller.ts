@@ -2,7 +2,8 @@ import type { AdminLogsQuery } from '@cpn-console/shared'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { AdminAuthorized, logContract } from '@cpn-console/shared'
 import { Controller, ForbiddenException, Get, Inject, Query, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiOkResponse, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { apiRef } from '../../../swagger/schemas'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { ProjectPermissionLoaderService } from '../../infrastructure/permission/project/project-loader.service'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -19,6 +20,14 @@ export class LogController {
   ) {}
 
   @Get('')
+  @ApiOperation({ summary: 'Liste les logs', operationId: 'Logs.getLogs' })
+  @ApiQuery({ name: 'projectId', required: false, description: 'Identifiant du projet' })
+  @ApiQuery({ name: 'search', required: false, description: 'Recherche dans les logs' })
+  @ApiOkResponse({ schema: { type: 'array', items: apiRef('LogSchema') } })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Introuvable', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async getLogs(
     @Query(new ZodValidationPipe(logContract.getLogs.query)) query: AdminLogsQuery,
     @AuthUser() user: UserContext,

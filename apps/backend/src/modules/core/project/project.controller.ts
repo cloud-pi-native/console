@@ -4,8 +4,9 @@ import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { AdminAuthorized, projectContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { json2csv } from 'json-2-csv'
+import { apiRef } from '../../../swagger/schemas'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectAccess } from '../../infrastructure/permission/project/project-access.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -28,12 +29,21 @@ export class ProjectController {
   @Get('/data')
   @UseGuards(UserGuard)
   @RequireAdminPermission('Manage')
+  @ApiOperation({ summary: 'Exporte les données des projets en CSV', operationId: 'Projects.getProjectsData' })
+  @ApiOkResponse({ description: 'Export CSV des données des projets' })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async getProjectsData(): Promise<string> {
     return json2csv(await this.project.getProjectsData())
   }
 
   @Get('')
   @UseGuards(UserGuard)
+  @ApiOperation({ summary: 'Liste les projets de l utilisateur', operationId: 'Projects.listProjects' })
+  @ApiQuery({ name: 'filter', required: false, description: 'Filtre sur les projets' })
+  @ApiOkResponse({ schema: { type: 'array', items: apiRef('ProjectSchemaV2') } })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async list(
     @Query(new ZodValidationPipe(projectContract.listProjects.query)) query: typeof projectContract.listProjects.query._type,
     @AuthUser() user: UserContext,
@@ -48,6 +58,11 @@ export class ProjectController {
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageProjects')
+  @ApiOperation({ summary: 'Crée un projet', operationId: 'Projects.createProject' })
+  @ApiCreatedResponse({ schema: apiRef('ProjectSchemaV2') })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async create(
     @Body(new ZodValidationPipe(projectContract.createProject.body)) body: typeof projectContract.createProject.body._type,
     @AuthUser() user: UserContext,
@@ -59,6 +74,12 @@ export class ProjectController {
   @Get('/:projectId')
   @UseGuards(ProjectGuard)
   @RequireProjectAccess()
+  @ApiOperation({ summary: 'Détaille un projet', operationId: 'Projects.getProject' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiOkResponse({ schema: apiRef('ProjectSchemaV2') })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Projet introuvable', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async get(
     @Project() project: ProjectContext,
   ): Promise<ProjectV2> {
@@ -70,6 +91,10 @@ export class ProjectController {
   @UseGuards(ProjectGuard)
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectPermission('Manage')
+  @ApiOperation({ summary: 'Met à jour un projet', operationId: 'Projects.updateProject' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiOkResponse({ schema: apiRef('ProjectSchemaV2') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async update(
     @Body(new ZodValidationPipe(projectContract.updateProject.body)) data: typeof projectContract.updateProject.body._type,
     @Project() project: ProjectContext,
@@ -83,6 +108,11 @@ export class ProjectController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(ProjectGuard)
   @RequireProjectPermission('Manage')
+  @ApiOperation({ summary: 'Archive un projet', operationId: 'Projects.archiveProject' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiNoContentResponse({ description: 'Projet archivé' })
+  @ApiResponse({ status: 422, description: 'Action impossible sur le projet', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async archive(
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,

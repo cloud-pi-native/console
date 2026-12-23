@@ -3,7 +3,8 @@ import type { ProjectContext } from '../../infrastructure/permission/project/pro
 import type { AddMemberInput, PatchMemberInput } from './project-members-queries.utils'
 import { projectMemberContract } from '@cpn-console/shared'
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Logger, Param, Patch, Post, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { apiRef } from '../../../swagger/schemas'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -25,6 +26,13 @@ export class ProjectMembersController {
 
   @Get()
   @RequireProjectPermission('ListMembers')
+  @ApiOperation({ summary: 'Liste les membres d un projet', operationId: 'ProjectsMembers.listMembers' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiOkResponse({ schema: { type: 'array', items: apiRef('ProjectMemberSchema') } })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Introuvable', schema: apiRef('ErrorSchema') })
   async list(
     @Project() project: ProjectContext,
   ): Promise<Member[]> {
@@ -36,6 +44,13 @@ export class ProjectMembersController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageMembers')
+  @ApiOperation({ summary: 'Ajoute un membre à un projet', operationId: 'ProjectsMembers.addMember' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiCreatedResponse({ schema: { type: 'array', items: apiRef('ProjectMemberSchema') } })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Introuvable', schema: apiRef('ErrorSchema') })
   async add(
     @Body(new ZodValidationPipe(projectMemberContract.addMember.body)) body: AddMemberInput,
     @Project() project: ProjectContext,
@@ -50,6 +65,13 @@ export class ProjectMembersController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageMembers')
+  @ApiOperation({ summary: 'Met à jour les membres d un projet', operationId: 'ProjectsMembers.patchMembers' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiOkResponse({ schema: { type: 'array', items: apiRef('ProjectMemberSchema') } })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Introuvable', schema: apiRef('ErrorSchema') })
   async patch(
     @Body(new ZodValidationPipe(projectMemberContract.patchMembers.body)) body: PatchMemberInput[],
     @Project() project: ProjectContext,
@@ -64,6 +86,14 @@ export class ProjectMembersController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageMembers')
+  @ApiOperation({ summary: 'Retire un membre d un projet', operationId: 'ProjectsMembers.removeMember' })
+  @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
+  @ApiParam({ name: 'userId', required: true, description: 'Identifiant de l utilisateur' })
+  @ApiNoContentResponse({ description: 'Membre retiré' })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 401, description: 'Non authentifié', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 404, description: 'Introuvable', schema: apiRef('ErrorSchema') })
   async remove(
     @Project() project: ProjectContext,
     @Param('userId') userId: string,

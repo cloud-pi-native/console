@@ -2,7 +2,8 @@ import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { projectContract } from '@cpn-console/shared'
 import { Body, Controller, HttpCode, HttpStatus, Inject, Logger, Post, Req, UseGuards } from '@nestjs/common'
-import { ApiTags } from '@nestjs/swagger'
+import { ApiAcceptedResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { apiRef } from '../../../swagger/schemas'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { UserGuard } from '../../infrastructure/permission/user/user.guard'
@@ -22,6 +23,11 @@ export class ProjectBulkController {
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('Manage')
+  @ApiOperation({ summary: 'Applique une action en masse sur les projets', operationId: 'Projects.bulkActionProject' })
+  @ApiAcceptedResponse({ description: 'Action en masse acceptée' })
+  @ApiResponse({ status: 400, description: 'Requête invalide', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 403, description: 'Accès refusé', schema: apiRef('ErrorSchema') })
+  @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })
   async bulkAction(
     @Body(new ZodValidationPipe(projectContract.bulkActionProject.body)) body: typeof projectContract.bulkActionProject.body._type,
     @AuthUser() user: UserContext,
