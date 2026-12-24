@@ -46,7 +46,7 @@ export class UserTokensController {
     summary: 'Delete personal access token',
     description: 'Delete a personal access token of the authenticated user by its ID.',
   })
-  @ApiParam({ name: 'tokenId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'tokenId', type: String, format: 'uuid', description: 'ID of the token.' })
   @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(

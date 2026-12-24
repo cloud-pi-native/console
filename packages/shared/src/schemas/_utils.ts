@@ -20,8 +20,10 @@ export const CoerceDateToStringSchema = z.coerce.date<string | Date>()
   .pipe(DateTimeStringSchema)
 
 export const AtDatesToStringExtend = {
-  updatedAt: dateToString,
-  createdAt: dateToString,
+  updatedAt: dateToString
+    .describe('Date of the last update.'),
+  createdAt: dateToString
+    .describe('Creation date.'),
 }
 // Permissions travel as a decimal string on the wire. Rejecting anything else
 // here makes every contract that derives from this schema answer 400 instead

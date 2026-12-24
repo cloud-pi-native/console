@@ -44,7 +44,7 @@ export class AdminTokenController {
     summary: 'Revoke admin token',
     description: 'Revoke an admin token by its ID.',
   })
-  @ApiParam({ name: 'tokenId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'tokenId', type: String, format: 'uuid', description: 'ID of the token.' })
   @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAdminPermission('ManageAdminToken')
