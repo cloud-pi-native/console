@@ -18,14 +18,14 @@ const ItemQuerySchema = z.object({ limit: z.coerce.number().max(10).optional() }
 
 class VaultDownError extends ExternalServiceError {}
 
-const failures = new Map<string, () => unknown>([
-  ['conflict', () => new ConflictException('Déjà pris')],
-  ['login', () => new UnauthorizedException('Not authenticated')],
-  ['unexpected', () => new Error('password is hunter2')],
-  ['external', () => new VaultDownError('https://vault.internal refused')],
-  ...['P2000', 'P2002', 'P2003', 'P2018', 'P2020', 'P2023', 'P2025', 'P2033', 'P1001'].map((code): [string, () => unknown] => [
+const failures = new Map<string, Error>([
+  ['conflict', new ConflictException('Déjà pris')],
+  ['login', new UnauthorizedException('Not authenticated')],
+  ['unexpected', new Error('password is hunter2')],
+  ['external', new VaultDownError('https://vault.internal refused')],
+  ...['P2000', 'P2002', 'P2003', 'P2018', 'P2020', 'P2023', 'P2025', 'P2033', 'P1001'].map((code): [string, Error] => [
     code,
-    () => new Prisma.PrismaClientKnownRequestError('Invalid prisma.user.update() invocation', { code, clientVersion: 'x' }),
+    new Prisma.PrismaClientKnownRequestError('Invalid prisma.user.update() invocation', { code, clientVersion: 'x' }),
   ]),
 ])
 
@@ -33,7 +33,7 @@ const failures = new Map<string, () => unknown>([
 class ItemController {
   @Get('fail/:kind')
   fail(@Param('kind') kind: string) {
-    throw failures.get(kind)?.()
+    throw failures.get(kind)
   }
 
   @Get()
