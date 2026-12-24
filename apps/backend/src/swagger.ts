@@ -5,7 +5,7 @@ import { BadRequestException, ForbiddenException, NotFoundException, Unauthorize
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 
 function listPermissions(permissions: Record<string, bigint>) {
-  return Object.entries(permissions).map(([name, value]) => `\`${name}\` ${value}`).join(', ')
+  return Object.entries(permissions).map(([name, value]) => `  - \`${name}\`: ${value}`).join('\n')
 }
 
 const description = `REST API of the Cloud π Native console, to manage projects and their repositories, environments, deployments and members.
@@ -19,8 +19,10 @@ The extensions of each route list the permissions and the project state it requi
 **Formats.** Dates are in ISO 8601. CPU is in cores, GPU in units and memory in GiB.
 
 **Permissions.** A set of permissions is the sum of their values, sent as a decimal string.
-- Project: ${listPermissions(PROJECT_PERMS)}.
-- Administration: ${listPermissions(ADMIN_PERMS)}.
+- Project:
+${listPermissions(PROJECT_PERMS)}
+- Administration:
+${listPermissions(ADMIN_PERMS)}
 
 **Errors.** Unless stated otherwise, the body of an error holds its \`statusCode\`, a \`message\` and the name of the status in \`error\`. An invalid request returns one message per invalid value.`
 
@@ -32,8 +34,6 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
     .setContact('Cloud π Native', 'https://cloud-pi-native.fr', contactEmail)
     .setLicense('Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0')
     .setExternalDoc('Cloud π Native documentation', 'https://cloud-pi-native.fr/guide/get-started')
-    // Relative to the document, so that it targets the instance that serves it
-    .addServer('/', 'This console')
     .addApiKey({
       type: 'apiKey',
       name: tokenHeaderName,

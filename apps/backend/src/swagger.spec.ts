@@ -99,7 +99,7 @@ describe('setupSwagger', () => {
 
   afterAll(() => app.close())
 
-  it('should present the API and the instance that serves it', () => {
+  it('should present the API', () => {
     expect(document).toMatchObject({
       info: {
         title: 'Console Cloud π Native',
@@ -109,7 +109,6 @@ describe('setupSwagger', () => {
         license: { name: 'Apache 2.0' },
       },
       externalDocs: { url: expect.stringMatching(/^https:/) },
-      servers: [{ url: '/' }],
     })
   })
 
