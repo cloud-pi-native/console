@@ -5,7 +5,7 @@ import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import type { SerializedDeployment } from './deployment.utils'
 import { CreateDeploymentSchema, UpdateDeploymentSchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { Project } from '../../infrastructure/permission/project/project.decorator'
@@ -42,7 +42,7 @@ export class DeploymentController {
   @RequireProjectPermission('ManageDeployments')
   @HttpCode(HttpStatus.OK)
   update(
-    @Param('deploymentId') deploymentId: string, @Body(new ZodValidationPipe(UpdateDeploymentSchema))
+    @Param('deploymentId', ParseUUIDPipe) deploymentId: string, @Body(new ZodValidationPipe(UpdateDeploymentSchema))
     data: UpdateDeployment,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
@@ -55,7 +55,7 @@ export class DeploymentController {
   @RequireProjectPermission('ManageDeployments')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(
-    @Param('deploymentId') deploymentId: string,
+    @Param('deploymentId', ParseUUIDPipe) deploymentId: string,
     @Project() project: ProjectContext,
     @AuthUser() user: UserContext,
     @Req() request: FastifyRequest,

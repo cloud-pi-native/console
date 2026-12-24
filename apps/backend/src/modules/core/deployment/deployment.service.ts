@@ -1,13 +1,15 @@
 import type { CreateDeployment, UpdateDeployment } from '@cpn-console/shared'
 import type { Deployment } from '@prisma/client'
 import type { EventLogAction } from '../events/app-events.service'
+import type { DeploymentWithRelations } from './deployment-datastore.service'
 import type { SerializedDeployment } from './deployment.utils'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { AppEventsService } from '../events/app-events.service'
 import { DeploymentDatastoreService } from './deployment-datastore.service'
 import {
   buildDeploymentSourceCreate,
   buildDeploymentSourceUpdate,
+  listReferencedRepositoryIds,
   parseCreateDeployment,
   parseUpdateDeployment,
   serializeDeployment,
@@ -29,6 +31,7 @@ export class DeploymentService {
 
   async createDeployment(projectId: string, deploymentToCreate: CreateDeployment, userId: string, requestId: string): Promise<Deployment> {
     const model = parseCreateDeployment(deploymentToCreate)
+    await this.checkProjectReferences(projectId, model.environmentId, listReferencedRepositoryIds(model.deploymentSources))
 
     const deployment = await this.deploymentDatastoreService.createDeployment({
       name: model.name,
@@ -45,8 +48,13 @@ export class DeploymentService {
   }
 
   async updateDeployment(projectId: string, deploymentId: string, deploymentToUpdate: UpdateDeployment, userId: string, requestId: string): Promise<Deployment> {
-    const existing = await this.deploymentDatastoreService.getDeploymentById(deploymentId)
+    const existing = await this.getProjectDeploymentOrThrow(projectId, deploymentId)
     const model = parseUpdateDeployment(deploymentToUpdate)
+    await this.checkProjectReferences(
+      projectId,
+      model.environmentId,
+      listReferencedRepositoryIds([...model.deploymentSourcesToCreate, ...model.deploymentSourcesToUpdate]),
+    )
 
     const keptDeploymentSourceIds = new Set(model.deploymentSourcesToUpdate.map(source => source.id))
     const deploymentSourceIdsToDelete = existing.deploymentSources
@@ -81,6 +89,7 @@ export class DeploymentService {
   }
 
   async deleteDeployment(projectId: string, deploymentId: string, userId: string, requestId: string): Promise<void> {
+    await this.getProjectDeploymentOrThrow(projectId, deploymentId)
     await this.deploymentDatastoreService.deleteDeployment(deploymentId)
     this.reconcileProject(projectId, 'Delete Deployment', userId, requestId)
   }
@@ -88,6 +97,21 @@ export class DeploymentService {
   async deleteAllDeploymentsByProjectId(projectId: string): Promise<void> {
     await this.deploymentDatastoreService.deleteAllDeploymentsByProjectId(projectId)
     await this.appEvents.emitProjectResourceEvent('deployment.delete', projectId, { action: 'Delete all project deployments' })
+  }
+
+  private async getProjectDeploymentOrThrow(projectId: string, deploymentId: string): Promise<DeploymentWithRelations> {
+    const deployment = await this.deploymentDatastoreService.getProjectDeployment(projectId, deploymentId)
+    if (!deployment) throw new NotFoundException('Déploiement introuvable')
+    return deployment
+  }
+
+  private async checkProjectReferences(projectId: string, environmentId: string, repositoryIds: string[]): Promise<void> {
+    if (!await this.deploymentDatastoreService.hasProjectEnvironment(projectId, environmentId)) {
+      throw new BadRequestException('L\'environnement n\'appartient pas au projet')
+    }
+    if (!await this.deploymentDatastoreService.hasProjectRepositories(projectId, repositoryIds)) {
+      throw new BadRequestException('Un des dépôts n\'appartient pas au projet')
+    }
   }
 
   /**

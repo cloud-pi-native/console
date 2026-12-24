@@ -30,11 +30,22 @@ const deploymentRelations = {
 export class DeploymentDatastoreService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  getDeploymentById(deploymentId: string): Promise<DeploymentWithRelations> {
-    return this.prisma.deployment.findUniqueOrThrow({
-      where: { id: deploymentId },
+  getProjectDeployment(projectId: string, deploymentId: string): Promise<DeploymentWithRelations | null> {
+    return this.prisma.deployment.findUnique({
+      where: { id: deploymentId, projectId },
       include: deploymentRelations,
     })
+  }
+
+  async hasProjectEnvironment(projectId: string, environmentId: string): Promise<boolean> {
+    const count = await this.prisma.environment.count({ where: { id: environmentId, projectId } })
+    return count === 1
+  }
+
+  async hasProjectRepositories(projectId: string, repositoryIds: string[]): Promise<boolean> {
+    const uniqueIds = [...new Set(repositoryIds)]
+    const count = await this.prisma.repository.count({ where: { id: { in: uniqueIds }, projectId } })
+    return count === uniqueIds.length
   }
 
   getDeploymentsByProjectId(projectId: string): Promise<DeploymentWithRelations[]> {

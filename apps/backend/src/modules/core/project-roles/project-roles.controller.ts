@@ -1,6 +1,6 @@
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { projectRoleContract } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -62,9 +62,9 @@ export class ProjectRolesController {
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageRoles')
   async delete(
-    @Param('roleId') roleId: string,
-    @Project() _project: ProjectContext,
+    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Project() project: ProjectContext,
   ): Promise<void> {
-    return this.projectRoles.delete(roleId)
+    return this.projectRoles.delete(project.id, roleId)
   }
 }

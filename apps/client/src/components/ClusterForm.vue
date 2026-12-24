@@ -276,7 +276,15 @@ const isConnectionDetailsShown = ref(true)
         description="Nous n'avons pas trouvé de current-context dans votre kubeconfig. Veuillez choisir un contexte."
         :options="contexts"
       />
+      <DsfrAlert
+        v-if="!isNewCluster && !Object.keys(localCluster.kubeconfig.user).length"
+        data-testid="hidden-credentials-info"
+        class="fr-mb-2w"
+        description="Les identifiants enregistrés ne sont pas affichés. Téléversez un kubeconfig pour les remplacer."
+        small
+      />
       <JsonViewer
+        v-else
         data-testid="user-json"
         :value="localCluster.kubeconfig.user"
         class="json-box"

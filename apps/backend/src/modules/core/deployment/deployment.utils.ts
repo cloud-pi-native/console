@@ -186,6 +186,12 @@ export function parseUpdateDeployment(deployment: UpdateDeployment): UpdateDeplo
   }
 }
 
+export function listReferencedRepositoryIds(sources: (CreateDeploymentSourceModel | UpdateDeploymentSourceModel)[]): string[] {
+  return sources.flatMap(({ repositoryId, valueSources }) =>
+    valueSources.external ? [repositoryId, valueSources.external.repositoryId] : [repositoryId],
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Prisma write builders — pure translations of the precise model above into
 // nested-write inputs. They perform no partitioning or disambiguation; that has
