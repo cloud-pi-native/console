@@ -143,6 +143,26 @@ describe('setupSwagger', () => {
     }
   })
 
+  it('should describe every error and illustrate it with a body of its status', () => {
+    const errorContent = z.object({
+      example: ErrorSchema.optional(),
+      examples: z.record(z.string(), z.object({ value: ErrorSchema })).default({}),
+    })
+
+    for (const { key, operation } of listOperations(document)) {
+      for (const [status, response] of Object.entries(operation.responses).filter(([status]) => Number(status) >= 400)) {
+        expect(response, `${key} ${status}`).toHaveProperty('description', expect.stringMatching(/./))
+        const content = response && 'content' in response ? response.content?.['application/json'] : undefined
+        // The health check and the service chains answer some errors with a body of their own
+        if (JSON.stringify(content?.schema) !== JSON.stringify(toDocumentedSchema(ErrorSchema))) continue
+
+        const { example, examples } = errorContent.parse(content)
+        const statusCodes = [...example ? [example] : [], ...Object.values(examples).map(({ value }) => value)].map(body => body.statusCode)
+        expect([...new Set(statusCodes)], `${key} ${status}`).toEqual([Number(status)])
+      }
+    }
+  })
+
   it('should document the body and the query every contract validates', () => {
     for (const { key, operation } of listOperations(document)) {
       const route = routes.get(key)

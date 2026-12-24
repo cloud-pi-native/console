@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import { ErrorSchema, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
+import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 
 export function setupSwagger(app: INestApplication) {
@@ -16,11 +17,45 @@ export function setupSwagger(app: INestApplication) {
       description: 'Jeton d\'accès Keycloak du realm de la console, envoyé dans l\'en-tête Authorization.',
     }, 'keycloakJwt')
     .addGlobalResponse(
-      { status: 400, description: 'Bad Request', standardSchema: ErrorSchema },
-      { status: 401, description: 'Unauthorized', standardSchema: ErrorSchema },
-      { status: 403, description: 'Forbidden', standardSchema: ErrorSchema },
-      { status: 404, description: 'Not Found', standardSchema: ErrorSchema },
-      { status: 500, description: 'Internal Server Error', standardSchema: ErrorSchema },
+      {
+        status: 400,
+        description: 'Bad Request: malformed data or broken business rule.',
+        standardSchema: ErrorSchema,
+        examples: {
+          validation: {
+            summary: 'Invalid data',
+            value: new BadRequestException(['label: Invalid input: expected string, received undefined']).getResponse(),
+          },
+          rule: {
+            summary: 'Broken business rule',
+            value: new BadRequestException('Le projet est archivé').getResponse(),
+          },
+        },
+      },
+      {
+        status: 401,
+        description: 'Unauthorized: missing, invalid or expired credentials.',
+        standardSchema: ErrorSchema,
+        example: new UnauthorizedException('Not authenticated').getResponse(),
+      },
+      {
+        status: 403,
+        description: 'Forbidden: insufficient permissions, or project state that does not allow the operation.',
+        standardSchema: ErrorSchema,
+        example: new ForbiddenException('Permissions insuffisantes pour ce projet').getResponse(),
+      },
+      {
+        status: 404,
+        description: 'Not Found: the resource does not exist.',
+        standardSchema: ErrorSchema,
+        example: new NotFoundException('Projet introuvable').getResponse(),
+      },
+      {
+        status: 500,
+        description: 'Internal Server Error: unexpected failure.',
+        standardSchema: ErrorSchema,
+        example: { statusCode: 500, message: 'Internal server error' },
+      },
     )
     .build()
 
