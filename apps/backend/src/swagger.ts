@@ -24,37 +24,8 @@ The extensions of each route list the permissions and the project state it requi
 
 **Errors.** Unless stated otherwise, the body of an error holds its \`statusCode\`, a \`message\` and the name of the status in \`error\`. An invalid request returns one message per invalid value.`
 
-// Nest Swagger names the tag of a route after its controller
-const tagDescriptions = {
-  AdminRole: 'Roles granting administration permissions on the console.',
-  AdminToken: 'Tokens giving services access to the API with administration permissions.',
-  Auth: 'Sign-in of the console users.',
-  Cluster: 'Kubernetes clusters the projects deploy to.',
-  Deployment: 'Deployments of a project.',
-  Environment: 'Environments of a project.',
-  Healthz: 'Health of the API itself.',
-  Log: 'Logs of the operations run by the console.',
-  Project: 'Projects and their lifecycle.',
-  ProjectBulk: 'Actions applied to several projects at once.',
-  ProjectHooks: 'Replay of the operations that provision a project in the external services.',
-  ProjectMembers: 'Members of a project and their roles.',
-  ProjectRoles: 'Roles granting permissions on a project.',
-  ProjectSecrets: 'Secrets of a project in the external services.',
-  ProjectServices: 'External services of a project and their configuration.',
-  Repository: 'Git repositories of a project and their synchronization.',
-  ServiceChain: 'Network service chains, when the OpenCDS integration is enabled.',
-  ServiceMonitor: 'Health of the external services the console relies on.',
-  Stage: 'Stages that classify the environments.',
-  SystemConfig: 'Global configuration of the external services.',
-  SystemSettings: 'Global settings of the console.',
-  User: 'Users of the console.',
-  UserTokens: 'Personal access tokens of the current user.',
-  Version: 'Version of the console.',
-  Zone: 'Zones that group the clusters.',
-}
-
 export function setupSwagger(app: INestApplication, { appVersion, contactEmail }: Pick<BaseConfig, 'appVersion' | 'contactEmail'>) {
-  const builder = new DocumentBuilder()
+  const config = new DocumentBuilder()
     .setTitle('Console Cloud π Native')
     .setDescription(description)
     .setVersion(appVersion)
@@ -113,12 +84,33 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
         example: { statusCode: 500, message: 'Internal server error' },
       },
     )
-
-  for (const [name, tagDescription] of Object.entries(tagDescriptions)) {
-    builder.addTag(name, tagDescription)
-  }
-
-  const config = builder.build()
+    // Nest Swagger names the tag of a route after its controller
+    .addTag('AdminRole', 'Roles granting administration permissions on the console.')
+    .addTag('AdminToken', 'Tokens giving services access to the API with administration permissions.')
+    .addTag('Auth', 'Sign-in of the console users.')
+    .addTag('Cluster', 'Kubernetes clusters the projects deploy to.')
+    .addTag('Deployment', 'Deployments of a project.')
+    .addTag('Environment', 'Environments of a project.')
+    .addTag('Healthz', 'Health of the API itself.')
+    .addTag('Log', 'Logs of the operations run by the console.')
+    .addTag('Project', 'Projects and their lifecycle.')
+    .addTag('ProjectBulk', 'Actions applied to several projects at once.')
+    .addTag('ProjectHooks', 'Replay of the operations that provision a project in the external services.')
+    .addTag('ProjectMembers', 'Members of a project and their roles.')
+    .addTag('ProjectRoles', 'Roles granting permissions on a project.')
+    .addTag('ProjectSecrets', 'Secrets of a project in the external services.')
+    .addTag('ProjectServices', 'External services of a project and their configuration.')
+    .addTag('Repository', 'Git repositories of a project and their synchronization.')
+    .addTag('ServiceChain', 'Network service chains, when the OpenCDS integration is enabled.')
+    .addTag('ServiceMonitor', 'Health of the external services the console relies on.')
+    .addTag('Stage', 'Stages that classify the environments.')
+    .addTag('SystemConfig', 'Global configuration of the external services.')
+    .addTag('SystemSettings', 'Global settings of the console.')
+    .addTag('User', 'Users of the console.')
+    .addTag('UserTokens', 'Personal access tokens of the current user.')
+    .addTag('Version', 'Version of the console.')
+    .addTag('Zone', 'Zones that group the clusters.')
+    .build()
 
   SwaggerModule.setup(swaggerUiPath, app, () => SwaggerModule.createDocument(app, config), {
     swaggerOptions: { persistAuthorization: true, showExtensions: true },
