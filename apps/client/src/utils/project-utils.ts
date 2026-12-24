@@ -317,7 +317,7 @@ export class Project implements ProjectV2 {
     sync: async (repositoryId: Repo['id'], syncRequest: SyncRepositoryBody) => {
       const callback = this.addOperation('repoManagement')
       try {
-        return apiClient.RepositoriesV2.syncRepositoryV2({
+        return await apiClient.RepositoriesV2.syncRepositoryV2({
           params: { projectId: this.id, repositoryId },
           body: syncRequest,
         })
@@ -408,7 +408,7 @@ export class Project implements ProjectV2 {
   }
 
   Logs = {
-    list: async ({ offset, limit, clean }: GetLogsQueryInput = { offset: 0, limit: 10 }) => {
+    list: ({ offset, limit, clean }: GetLogsQueryInput) => {
       return apiClient.Logs.getLogs({ query: { offset, limit, clean, projectId: this.id } })
         .then((response: any) => extractData(response, 200))
     },
