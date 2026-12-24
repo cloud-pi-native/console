@@ -30,7 +30,7 @@ import { RequireAdminPermission } from '../../infrastructure/permission/user/use
 import { RequireUserType } from '../../infrastructure/permission/user/user-type.decorator'
 import { RepositoryService } from './repository.service'
 
-@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
+@ApiParam({ name: 'projectId', type: String, format: 'uuid', description: 'ID of the project.' })
 @Controller('api/v2/projects/:projectId/repositories')
 @RequireProject()
 export class RepositoryController {
@@ -73,7 +73,7 @@ export class RepositoryController {
     summary: 'Update repository',
     description: 'Update a repository by its ID.',
   })
-  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid', description: 'ID of the repository.' })
   @ApiOkResponse({ standardSchema: RepoSchema })
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
@@ -95,7 +95,7 @@ export class RepositoryController {
     summary: 'Sync repository',
     description: 'Trigger a GitLab mirror synchronization for a repository.',
   })
-  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid', description: 'ID of the repository.' })
   @ApiNoContentResponse()
   @ApiUnprocessableEntityResponse({
     description: 'Unprocessable Entity: an external service failed.',
@@ -122,7 +122,7 @@ export class RepositoryController {
     summary: 'Delete repository',
     description: 'Delete a repository by its ID.',
   })
-  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'repositoryId', type: String, format: 'uuid', description: 'ID of the repository.' })
   @ApiNoContentResponse()
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')

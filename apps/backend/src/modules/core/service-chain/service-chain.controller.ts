@@ -27,7 +27,7 @@ export class ServiceChainController {
     summary: 'Validate Service Chain creation',
     description: 'Trigger the whole service chain creation.',
   })
-  @ApiParam({ name: 'validationId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'validationId', type: String, format: 'uuid', description: 'ID used to validate the request of the service chain.' })
   @ApiNoContentResponse()
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests: the validation is already done.', standardSchema: EmptySchema })
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -54,7 +54,7 @@ export class ServiceChainController {
     summary: 'Get Service Chain details',
     description: 'Retrieved details of a Service Chain.',
   })
-  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid', description: 'ID of the service chain.' })
   @ApiOkResponse({ standardSchema: ServiceChainDetailsSchema })
   @RequireUser()
   @RequireAdminPermission('ListSystem')
@@ -67,7 +67,7 @@ export class ServiceChainController {
     summary: 'Retry Service Chain creation',
     description: 'Retry the whole service chain creation from the point it failed.',
   })
-  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid', description: 'ID of the service chain.' })
   @ApiNoContentResponse()
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests: the service chain already succeeded, no retry is needed.', standardSchema: EmptySchema })
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -82,7 +82,7 @@ export class ServiceChainController {
     summary: 'Get Service Chain flow details',
     description: 'Retrieved flow details of a Service Chain.',
   })
-  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid', description: 'ID of the service chain.' })
   @ApiOkResponse({ standardSchema: ServiceChainFlowsSchema })
   @RequireUser()
   @RequireAdminPermission('ListSystem')

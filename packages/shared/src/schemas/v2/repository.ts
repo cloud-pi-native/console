@@ -21,11 +21,16 @@ const externalRepoUrlSchema = z.string()
 // qu'un `undefined`/'' à re-défaulter à chaque lecture.
 const RepositoryWriteBaseSchema = z.object({
   internalRepoName: RepoSchema.shape.internalRepoName,
-  externalRepoUrl: externalRepoUrlSchema,
-  isInfra: z.boolean(),
-  deployRevision: z.string().optional().transform(deployRevision => deployRevision || 'HEAD'),
-  deployPath: z.string().optional().transform(deployPath => deployPath || '.'),
-  helmValuesFiles: z.string().default(''),
+  externalRepoUrl: externalRepoUrlSchema
+    .describe('URL of the source Git repository to mirror. Empty for a repository without source.'),
+  isInfra: z.boolean()
+    .describe('Whether the repository holds deployment manifests.'),
+  deployRevision: z.string().optional().transform(deployRevision => deployRevision || 'HEAD')
+    .describe('Branch, tag or commit to deploy. HEAD by default.'),
+  deployPath: z.string().optional().transform(deployPath => deployPath || '.')
+    .describe('Directory to deploy. Root of the repository by default.'),
+  helmValuesFiles: z.string().default('')
+    .describe('Comma-separated Helm values files, relative to the deployed directory. "<env>" stands for the environment name, and the last file overrides the others.'),
 })
 
 // Union discriminée sur `isPrivate` : dans le type, les credentials sont portés par le
@@ -33,12 +38,16 @@ const RepositoryWriteBaseSchema = z.object({
 // de token au-delà du boundary (zod retire les clés inconnues de la branche publique).
 export const CreateRepositoryBodySchema = z.discriminatedUnion('isPrivate', [
   RepositoryWriteBaseSchema.extend({
-    isPrivate: z.literal(false),
+    isPrivate: z.literal(false)
+      .describe('Whether the source repository requires credentials.'),
   }),
   RepositoryWriteBaseSchema.extend({
-    isPrivate: z.literal(true),
-    externalUserName: z.string().default(''),
-    externalToken: z.string().default(''),
+    isPrivate: z.literal(true)
+      .describe('Whether the source repository requires credentials.'),
+    externalUserName: z.string().default('')
+      .describe('User name of the source repository. Required without a token.'),
+    externalToken: z.string().default('')
+      .describe('Access token used to clone the source repository. Required without a user name.'),
   }),
 ])
   // Un dépôt privé exige au moins un des deux credentials, et non les deux.
@@ -61,11 +70,14 @@ export const UpdateRepositoryBodySchema = RepoSchema.pick({
 
 export const SyncRepositoryBodySchema = z.discriminatedUnion('syncAllBranches', [
   z.object({
-    syncAllBranches: z.literal(true),
+    syncAllBranches: z.literal(true)
+      .describe('Whether to synchronize every branch, or only the given one.'),
   }),
   z.object({
-    syncAllBranches: z.literal(false),
-    branchName: z.string().min(1, { message: 'branchName est requis lorsque syncAllBranches vaut false' }),
+    syncAllBranches: z.literal(false)
+      .describe('Whether to synchronize every branch, or only the given one.'),
+    branchName: z.string().min(1, { message: 'branchName est requis lorsque syncAllBranches vaut false' })
+      .describe('Branch to synchronize.'),
   }),
 ])
 
