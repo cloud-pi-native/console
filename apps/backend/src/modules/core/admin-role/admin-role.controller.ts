@@ -1,10 +1,11 @@
 import type { AdminRole, CreateAdminRoleBody, PatchAdminRolesBody, RoleMemberCounts } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { AdminRoleSchema, CreateAdminRoleBodySchema, ErrorSchema, PatchAdminRolesBodySchema, RoleMemberCountsSchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post, Req, UnprocessableEntityException } from '@nestjs/common'
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
+import { AdminRoleSchema, CreateAdminRoleBodySchema, PatchAdminRolesBodySchema, RoleMemberCountsSchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { AdminRoleService } from './admin-role.service'
@@ -35,11 +36,7 @@ export class AdminRoleController {
     description: 'Create a new admin role and return the updated list of admin roles.',
   })
   @ApiCreatedResponse({ standardSchema: AdminRoleSchema.array() })
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services lors de la création du rôle administrateur').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services lors de la création du rôle administrateur')
   @HttpCode(HttpStatus.CREATED)
   @RequireUser()
   @RequireAdminPermission('ManageRoles')
@@ -57,11 +54,7 @@ export class AdminRoleController {
     description: 'Update several admin roles at once and return the updated list of admin roles.',
   })
   @ApiOkResponse({ standardSchema: AdminRoleSchema.array() })
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services lors de la mise à jour des rôles administrateurs').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services lors de la mise à jour des rôles administrateurs')
   @HttpCode(HttpStatus.OK)
   @RequireUser()
   @RequireAdminPermission('ManageRoles')
@@ -92,11 +85,7 @@ export class AdminRoleController {
   })
   @ApiParam({ name: 'roleId', type: String, format: 'uuid', description: 'ID of the role.' })
   @ApiNoContentResponse()
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services lors de la suppression du rôle administrateur').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services lors de la suppression du rôle administrateur')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireUser()
   @RequireAdminPermission('ManageRoles')

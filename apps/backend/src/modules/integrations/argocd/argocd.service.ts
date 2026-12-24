@@ -160,7 +160,7 @@ export class ArgoCDService {
     // Propagate failures instead of falling back to `none`: AppRole is required
     // to read cluster secrets (#1833), and committing placeholder credentials
     // would overwrite the functional ones for the whole zone. Legacy parity:
-    // the error reaches the ArgoCD hook catch, which returns KO (→ API 422).
+    // the error reaches the ArgoCD hook catch, which returns KO (→ API 502).
     const roleId = await this.vault.getAuthApproleRoleRoleId(`zone-${zoneSlug}`)
     const secretId = await this.vault.ensureAuthApproleRoleSecretId(`zone-${zoneSlug}`)
     return generateZoneVaultValues(this.vaultConfig.url, zoneSlug, roleId, secretId)

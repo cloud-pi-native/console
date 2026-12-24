@@ -3,9 +3,9 @@ import type { Environment } from '@prisma/client'
 import type { EventLogAction } from '../events/app-events.service'
 import type { EnvironmentWithCluster, EnvironmentWithDeploymentsCount } from './environment-datastore.service'
 import {
+  BadGatewayException,
   Inject,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common'
 import { AppEventsService } from '../events/app-events.service'
@@ -99,7 +99,7 @@ export class EnvironmentService {
   /**
    * Runs the project reconciliation and waits for it before answering: an environment
    * change is only meaningful once the services have applied it, so a failing plugin
-   * must surface in the response (legacy v1 behavior) instead of leaving the caller
+   * must surface in the response instead of leaving the caller
    * with a success on a project that AppEventsService just marked `failed`. The row
    * change stays committed — the reconciliation is replayable.
    */
@@ -113,7 +113,7 @@ export class EnvironmentService {
     const results = await this.appEvents.emitProjectResourceEvent('environment.upsert', projectId, { action, userId, requestId })
 
     if (getFailedPlugins(results).length) {
-      throw new InternalServerErrorException(failureMessage)
+      throw new BadGatewayException(failureMessage)
     }
   }
 }

@@ -3,7 +3,7 @@ import type { UserContext } from '../../auth/auth-user.decorator'
 import type { ProjectContext } from './project.guard'
 import type { ProjectPolicyConfig } from './project.policy'
 import { AdminAuthorized, ProjectAuthorized } from '@cpn-console/shared'
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common'
+import { ConflictException, ForbiddenException, Injectable, Logger } from '@nestjs/common'
 
 @Injectable()
 export class ProjectPermissionService {
@@ -11,23 +11,23 @@ export class ProjectPermissionService {
 
   validate(policy: ProjectPolicyConfig, project: ProjectContext, user: UserContext): void {
     this.validateUserType(policy, user.userType)
-    this.validateProjectStatus(policy, project.status)
-    this.validateProjectLock(policy, project.locked)
     this.validateProjectAccess(policy, project, user)
     this.validateProjectPermissions(policy, project, user)
+    this.validateProjectStatus(policy, project.status)
+    this.validateProjectLock(policy, project.locked)
   }
 
   validateProjectStatus(policy: ProjectPolicyConfig, projectStatus: ProjectStatus | undefined): void {
     if (policy.projectStatuses.length > 0 && (!projectStatus || !policy.projectStatuses.includes(projectStatus))) {
       this.logger.warn(`project auth denied: invalid project status (projectStatus=${projectStatus}, policy=${JSON.stringify(policy)})`)
-      throw new ForbiddenException('Statut de projet invalide')
+      throw new ConflictException('Statut de projet invalide')
     }
   }
 
   validateProjectLock(policy: ProjectPolicyConfig, projectLocked: boolean | undefined): void {
     if (policy.projectLocked !== undefined && projectLocked !== policy.projectLocked) {
       this.logger.warn(`project auth denied: invalid lock status (projectLocked=${projectLocked}, policy=${JSON.stringify(policy)})`)
-      throw new ForbiddenException('État de verrouillage invalide')
+      throw new ConflictException('État de verrouillage invalide')
     }
   }
 

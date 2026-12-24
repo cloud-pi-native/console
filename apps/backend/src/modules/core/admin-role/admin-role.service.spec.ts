@@ -2,7 +2,7 @@ import type { PrismaService } from '../../infrastructure/database/prisma.service
 import type { AppEventsService } from '../events/app-events.service'
 import { adminRoleContract } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
-import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, NotFoundException } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
 import { makeUser } from '../project/project-testing.utils'
@@ -100,7 +100,7 @@ describe('adminRoleService', () => {
     })
   })
 
-  it('patch emits every role before surfacing a captured KO as 422', async () => {
+  it('patch emits every role before surfacing a captured KO as 502', async () => {
     const roleA = makeAdminRole({ position: 1 })
     const roleB = makeAdminRole({ position: 2 })
     const patchedA = makePatchAdminRoleBody(roleA, { name: faker.word.sample() })
@@ -115,7 +115,7 @@ describe('adminRoleService', () => {
       .mockResolvedValueOnce({})
 
     const service = new AdminRoleService(prisma, appEvents)
-    await expect(service.patch([patchedA, patchedB], context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
+    await expect(service.patch([patchedA, patchedB], context.userId, context.requestId)).rejects.toBeInstanceOf(BadGatewayException)
     expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
   })
 
@@ -149,7 +149,7 @@ describe('adminRoleService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
-  it('delete surfaces a captured KO as 422 and aborts the deletion', async () => {
+  it('delete surfaces a captured KO as 502 and aborts the deletion', async () => {
     const roleId = faker.string.uuid()
     prisma.adminRole.findUnique.mockResolvedValue({ id: roleId })
     appEvents.emitAdminRoleEvent.mockResolvedValue({
@@ -158,7 +158,7 @@ describe('adminRoleService', () => {
 
     const service = new AdminRoleService(prisma, appEvents)
 
-    await expect(service.delete(roleId, context.userId, context.requestId)).rejects.toBeInstanceOf(UnprocessableEntityException)
+    await expect(service.delete(roleId, context.userId, context.requestId)).rejects.toBeInstanceOf(BadGatewayException)
     expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.delete', { id: roleId }, {
       action: 'Delete Admin Role',
       ...context,
@@ -166,7 +166,7 @@ describe('adminRoleService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
-  it('create surfaces a captured KO on adminRole.upsert as 422', async () => {
+  it('create surfaces a captured KO on adminRole.upsert as 502', async () => {
     prisma.adminRole.findFirst.mockResolvedValue(makeAdminRole({ position: 1 }))
     prisma.adminRole.create.mockResolvedValue(makeAdminRole({ position: 2 }))
     prisma.$transaction.mockImplementation(async cb => cb(prisma))
@@ -177,7 +177,7 @@ describe('adminRoleService', () => {
     const service = new AdminRoleService(prisma, appEvents)
 
     await expect(service.create(makeCreateAdminRoleBody(), context.userId, context.requestId))
-      .rejects.toBeInstanceOf(UnprocessableEntityException)
+      .rejects.toBeInstanceOf(BadGatewayException)
     expect(appEvents.emitAdminRoleEvent).toHaveBeenCalledWith('adminRole.upsert', expect.objectContaining({ id: expect.any(String) }), {
       action: 'Create Admin Role',
       ...context,

@@ -1,7 +1,7 @@
 import type { CreateStageBody, Stage, UpdateStageBody } from '@cpn-console/shared'
 import type { Cluster } from '@prisma/client'
 import type { StageEnvironmentsRecord, StageWithClustersRecord } from './stage-queries.utils'
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import {
   createStage,
@@ -33,7 +33,7 @@ export class StageService {
   async createStage({ clusterIds = [], name }: CreateStageBody): Promise<StageWithClustersRecord> {
     return this.prisma.$transaction(async (tx) => {
       const isNameTaken = await getStageByName(tx, name)
-      if (isNameTaken) throw new BadRequestException('Un type d\'environnement portant ce nom existe déjà')
+      if (isNameTaken) throw new ConflictException('Un type d\'environnement portant ce nom existe déjà')
 
       const stage = await createStage(tx, { name })
 
@@ -78,7 +78,7 @@ export class StageService {
     await this.prisma.$transaction(async (tx) => {
       const attachedEnvironmentCount = await getStageAssociatedEnvironmentCount(tx, stageId)
       if (attachedEnvironmentCount > 0) {
-        throw new BadRequestException('Impossible de supprimer le stage, des environnements en activité y ont souscrit')
+        throw new ConflictException('Impossible de supprimer le stage, des environnements en activité y ont souscrit')
       }
 
       await deleteStage(tx, stageId)

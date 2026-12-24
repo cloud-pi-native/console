@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common'
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
@@ -33,7 +33,7 @@ export class ProjectHooksService {
     }
     if (project.locked) {
       this.logger.warn(`project.replayHooks locked (projectId=${projectId})`)
-      throw new ForbiddenException('Veuillez déverrouiller le projet pour rejouer les webhooks')
+      throw new ConflictException('Veuillez déverrouiller le projet pour rejouer les webhooks')
     }
     span?.setAttribute('project.slug', project.slug)
     await this.appEvents.emitProjectEvent('project.upsert', project.id, {

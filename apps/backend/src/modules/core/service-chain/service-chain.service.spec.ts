@@ -2,11 +2,13 @@ import type { ServiceChain, ServiceChainDetails, ServiceChainFlows } from '@cpn-
 import type { TestingModule } from '@nestjs/testing'
 import type { MockProxy } from 'vitest-mock-extended'
 import { ServiceChainDetailsSchema, ServiceChainFlowsSchema, ServiceChainListSchema } from '@cpn-console/shared'
+import { HttpStatus, NotFoundException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mock } from 'vitest-mock-extended'
 import { OpenCdsClientService } from './open-cds-client.service'
 import { ServiceChainService } from './service-chain.service'
+import { OpenCdsClientError } from './service-chain.utils'
 
 describe('serviceChainService', () => {
   let module: TestingModule
@@ -121,5 +123,20 @@ describe('serviceChainService', () => {
       expect(result.reserve_ip.state).toBe('success')
       expect(result.create_cert).toBeNull()
     })
+  })
+
+  it('passes on what OpenCDS says about the requested service chain', async () => {
+    openCdsClient.get.mockRejectedValue(new OpenCdsClientError(HttpStatus.NOT_FOUND, 'Not Found'))
+    openCdsClient.post.mockRejectedValue(new OpenCdsClientError(HttpStatus.TOO_MANY_REQUESTS, 'Too Many Requests'))
+
+    await expect(service.getDetails(uuid)).rejects.toBeInstanceOf(NotFoundException)
+    await expect(service.retry(uuid)).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS, message: 'Cette opération a déjà été effectuée' })
+  })
+
+  it('reports every other failure as the one of OpenCDS', async () => {
+    const failure = new OpenCdsClientError(HttpStatus.NOT_FOUND, 'Not Found')
+    openCdsClient.get.mockRejectedValue(failure)
+
+    await expect(service.list()).rejects.toBe(failure)
   })
 })

@@ -3,6 +3,7 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import z from 'zod'
 import { vaultConfigFactory } from '../../../config/vault.config'
+import { ExternalServiceError } from '../../infrastructure/errors/external-service.error'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 
 export interface VaultFetchOptions {
@@ -18,7 +19,7 @@ export type VaultErrorKind
     | 'ParseError'
     | 'Unexpected'
 
-export class VaultError extends Error {
+export class VaultError extends ExternalServiceError {
   readonly kind: VaultErrorKind
   readonly status?: HttpStatus
   readonly method?: string

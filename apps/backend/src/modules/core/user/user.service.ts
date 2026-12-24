@@ -1,6 +1,6 @@
 import type { GetAllUsersQuery, GetMatchingUsersQuery, PatchUsersBody } from '@cpn-console/shared'
 import type { User } from '@prisma/client'
-import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, Inject, Injectable } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
 import { getFailedPlugins } from '../plugin/plugin.utils'
@@ -77,7 +77,7 @@ export class UserService {
       }
     }
     if (failedRoleIds.length) {
-      throw new UnprocessableEntityException('Echec des services lors de la mise à jour des utilisateurs')
+      throw new BadGatewayException('Echec des services lors de la mise à jour des utilisateurs')
     }
   }
 }

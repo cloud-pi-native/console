@@ -4,7 +4,7 @@ import type { Prisma } from '@prisma/client'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectDataExport, ProjectUpdateContext, ProjectWithDetails } from './project-queries.utils'
 import { AdminAuthorized } from '@cpn-console/shared'
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { baseConfigFactory } from '../../../config/base.config'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
@@ -153,7 +153,7 @@ export class ProjectService {
         const { effectiveData, strippedKeys } = this.stripProjectUpdateBody(body, user, projectDb)
         this.logProjectUpdateStrippedFields(span, projectId, user.userId, strippedKeys)
         if (projectDb.locked && effectiveData.locked !== false) {
-          throw new ForbiddenException('Veuillez déverrouiller le projet pour le mettre à jour')
+          throw new ConflictException('Veuillez déverrouiller le projet pour le mettre à jour')
         }
 
         await this.updateProjectOwnerIfNeeded(tx, projectDb, effectiveData, projectId, user.userId)
@@ -193,7 +193,7 @@ export class ProjectService {
     try {
       const project = await getProject(this.prisma, projectId)
       if (!project) throw new NotFoundException('Projet introuvable')
-      if (project.status === 'archived') throw new BadRequestException('Le projet est archivé')
+      if (project.status === 'archived') throw new ConflictException('Le projet est archivé')
 
       // Serialize external cleanup against project mutations: setting `locked` before
       // the emit fences every mutating route (`@RequireProjectLocked(false)` and the
@@ -206,7 +206,7 @@ export class ProjectService {
       // cleanup marks the project `failed` (AppEventsService) and a new DELETE can
       // retry, listeners are idempotent (ensure-not-exists), the row was never
       // renamed. The lock is deliberately never released here: it must also hold on
-      // failure (KO -> 422, conflict -> 409) so no mutation can reconcile resources
+      // failure (KO -> 502, conflict -> 409) so no mutation can reconcile resources
       // between a failed cleanup and its replay.
       const results = await this.appEvents.emitProjectEvent('project.delete', project.id, {
         action: 'Delete all project resources',
@@ -216,7 +216,7 @@ export class ProjectService {
       const failed = getFailedPlugins(results)
       if (failed.length) {
         this.logger.warn(`project.archive external cleanup failed (projectId=${projectId}, failed=${failed.join(',')})`)
-        throw new UnprocessableEntityException('Echec des services à la suppression du projet')
+        throw new BadGatewayException('Echec des services à la suppression du projet')
       }
 
       await this.prisma.$transaction(async (tx) => {

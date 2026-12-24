@@ -1,7 +1,7 @@
 import type { AdminRole, CreateAdminRoleBody, PatchAdminRolesBody } from '@cpn-console/shared'
 import type { Prisma } from '@prisma/client'
 import type { AdminRoleEventName, AdminRoleEventPayload, EventLogAction } from '../events/app-events.service'
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
@@ -61,7 +61,7 @@ export class AdminRoleService {
       userId,
       requestId,
     )) {
-      throw new UnprocessableEntityException('Echec des services lors de la création du rôle administrateur')
+      throw new BadGatewayException('Echec des services lors de la création du rôle administrateur')
     }
 
     span?.setAttribute('admin_role.id', createdRole.id)
@@ -144,7 +144,7 @@ export class AdminRoleService {
       }
     }
     if (failedRoleIds.length) {
-      throw new UnprocessableEntityException('Echec des services lors de la mise à jour des rôles administrateurs')
+      throw new BadGatewayException('Echec des services lors de la mise à jour des rôles administrateurs')
     }
 
     span?.setAttribute('admin_role.updated.count', patchResult.length)
@@ -186,7 +186,7 @@ export class AdminRoleService {
       userId,
       requestId,
     )) {
-      throw new UnprocessableEntityException('Echec des services lors de la suppression du rôle administrateur')
+      throw new BadGatewayException('Echec des services lors de la suppression du rôle administrateur')
     }
 
     await this.prisma.$transaction(async (tx) => {

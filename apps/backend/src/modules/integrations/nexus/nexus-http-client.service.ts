@@ -3,6 +3,7 @@ import type z from 'zod'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { nexusConfigFactory } from '../../../config/nexus.config'
+import { ExternalServiceError } from '../../infrastructure/errors/external-service.error'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 
 export interface NexusFetchOptions {
@@ -24,7 +25,7 @@ export type NexusErrorKind
     | 'ParseError'
     | 'Unexpected'
 
-export class NexusError extends Error {
+export class NexusError extends ExternalServiceError {
   readonly kind: NexusErrorKind
   readonly status?: HttpStatus
   readonly method?: string

@@ -1,6 +1,7 @@
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { faker } from '@faker-js/faker'
+import { UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -217,6 +218,21 @@ describe('keycloakJwtService', () => {
 
       expect(jwtService.verifyAsync).toHaveBeenCalledWith('jwt-token')
       expect(result?.userId).toBeDefined()
+    })
+
+    it('should refuse a token that cannot be verified', async () => {
+      jwtService.verifyAsync.mockRejectedValue(new Error('jwt expired'))
+
+      await expect(service.authenticate(makeAuthRequest({ authorization: 'Bearer jwt-token' })))
+        .rejects.toThrow(new UnauthorizedException('jwt expired'))
+    })
+
+    it('should not report a database failure as an invalid token', async () => {
+      const failure = new Error('database unreachable')
+      jwtService.verifyAsync.mockResolvedValue({ sub: faker.string.uuid() })
+      prisma.user.upsert.mockRejectedValue(failure)
+
+      await expect(service.authenticate(makeAuthRequest({ authorization: 'Bearer jwt-token' }))).rejects.toBe(failure)
     })
   })
 })

@@ -2,8 +2,8 @@ import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import {
+  BadGatewayException,
   BadRequestException,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
@@ -125,7 +125,7 @@ describe('environmentService', () => {
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.createEnvironment(projectId, validCreateEnvironment, userId, requestId))
-        .rejects.toThrow(InternalServerErrorException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.createEnvironment).toHaveBeenCalled()
     })
 
@@ -181,7 +181,7 @@ describe('environmentService', () => {
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.updateEnvironment(projectId, environmentId, validUpdateEnvironment, userId, requestId))
-        .rejects.toThrow(InternalServerErrorException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.updateEnvironment).toHaveBeenCalled()
     })
 
@@ -228,7 +228,7 @@ describe('environmentService', () => {
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.deleteEnvironment(projectId, environmentId, userId, requestId))
-        .rejects.toThrow(InternalServerErrorException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.deleteEnvironment).toHaveBeenCalledWith(environmentId)
     })
 

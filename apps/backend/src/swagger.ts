@@ -1,8 +1,11 @@
 import type { INestApplication } from '@nestjs/common'
+import type { OpenAPIObject } from '@nestjs/swagger'
 import type { BaseConfig } from './config/base.config'
 import { ADMIN_PERMS, ErrorSchema, PROJECT_PERMS, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
-import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { HttpStatus } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { createProblem, problemMediaType, toProblem } from './modules/infrastructure/errors/problem.utils'
+import { ValidationException } from './modules/infrastructure/errors/validation.exception'
 
 function listPermissions(permissions: Record<string, bigint>) {
   return Object.entries(permissions).map(([name, value]) => `  - \`${name}\`: ${value}`).join('\n')
@@ -24,7 +27,7 @@ ${listPermissions(PROJECT_PERMS)}
 - Administration:
 ${listPermissions(ADMIN_PERMS)}
 
-**Errors.** Unless stated otherwise, the body of an error holds its \`statusCode\`, a \`message\` and the name of the status in \`error\`. An invalid request returns one message per invalid value.`
+**Errors.** Unless stated otherwise, the body of an error is a problem (RFC 9457), sent as \`${problemMediaType}\`. Its \`type\` is stable and identifies the kind of error, and its \`detail\` explains the cause to a reader. A validation error lists each invalid value in \`errors\`.`
 
 export function setupSwagger(app: INestApplication, { appVersion, contactEmail }: Pick<BaseConfig, 'appVersion' | 'contactEmail'>) {
   const config = new DocumentBuilder()
@@ -51,11 +54,13 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
         examples: {
           validation: {
             summary: 'Invalid data',
-            value: new BadRequestException(['label: Invalid input: expected string, received undefined']).getResponse(),
+            value: toProblem(new ValidationException('Le corps de la requête n\'est pas valide', [
+              { detail: 'Invalid input: expected string, received undefined', pointer: '#/label' },
+            ])),
           },
           rule: {
             summary: 'Broken business rule',
-            value: new BadRequestException('Le projet est archivé').getResponse(),
+            value: createProblem(HttpStatus.BAD_REQUEST, 'Date d\'expiration trop courte'),
           },
         },
       },
@@ -63,25 +68,31 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
         status: 401,
         description: 'Unauthorized: missing, invalid or expired credentials.',
         standardSchema: ErrorSchema,
-        example: new UnauthorizedException('Not authenticated').getResponse(),
+        example: createProblem(HttpStatus.UNAUTHORIZED, 'Not authenticated'),
       },
       {
         status: 403,
-        description: 'Forbidden: insufficient permissions, or project state that does not allow the operation.',
+        description: 'Forbidden: insufficient permissions.',
         standardSchema: ErrorSchema,
-        example: new ForbiddenException('Permissions insuffisantes pour ce projet').getResponse(),
+        example: createProblem(HttpStatus.FORBIDDEN, 'Permissions insuffisantes pour ce projet'),
       },
       {
         status: 404,
         description: 'Not Found: the resource does not exist.',
         standardSchema: ErrorSchema,
-        example: new NotFoundException('Projet introuvable').getResponse(),
+        example: createProblem(HttpStatus.NOT_FOUND, 'Projet introuvable'),
+      },
+      {
+        status: 409,
+        description: 'Conflict: name already taken, resource still in use, or project state that does not allow the operation.',
+        standardSchema: ErrorSchema,
+        example: createProblem(HttpStatus.CONFLICT, 'Le projet est archivé'),
       },
       {
         status: 500,
         description: 'Internal Server Error: unexpected failure.',
         standardSchema: ErrorSchema,
-        example: { statusCode: 500, message: 'Internal server error' },
+        example: createProblem(HttpStatus.INTERNAL_SERVER_ERROR, 'Une erreur interne est survenue'),
       },
     )
     .addTag('AdminRole', 'Roles granting administration permissions on the console.')
@@ -111,7 +122,20 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
     .addTag('Zone', 'Zones that group the clusters.')
     .build()
 
-  SwaggerModule.setup(swaggerUiPath, app, () => SwaggerModule.createDocument(app, config), {
+  SwaggerModule.setup(swaggerUiPath, app, () => setProblemMediaType(SwaggerModule.createDocument(app, config)), {
     swaggerOptions: { persistAuthorization: true, showExtensions: true },
   })
+}
+
+// Nest Swagger documents every response of a route with the same media type
+function setProblemMediaType(document: OpenAPIObject): OpenAPIObject {
+  const operations = Object.values(document.paths).flatMap(({ get, post, put, patch, delete: remove }) => [get, post, put, patch, remove])
+  for (const response of operations.flatMap(operation => Object.values(operation?.responses ?? {}))) {
+    if (!response || !('content' in response) || !response.content) continue
+    const json = response.content['application/json']
+    if (json?.schema && '$ref' in json.schema && json.schema.$ref === '#/components/schemas/Problem') {
+      response.content = { [problemMediaType]: json }
+    }
+  }
+  return document
 }

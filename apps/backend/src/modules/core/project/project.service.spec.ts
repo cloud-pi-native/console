@@ -5,12 +5,11 @@ import type { DeepMockProxy } from 'vitest-mock-extended'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import { faker } from '@faker-js/faker'
 import {
-  BadRequestException,
+  BadGatewayException,
   ConflictException,
   ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -352,7 +351,7 @@ describe('projectService', () => {
       )
     })
 
-    it('throws ForbiddenException when project is locked and not unlocking', async () => {
+    it('throws ConflictException when project is locked and not unlocking', async () => {
       const ctx = makeProjectContext({ locked: true })
       const requestorId = faker.string.uuid()
       const pwd = makeProjectWithDetails({ id: ctx.id, locked: true })
@@ -367,7 +366,7 @@ describe('projectService', () => {
           { userId: requestorId, adminPermissions: 0n },
           ctx.id,
         ),
-      ).rejects.toThrow(ForbiddenException)
+      ).rejects.toThrow(ConflictException)
     })
 
     it('allows admin to unlock a locked project', async () => {
@@ -630,7 +629,7 @@ describe('projectService', () => {
       })
 
       await expect(service.archive(projectId))
-        .rejects.toThrow(new UnprocessableEntityException('Echec des services à la suppression du projet'))
+        .rejects.toThrow(new BadGatewayException('Echec des services à la suppression du projet'))
 
       expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: projectId }, data: { locked: true } })
       expect(prisma.$transaction).not.toHaveBeenCalled()
@@ -667,7 +666,7 @@ describe('projectService', () => {
       )
 
       await expect(service.archive(projectId))
-        .rejects.toThrow(new BadRequestException('Le projet est archivé'))
+        .rejects.toThrow(new ConflictException('Le projet est archivé'))
 
       expect(prisma.$transaction).not.toHaveBeenCalled()
       expect(appEvents.emitProjectEvent).not.toHaveBeenCalled()

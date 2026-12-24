@@ -5,6 +5,7 @@ import { CreateZoneBodySchema, UpdateZoneBodySchema, ZoneSchema } from '@cpn-con
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUserType } from '../../infrastructure/permission/user/user-type.decorator'
 import { RequireUser } from '../../infrastructure/permission/user/user.guard'
@@ -31,6 +32,7 @@ export class ZoneController {
     description: 'Create new zone.',
   })
   @ApiCreatedResponse({ standardSchema: ZoneSchema })
+  @ApiExternalServiceProblem('Echec des services lors de la création de la zone')
   @HttpCode(HttpStatus.CREATED)
   @RequireUser()
   @RequireUserType('human')
@@ -50,6 +52,7 @@ export class ZoneController {
   })
   @ApiParam({ name: 'zoneId', type: String, format: 'uuid', description: 'ID of the zone.' })
   @ApiOkResponse({ standardSchema: ZoneSchema })
+  @ApiExternalServiceProblem('Echec des services lors de la mise à jour de la zone')
   @RequireUser()
   @RequireUserType('human')
   @RequireAdminPermission('ManageZones')
@@ -69,6 +72,7 @@ export class ZoneController {
   })
   @ApiParam({ name: 'zoneId', type: String, format: 'uuid', description: 'ID of the zone.' })
   @ApiNoContentResponse()
+  @ApiExternalServiceProblem('Echec des services lors de la suppression de la zone')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireUser()
   @RequireUserType('human')
