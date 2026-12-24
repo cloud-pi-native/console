@@ -74,7 +74,7 @@ describe('setupSwagger', () => {
     controllers.forEach(defineParamTypes)
     const module = await Test.createTestingModule({ controllers }).useMocker(() => ({})).compile()
     app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter())
-    setupSwagger(app)
+    setupSwagger(app, { appVersion: '1.2.3', contactEmail: 'contact@example.com' })
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
     document = (await app.inject(`${swaggerUiPath}-json`)).json()
@@ -85,6 +85,29 @@ describe('setupSwagger', () => {
   })
 
   afterAll(() => app.close())
+
+  it('should present the API and the instance that serves it', () => {
+    expect(document).toMatchObject({
+      info: {
+        title: 'Console Cloud π Native',
+        description: expect.stringContaining(tokenHeaderName),
+        version: '1.2.3',
+        contact: { email: 'contact@example.com' },
+        license: { name: 'Apache 2.0' },
+      },
+      externalDocs: { url: expect.stringMatching(/^https:/) },
+      servers: [{ url: '/' }],
+    })
+  })
+
+  it('should describe the tag of every route', () => {
+    const usedTags = new Set(listOperations(document).flatMap(({ operation }) => operation.tags ?? []))
+
+    expect(document.tags?.map(({ name }) => name).toSorted()).toEqual([...usedTags].toSorted())
+    for (const { name, description } of document.tags ?? []) {
+      expect(description, name).toBeTruthy()
+    }
+  })
 
   it('should accept a DSO token or a Keycloak JWT', () => {
     expect(document.components?.securitySchemes).toEqual({
