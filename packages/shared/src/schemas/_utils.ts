@@ -35,7 +35,7 @@ export const UuidOrCsvUuidSchema = z.string()
   .refine((value) => {
     return !value
       .split(',')
-      .some(uuid => !z.string().uuid().safeParse(uuid).success)
+      .some(uuid => !z.uuid().safeParse(uuid).success)
   })
   .transform(value => value.split(','))
 

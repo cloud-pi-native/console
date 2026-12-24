@@ -23,12 +23,12 @@ const externalValuesRefFields = {
     .describe('Short name given to the repository in Argo CD, used as "$ref" in the paths.'),
   targetRevision: z.string().default('')
     .describe('Branch, tag or commit to read. HEAD when empty.'),
-  repositoryId: z.string().uuid('Les values externes doivent référencer un dépôt')
+  repositoryId: z.uuid('Les values externes doivent référencer un dépôt')
     .describe('ID of the repository holding the values files.'),
 }
 
 export const DeploymentExternalValuesRefSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the reference.'),
   ...externalValuesRefFields,
 })
@@ -36,7 +36,7 @@ export const DeploymentExternalValuesRefSchema = z.object({
 export const WritableDeploymentExternalValuesRefSchema = z.object(externalValuesRefFields)
 
 export const DeploymentInternalValueSourceSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the values file.'),
   order: z.number().int()
     .describe('Position of the file: the highest one overrides the others.'),
@@ -44,7 +44,7 @@ export const DeploymentInternalValueSourceSchema = z.object({
 })
 
 export const DeploymentExternalValueSourceSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the values file.'),
   order: z.number().int()
     .describe('Position of the file: the highest one overrides the others.'),
@@ -59,14 +59,11 @@ export const DeploymentValueSourceSchema = z.discriminatedUnion('type', [
 ])
 
 export const DeploymentSourceBaseSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the source.'),
-  deploymentId: z.string()
-    .uuid()
+  deploymentId: z.uuid()
     .describe('ID of the deployment the source belongs to.'),
-  repositoryId: z.string()
-    .uuid()
+  repositoryId: z.uuid()
     .describe('ID of the repository to deploy.'),
   type: DeploymentSourceType
     .describe('Kind of source: Git repository or OCI registry.'),
@@ -101,19 +98,16 @@ export const DeploymentSourceSchema = z.discriminatedUnion('useExternalValues', 
 ])
 
 export const DeploymentSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the deployment.'),
   name: z.string()
     .regex(/^[a-z0-9]+$/)
     .min(2)
     .max(longestDeploymentName)
     .describe('Name of the deployment.'),
-  projectId: z.string()
-    .uuid()
+  projectId: z.uuid()
     .describe('ID of the project the deployment belongs to.'),
-  environmentId: z.string()
-    .uuid()
+  environmentId: z.uuid()
     .describe('ID of the environment to deploy to.'),
   autosync: z.boolean()
     .describe('Whether Argo CD applies the changes of the repositories automatically.'),
@@ -125,8 +119,8 @@ export const DeploymentSchema = z.object({
 
 const CreateInternalValueSourceSchema = z.object({ type: z.literal('internal').describe('File of the deployed repository.'), ...internalValueSourceFields })
 const CreateExternalValueSourceSchema = z.object({ type: z.literal('external').describe('File of the external repository.'), ...externalValueSourceFields })
-const UpdateInternalValueSourceSchema = CreateInternalValueSourceSchema.extend({ id: z.string().uuid().optional().describe('ID of the values file. Omit it to add a new file.') })
-const UpdateExternalValueSourceSchema = CreateExternalValueSourceSchema.extend({ id: z.string().uuid().optional().describe('ID of the values file. Omit it to add a new file.') })
+const UpdateInternalValueSourceSchema = CreateInternalValueSourceSchema.extend({ id: z.uuid().optional().describe('ID of the values file. Omit it to add a new file.') })
+const UpdateExternalValueSourceSchema = CreateExternalValueSourceSchema.extend({ id: z.uuid().optional().describe('ID of the values file. Omit it to add a new file.') })
 
 export const CreateDeploymentValueSourceSchema = z.discriminatedUnion('type', [CreateInternalValueSourceSchema, CreateExternalValueSourceSchema])
 export const UpdateDeploymentValueSourceSchema = z.discriminatedUnion('type', [UpdateInternalValueSourceSchema, UpdateExternalValueSourceSchema])
@@ -161,7 +155,7 @@ export const CreateDeploymentSourceSchema = z.discriminatedUnion('useExternalVal
 
 export const UpdateDeploymentSourceSchema = z.discriminatedUnion('useExternalValues', [
   WritableDeploymentSourceBaseSchema.extend({
-    id: z.string().uuid().optional()
+    id: z.uuid().optional()
       .describe('ID of the source. Omit it to add a new source.'),
     useExternalValues: z.literal(false)
       .describe('Whether the source also reads values files from another repository.'),
@@ -169,7 +163,7 @@ export const UpdateDeploymentSourceSchema = z.discriminatedUnion('useExternalVal
       .describe('Helm values files, by increasing priority: the last one overrides the others.'),
   }),
   WritableDeploymentSourceBaseSchema.extend({
-    id: z.string().uuid().optional()
+    id: z.uuid().optional()
       .describe('ID of the source. Omit it to add a new source.'),
     useExternalValues: z.literal(true)
       .describe('Whether the source also reads values files from another repository.'),

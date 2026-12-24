@@ -54,21 +54,18 @@ export const EnvironmentLabelsSchema = z.record(EnvironmentLabelKeySchema, Envir
   })
 
 export const EnvironmentSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the environment.'),
   name: z.string()
     .regex(/^[a-z0-9]+$/)
     .min(2)
     .max(longestEnvironmentName)
     .describe('Name of the environment, unique in the project.'),
-  projectId: z.string()
-    .uuid()
+  projectId: z.uuid()
     .describe('ID of the project the environment belongs to.'),
-  stageId: z.string().uuid()
+  stageId: z.uuid()
     .describe('ID of the stage of the environment.'),
-  clusterId: z.string()
-    .uuid()
+  clusterId: z.uuid()
     .describe('ID of the cluster the environment is deployed on.'),
   cpu: z.coerce.number<number>().gte(0)
     .describe('CPU allocated to the environment, in cores: 0.1 is 100 millicores.'),

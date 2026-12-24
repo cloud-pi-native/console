@@ -1,15 +1,14 @@
 import { z } from 'zod'
 
 export const StageSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the stage.'),
   name: z.string()
     .regex(/^[a-z0-9]+$/i)
     .min(2, { message: 'must be at least 2 character long' })
     .max(20, { message: 'must not exceed 20 characters' })
     .describe('Name of the stage, unique in the console.'),
-  clusterIds: z.string().uuid().array()
+  clusterIds: z.uuid().array()
     .describe('IDs of the clusters the stage can use.'),
 })
 

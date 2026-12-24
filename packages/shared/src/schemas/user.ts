@@ -3,8 +3,7 @@ import { AtDatesToStringExtend, dateToString, UuidOrCsvUuidSchema } from './_uti
 import { RoleNameCsvSchema } from './role.js'
 
 export const UserSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the user.'),
   firstName: z.string()
     .describe('First name of the user.'),
@@ -12,7 +11,7 @@ export const UserSchema = z.object({
     .describe('Last name of the user.'),
   email: z.string()
     .describe('Email address of the user.'),
-  adminRoleIds: z.string().uuid().array()
+  adminRoleIds: z.uuid().array()
     .describe('IDs of the administration roles of the user.'),
   type: z.enum(['human', 'ghost', 'bot'])
     .describe('"human" for a person, "bot" for the account of a service token, "ghost" for a technical account.'),
@@ -22,22 +21,20 @@ export const UserSchema = z.object({
   .extend(AtDatesToStringExtend)
 
 export const MemberSchema = z.object({
-  userId: z.string()
-    .uuid()
+  userId: z.uuid()
     .describe('ID of the user.'),
   firstName: z.string()
     .describe('First name of the user.'),
   lastName: z.string()
     .describe('Last name of the user.'),
-  email: z.string()
-    .email()
+  email: z.email()
     .describe('Email address of the user.'),
-  roleIds: z.string().uuid().array()
+  roleIds: z.uuid().array()
     .describe('IDs of the project roles of the member.'),
 })
 
 export const ProjectMemberSchema = MemberSchema.and(z.object({
-  projectId: z.string().uuid()
+  projectId: z.uuid()
     .describe('ID of the project.'),
 }))
 
