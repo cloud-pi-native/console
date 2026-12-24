@@ -1,6 +1,6 @@
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
-import { ForbiddenException } from '@nestjs/common'
+import { ConflictException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -73,7 +73,7 @@ describe('projectHooksService', () => {
     const project = makeProject({ locked: true })
     prisma.project.findFirst.mockResolvedValue(project)
 
-    await expect(service.replay('project-id', 'user-id', 'request-id')).rejects.toThrow(ForbiddenException)
+    await expect(service.replay('project-id', 'user-id', 'request-id')).rejects.toThrow(ConflictException)
 
     expect(appEvents.emitProjectEvent).not.toHaveBeenCalled()
   })

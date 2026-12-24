@@ -1,7 +1,7 @@
 import type { CreateZoneBody, UpdateZoneBody } from '@cpn-console/shared'
 import type { EventLogAction, ZoneEventName, ZoneEventPayload } from '../events/app-events.service'
 import type { Zone } from './zone-queries.utils'
-import { BadRequestException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
 import { getFailedPlugins } from '../plugin/plugin.utils'
@@ -20,7 +20,7 @@ export class ZoneService {
 
   async create(data: CreateZoneBody, userId: string, requestId: string): Promise<Zone> {
     const existing = await this.prisma.zone.findUnique({ where: { slug: data.slug } })
-    if (existing) throw new BadRequestException(`Une zone portant le nom ${data.slug} existe déjà.`)
+    if (existing) throw new ConflictException(`Une zone portant le nom ${data.slug} existe déjà.`)
 
     const zone = await this.prisma.$transaction(tx => createZoneWithClusters(tx, {
       slug: data.slug,
@@ -57,7 +57,7 @@ export class ZoneService {
   async delete(zoneId: string, userId: string, requestId: string): Promise<void> {
     const attachedCluster = await this.prisma.cluster.findFirst({ where: { zoneId }, select: { id: true } })
     if (attachedCluster) {
-      throw new BadRequestException('Vous ne pouvez supprimer cette zone, car des clusters y sont associés.')
+      throw new ConflictException('Vous ne pouvez supprimer cette zone, car des clusters y sont associés.')
     }
 
     const zone = await getZoneById(this.prisma, zoneId)
@@ -78,7 +78,7 @@ export class ZoneService {
     const results = await this.appEvents.emitZoneEvent(event, payload, { action, userId, requestId })
 
     if (getFailedPlugins(results).length) {
-      throw new UnprocessableEntityException(failureMessage)
+      throw new BadGatewayException(failureMessage)
     }
   }
 }

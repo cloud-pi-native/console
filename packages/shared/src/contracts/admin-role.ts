@@ -27,7 +27,7 @@ export const adminRoleContract = contractInstance.router({
       401: ErrorSchema,
       403: ErrorSchema,
       404: ErrorSchema,
-      422: ErrorSchema,
+      502: ErrorSchema,
     },
   },
 
@@ -41,7 +41,7 @@ export const adminRoleContract = contractInstance.router({
       401: ErrorSchema,
       403: ErrorSchema,
       404: ErrorSchema,
-      422: ErrorSchema,
+      502: ErrorSchema,
     },
   },
 
@@ -70,7 +70,7 @@ export const adminRoleContract = contractInstance.router({
       401: ErrorSchema,
       403: ErrorSchema,
       404: ErrorSchema,
-      422: ErrorSchema,
+      502: ErrorSchema,
     },
   },
 }, {

@@ -1,6 +1,6 @@
 import type { ApiFetcherArgs } from '@ts-rest/core'
 import { logger } from '@cpn-console/logger/browser'
-import { apiPrefix, getApiClient } from '@cpn-console/shared'
+import { apiPrefix, ErrorSchema, getApiClient } from '@cpn-console/shared'
 import { tsRestFetchApi } from '@ts-rest/core'
 import { getKeycloak } from '@/utils/keycloak/keycloak.js'
 
@@ -30,6 +30,14 @@ export const apiClient = await getApiClient(
   },
 )
 
+export function getErrorMessage(body: unknown): string {
+  const problem = ErrorSchema.safeParse(body)
+  if (!problem.success) return 'Erreur inconnue'
+  const { detail, errors = [] } = problem.data
+  const reasons = errors.map(({ detail, pointer, parameter }) => [pointer?.slice(2) || parameter, detail].filter(Boolean).join(' : '))
+  return [detail, ...reasons].join('\n')
+}
+
 export function extractData<T extends { status: number, body: unknown, headers: Headers }, S extends T['status']>(response: T, expectedStatus: S): Extract<T, { status: S }>['body'] {
   if (response.status === 401) {
     const keycloak = getKeycloak()
@@ -38,12 +46,7 @@ export function extractData<T extends { status: number, body: unknown, headers: 
     }
   }
   if (response.status >= 400) {
-    // `message` d'abord : les erreurs gérées du legacy (ErrorResType) et celles de NestJS
-    // (HttpException) portent le vrai message dans `message` — chez NestJS, `error` ne contient
-    // que la raison HTTP générique ("Forbidden", "Bad Request"). `error` reste en repli pour
-    // les erreurs non gérées du legacy (setErrorHandler), qui n'ont pas de champ `message`.
-    // @ts-ignore
-    throw new Error(response.body?.message ?? response.body?.error ?? 'Erreur inconnue')
+    throw new Error(getErrorMessage(response.body))
   }
   if (response.status === expectedStatus) return response.body
   try {

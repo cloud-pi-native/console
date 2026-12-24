@@ -6,6 +6,7 @@ import { CleanedClusterSchema, ClusterAssociatedEnvironmentsSchema, clusterContr
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ClusterService } from './cluster.service'
@@ -68,6 +69,7 @@ export class ClusterController {
     description: 'Create new cluster.',
   })
   @ApiCreatedResponse({ standardSchema: ClusterDetailsSchema })
+  @ApiExternalServiceProblem('Echec des services à la création du cluster')
   @RequireAdminPermission('ManageClusters')
   @HttpCode(HttpStatus.CREATED)
   async create(
@@ -86,6 +88,7 @@ export class ClusterController {
   })
   @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
   @ApiOkResponse({ standardSchema: ClusterDetailsSchema })
+  @ApiExternalServiceProblem('Echec des services à la mise à jour du cluster')
   @RequireAdminPermission('ManageClusters')
   @HttpCode(HttpStatus.OK)
   async update(
@@ -105,6 +108,7 @@ export class ClusterController {
   })
   @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
   @ApiNoContentResponse({ standardSchema: clusterContract.deleteCluster.responses[204] })
+  @ApiExternalServiceProblem('Echec des services à la suppression du cluster')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAdminPermission('ManageClusters')
   async delete(

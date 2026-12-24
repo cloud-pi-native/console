@@ -3,7 +3,7 @@ import type { Repository } from '@prisma/client'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
-import { CreateRepositoryBodySchema, ErrorSchema, RepoSchema, SyncRepositoryBodySchema, UpdateRepositoryBodySchema } from '@cpn-console/shared'
+import { CreateRepositoryBodySchema, RepoSchema, SyncRepositoryBodySchema, UpdateRepositoryBodySchema } from '@cpn-console/shared'
 import {
   Body,
   Controller,
@@ -17,10 +17,10 @@ import {
   Post,
   Put,
   Req,
-  UnprocessableEntityException,
 } from '@nestjs/common'
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -54,6 +54,7 @@ export class RepositoryController {
     description: 'Create new repository.',
   })
   @ApiCreatedResponse({ standardSchema: RepoSchema })
+  @ApiExternalServiceProblem('Echec des services lors de la création du dépôt')
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
@@ -75,6 +76,7 @@ export class RepositoryController {
   })
   @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
   @ApiOkResponse({ standardSchema: RepoSchema })
+  @ApiExternalServiceProblem('Echec des services à la mise à jour du dépôt')
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
@@ -97,11 +99,7 @@ export class RepositoryController {
   })
   @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services à la synchronisation du dépôt').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services à la synchronisation du dépôt')
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
@@ -124,6 +122,7 @@ export class RepositoryController {
   })
   @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
+  @ApiExternalServiceProblem('Echec des services à la suppression du dépôt')
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)

@@ -1,4 +1,5 @@
-export { EmptySchema, ErrorSchema } from './_utils.js'
+export type { Problem } from './_utils.js'
+export { EmptySchema, ErrorSchema, problemTypes } from './_utils.js'
 export * from './admin-role.js'
 export * from './admin-token.js'
 export * from './cluster.js'

@@ -2,7 +2,7 @@ import type { CreateRepositoryBody, UpdateRepositoryBody } from '@cpn-console/sh
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { faker } from '@faker-js/faker'
-import { BadRequestException, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, ConflictException, NotFoundException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -172,7 +172,7 @@ describe('repositoryService', () => {
       expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('repository.upsert', projectId, expect.objectContaining({ action: 'Create Repository' }))
     })
 
-    it('waits for the reconciliation and rejects with 422 when a plugin fails', async () => {
+    it('waits for the reconciliation and rejects with 502 when a plugin fails', async () => {
       const repository = makeRepository({ id: repositoryId, projectId, internalRepoName: validCreateRepository.internalRepoName })
       datastore.hasRepositoryWithName.mockResolvedValue(false)
       datastore.createRepository.mockResolvedValue(repository)
@@ -180,15 +180,15 @@ describe('repositoryService', () => {
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.createRepository(projectId, projectSlug, validCreateRepository, userId, requestId))
-        .rejects.toThrow(UnprocessableEntityException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.createRepository).toHaveBeenCalled()
       // A failed reconciliation stops the request before the mirror sync, as in v1.
       expect(appEvents.emitRepositoryEvent).not.toHaveBeenCalled()
     })
 
-    // Legacy parity: v1 returned 422 when the post-creation sync failed. The DB row
+    // Legacy parity: v1 returned 502 when the post-creation sync failed. The DB row
     // stays committed — the sync is replayable via the dedicated endpoint.
-    it('rejects with 422 when the post-creation mirror sync fails', async () => {
+    it('rejects with 502 when the post-creation mirror sync fails', async () => {
       const repository = makeRepository({ id: repositoryId, projectId, internalRepoName: validCreateRepository.internalRepoName })
       datastore.hasRepositoryWithName.mockResolvedValue(false)
       datastore.createRepository.mockResolvedValue(repository)
@@ -199,7 +199,7 @@ describe('repositoryService', () => {
       })
 
       await expect(service.createRepository(projectId, projectSlug, validCreateRepository, userId, requestId))
-        .rejects.toThrow(UnprocessableEntityException)
+        .rejects.toThrow(BadGatewayException)
     })
 
     it('still returns the repository when no sync plugin is enabled (empty results)', async () => {
@@ -218,7 +218,7 @@ describe('repositoryService', () => {
       datastore.hasRepositoryWithName.mockResolvedValue(true)
 
       await expect(service.createRepository(projectId, projectSlug, validCreateRepository, userId, requestId))
-        .rejects.toThrow(BadRequestException)
+        .rejects.toThrow(ConflictException)
       expect(datastore.createRepository).not.toHaveBeenCalled()
       expect(vault.writeGitlabMirrorCreds).not.toHaveBeenCalled()
       expect(appEvents.emitProjectResourceEvent).not.toHaveBeenCalled()
@@ -277,14 +277,14 @@ describe('repositoryService', () => {
       expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('repository.upsert', projectId, expect.objectContaining({ action: 'Update Repository' }))
     })
 
-    it('waits for the reconciliation and rejects with 422 when a plugin fails', async () => {
+    it('waits for the reconciliation and rejects with 502 when a plugin fails', async () => {
       const repository = makeRepository({ id: repositoryId, projectId })
       datastore.getRepositoryById.mockResolvedValue(repository)
       datastore.updateRepository.mockResolvedValue(repository)
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.updateRepository(projectId, projectSlug, repositoryId, validUpdateRepository, userId, requestId))
-        .rejects.toThrow(UnprocessableEntityException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.updateRepository).toHaveBeenCalled()
     })
 
@@ -358,7 +358,7 @@ describe('repositoryService', () => {
       })
 
       await expect(service.syncRepository(projectId, repositoryId, { syncAllBranches: false, branchName }, userId, requestId))
-        .rejects.toThrow(UnprocessableEntityException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.updateBranchName).toHaveBeenCalledWith(repositoryId, branchName)
     })
 
@@ -388,13 +388,13 @@ describe('repositoryService', () => {
       })
     })
 
-    it('waits for the reconciliation and rejects with 422 when a plugin fails', async () => {
+    it('waits for the reconciliation and rejects with 502 when a plugin fails', async () => {
       datastore.getRepositoryById.mockResolvedValue(makeRepository({ id: repositoryId, projectId }))
       datastore.deleteRepository.mockResolvedValue(makeRepository({ id: repositoryId, projectId }))
       appEvents.emitProjectResourceEvent.mockResolvedValue(failedReconciliation)
 
       await expect(service.deleteRepository(projectId, repositoryId, userId, requestId))
-        .rejects.toThrow(UnprocessableEntityException)
+        .rejects.toThrow(BadGatewayException)
       expect(datastore.deleteRepository).toHaveBeenCalledWith(repositoryId)
     })
 

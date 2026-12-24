@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import { faker } from '@faker-js/faker'
-import { BadRequestException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, BadRequestException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -112,7 +112,7 @@ describe('userService', () => {
     expect(result).toHaveLength(1)
   })
 
-  it('surfaces a captured KO on adminRole.upsert as 422', async () => {
+  it('surfaces a captured KO on adminRole.upsert as 502', async () => {
     const role = makeAdminRole()
     const user = makeUser({ adminRoleIds: [role.id] })
     prisma.user.findMany.mockResolvedValue([user])
@@ -124,10 +124,10 @@ describe('userService', () => {
 
     await expect(
       service.patchUsers([{ id: user.id, adminRoleIds: [role.id] }], faker.string.uuid(), faker.string.uuid()),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    ).rejects.toBeInstanceOf(BadGatewayException)
   })
 
-  it('emits every impacted role before surfacing a captured KO as 422', async () => {
+  it('emits every impacted role before surfacing a captured KO as 502', async () => {
     const roleBefore = makeAdminRole({ oidcGroup: faker.string.uuid() })
     const roleAfter = makeAdminRole({ oidcGroup: faker.string.uuid() })
     const user = makeUser({ adminRoleIds: [roleBefore.id] })
@@ -142,7 +142,7 @@ describe('userService', () => {
 
     await expect(
       service.patchUsers([{ id: user.id, adminRoleIds: [roleAfter.id] }], faker.string.uuid(), faker.string.uuid()),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    ).rejects.toBeInstanceOf(BadGatewayException)
     expect(events.emitAdminRoleEvent).toHaveBeenCalledTimes(2)
   })
 })

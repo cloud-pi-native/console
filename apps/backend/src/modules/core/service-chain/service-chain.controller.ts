@@ -1,5 +1,5 @@
 import type { ServiceChain, ServiceChainDetails, ServiceChainFlows } from '@cpn-console/shared'
-import { EmptySchema, ServiceChainDetailsSchema, ServiceChainFlowsSchema, ServiceChainSchema } from '@cpn-console/shared'
+import { ErrorSchema, ServiceChainDetailsSchema, ServiceChainFlowsSchema, ServiceChainSchema } from '@cpn-console/shared'
 import {
   Controller,
   Get,
@@ -11,6 +11,8 @@ import {
   Post,
 } from '@nestjs/common'
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTooManyRequestsResponse } from '@nestjs/swagger'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
+import { createProblem } from '../../infrastructure/errors/problem.utils'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { ServiceChainService } from './service-chain.service'
@@ -29,7 +31,12 @@ export class ServiceChainController {
   })
   @ApiParam({ name: 'validationId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiTooManyRequestsResponse({ description: 'Too Many Requests: the validation is already done.', standardSchema: EmptySchema })
+  @ApiTooManyRequestsResponse({
+    description: 'Too Many Requests: the validation is already done.',
+    standardSchema: ErrorSchema,
+    example: createProblem(HttpStatus.TOO_MANY_REQUESTS, 'Cette opération a déjà été effectuée'),
+  })
+  @ApiExternalServiceProblem('Un service externe a échoué')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireUser()
   @RequireAdminPermission('ManageSystem')
@@ -43,6 +50,7 @@ export class ServiceChainController {
     description: 'Retrieve Service Chains authorized for user',
   })
   @ApiOkResponse({ standardSchema: ServiceChainSchema.array() })
+  @ApiExternalServiceProblem('Un service externe a échoué')
   @RequireUser()
   @RequireAdminPermission('ListSystem')
   async list(): Promise<ServiceChain[]> {
@@ -56,6 +64,7 @@ export class ServiceChainController {
   })
   @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
   @ApiOkResponse({ standardSchema: ServiceChainDetailsSchema })
+  @ApiExternalServiceProblem('Un service externe a échoué')
   @RequireUser()
   @RequireAdminPermission('ListSystem')
   async getDetails(@Param('serviceChainId', ParseUUIDPipe) id: string): Promise<ServiceChainDetails> {
@@ -69,7 +78,12 @@ export class ServiceChainController {
   })
   @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiTooManyRequestsResponse({ description: 'Too Many Requests: the service chain already succeeded, no retry is needed.', standardSchema: EmptySchema })
+  @ApiTooManyRequestsResponse({
+    description: 'Too Many Requests: the service chain already succeeded, no retry is needed.',
+    standardSchema: ErrorSchema,
+    example: createProblem(HttpStatus.TOO_MANY_REQUESTS, 'Cette opération a déjà été effectuée'),
+  })
+  @ApiExternalServiceProblem('Un service externe a échoué')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireUser()
   @RequireAdminPermission('ManageSystem')
@@ -84,6 +98,7 @@ export class ServiceChainController {
   })
   @ApiParam({ name: 'serviceChainId', type: String, format: 'uuid' })
   @ApiOkResponse({ standardSchema: ServiceChainFlowsSchema })
+  @ApiExternalServiceProblem('Un service externe a échoué')
   @RequireUser()
   @RequireAdminPermission('ListSystem')
   async getFlows(@Param('serviceChainId', ParseUUIDPipe) id: string): Promise<ServiceChainFlows> {

@@ -1,7 +1,7 @@
 import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
-import { BadRequestException } from '@nestjs/common'
+import { ConflictException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -67,7 +67,7 @@ describe('environmentValidationService', () => {
       datastore.getProjectById.mockResolvedValue(makeProject({ id: projectId }))
 
       await expect(service.validateCreate(projectId, validCreateEnvironment))
-        .rejects.toThrow(BadRequestException)
+        .rejects.toThrow(ConflictException)
     })
 
     it('should reject when the stage does not exist', async () => {

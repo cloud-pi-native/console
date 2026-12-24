@@ -1,6 +1,7 @@
 import type { HealthCheckResult } from '@nestjs/terminus'
 import { HealthSchema } from '@cpn-console/shared'
-import { Controller, Get, Inject } from '@nestjs/common'
+import { Controller, Get, Inject, UseFilters } from '@nestjs/common'
+import { BaseExceptionFilter } from '@nestjs/core'
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 import { HealthCheck } from '@nestjs/terminus'
 import { HealthzService } from './healthz.service'
@@ -16,6 +17,8 @@ export class HealthzController {
   })
   @ApiOkResponse({ standardSchema: HealthSchema })
   @HealthCheck()
+  // A failed check answers with the state of every service, like a successful one
+  @UseFilters(BaseExceptionFilter)
   check(): Promise<HealthCheckResult> {
     return this.healthz.check()
   }

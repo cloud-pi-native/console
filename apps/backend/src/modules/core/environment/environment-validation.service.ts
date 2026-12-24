@@ -1,7 +1,7 @@
 import type { CreateEnvironmentBody, UpdateEnvironmentBody } from '@cpn-console/shared'
 import type { Cluster, Prisma, Project } from '@prisma/client'
 import type { EnvironmentWithCluster } from './environment-datastore.service'
-import { BadRequestException, Inject, Injectable } from '@nestjs/common'
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common'
 import { EnvironmentDatastoreService } from './environment-datastore.service'
 import { PROD_STAGE_NAME } from './environment.constants'
 
@@ -35,7 +35,7 @@ export class EnvironmentValidationService {
       this.environmentDatastoreService.getAvailableCluster(input.clusterId, projectId),
     ])
 
-    if (sameNameEnvironment) errorMessages.push('Ce nom d\'environnement est déjà pris.')
+    if (sameNameEnvironment) throw new ConflictException('Ce nom d\'environnement est déjà pris.')
     if (!stage) errorMessages.push('Type d\'environnement invalide.')
     if (cluster) {
       const clusterError = await this.checkClusterResources(input, cluster)

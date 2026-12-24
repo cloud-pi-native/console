@@ -3,7 +3,6 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { OpenAPIObject } from '@nestjs/swagger'
 import type { AppRoute, AppRouter } from '@ts-rest/core'
 import { ErrorSchema, getContract, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common'
 import { HTTP_CODE_METADATA, MODULE_METADATA } from '@nestjs/common/constants'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
@@ -12,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { MainModule } from './main.module'
 import { ServiceChainModule } from './modules/core/service-chain/service-chain.module'
+import { problemMediaType } from './modules/infrastructure/errors/problem.utils'
 import { setupSwagger } from './swagger'
 
 // The conditional modules give up after 5 seconds, which loading the whole
@@ -128,18 +128,9 @@ describe('setupSwagger', () => {
       for (const [status, schema] of responses) {
         expect(operation.responses, key).toHaveProperty(status)
         if (schema instanceof z.ZodType) {
-          expect(operation.responses[status], `${key} ${status}`).toHaveProperty(['content', 'application/json', 'schema'], toDocumentedSchema(schema))
+          expect(operation.responses[status], `${key} ${status}`).toHaveProperty(['content', schema === ErrorSchema ? problemMediaType : 'application/json', 'schema'], toDocumentedSchema(schema))
         }
       }
-    }
-  })
-
-  it('should document the errors NestJS answers with', async () => {
-    const errors = [new ForbiddenException(), new NotFoundException('Projet introuvable'), new BadRequestException(['name: requis'])]
-    const unknownRoute = await app.inject('/unknown')
-
-    for (const body of [...errors.map(error => error.getResponse()), unknownRoute.json()]) {
-      expect(ErrorSchema.strict().parse(body)).toEqual(body)
     }
   })
 
@@ -152,12 +143,12 @@ describe('setupSwagger', () => {
     for (const { key, operation } of listOperations(document)) {
       for (const [status, response] of Object.entries(operation.responses).filter(([status]) => Number(status) >= 400)) {
         expect(response, `${key} ${status}`).toHaveProperty('description', expect.stringMatching(/./))
-        const content = response && 'content' in response ? response.content?.['application/json'] : undefined
-        // The health check and the service chains answer some errors with a body of their own
-        if (JSON.stringify(content?.schema) !== JSON.stringify(toDocumentedSchema(ErrorSchema))) continue
+        // The health check answers a failure with the state of every service
+        if (key === 'get /api/v1/healthz' && status === '503') continue
 
-        const { example, examples } = errorContent.parse(content)
-        const statusCodes = [...example ? [example] : [], ...Object.values(examples).map(({ value }) => value)].map(body => body.statusCode)
+        expect(response, `${key} ${status}`).toHaveProperty(['content', problemMediaType])
+        const { example, examples } = errorContent.parse(response && 'content' in response ? response.content?.[problemMediaType] : undefined)
+        const statusCodes = [...example ? [example] : [], ...Object.values(examples).map(({ value }) => value)].map(body => body.status)
         expect([...new Set(statusCodes)], `${key} ${status}`).toEqual([Number(status)])
       }
     }

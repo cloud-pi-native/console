@@ -43,11 +43,13 @@ export class KeycloakJwtService implements AuthProvider {
       return undefined
     }
 
+    const payload = await this.verifyToken(authHeader.slice(7))
+    return this.validatePayload(payload, requirements)
+  }
+
+  private async verifyToken(jwt: string): Promise<KeycloakPayload> {
     try {
-      const jwt = authHeader.slice(7)
-      const payload = await this.jwtService.verifyAsync(jwt)
-      const parsedPayload = KeycloakPayloadSchema.parse(payload)
-      return await this.validatePayload(parsedPayload, requirements)
+      return KeycloakPayloadSchema.parse(await this.jwtService.verifyAsync(jwt))
     } catch (error) {
       throw new UnauthorizedException(
         error instanceof Error ? error.message : 'Authentication failed',

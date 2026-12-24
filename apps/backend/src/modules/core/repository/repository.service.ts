@@ -3,7 +3,7 @@ import type { Repository } from '@prisma/client'
 import type { EventLogAction, RepositorySyncEventPayload } from '../events/app-events.service'
 import type { PluginResults } from '../plugin/plugin.utils'
 import type { RepositoryMirrorCredentialUpdate } from './repository.utils'
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import { VaultClientService } from '../../integrations/vault/vault-client.service'
 import { AppEventsService } from '../events/app-events.service'
 import { getFailedPlugins } from '../plugin/plugin.utils'
@@ -26,7 +26,7 @@ export class RepositoryService {
 
   async createRepository(projectId: string, projectSlug: string, repositoryToCreate: CreateRepositoryBody, userId: string, requestId: string): Promise<Repository> {
     if (await this.repositoryDatastoreService.hasRepositoryWithName(projectId, repositoryToCreate.internalRepoName)) {
-      throw new BadRequestException(`Le nom du dépôt interne ${repositoryToCreate.internalRepoName} existe déjà en base pour ce projet`)
+      throw new ConflictException(`Le nom du dépôt interne ${repositoryToCreate.internalRepoName} existe déjà en base pour ce projet`)
     }
 
     const repository = await this.repositoryDatastoreService.createRepository(
@@ -59,7 +59,7 @@ export class RepositoryService {
 
     // Legacy parity: a repository declared with an external source is mirrored right
     // away, so the first sync doesn't wait for a manual trigger, and a failed sync
-    // surfaces as 422 (business.ts returned Unprocessable422 in v1). The DB row stays
+    // surfaces as 502. The DB row stays
     // committed — the sync is replayable via the dedicated endpoint.
     if (repositoryToCreate.externalRepoUrl) {
       const results = await this.syncRepositoryMirror(
@@ -70,7 +70,7 @@ export class RepositoryService {
       if (!Object.keys(results).length) {
         this.logger.warn(`repository.sync after creation had no listener (repositoryId=${repository.id}): no sync plugin is enabled`)
       } else if (getFailedPlugins(results).length) {
-        throw new UnprocessableEntityException('Echec des services à la synchronisation du dépôt')
+        throw new BadGatewayException('Echec des services à la synchronisation du dépôt')
       }
     }
 
@@ -80,7 +80,7 @@ export class RepositoryService {
   /**
    * Triggers the GitLab mirror for one repository and waits for the outcome: unlike the
    * project reconciliation, this is the user's whole intent for the request, so a
-   * failing plugin must surface as a 422 rather than a silent log entry.
+   * failing plugin must surface as a 502 rather than a silent log entry.
    */
   async syncRepository(projectId: string, repositoryId: string, syncRequest: SyncRepositoryBody, userId: string, requestId: string): Promise<void> {
     await this.getProjectRepositoryOrThrow(projectId, repositoryId)
@@ -102,7 +102,7 @@ export class RepositoryService {
     )
 
     if (getFailedPlugins(results).length) {
-      throw new UnprocessableEntityException('Echec des services à la synchronisation du dépôt')
+      throw new BadGatewayException('Echec des services à la synchronisation du dépôt')
     }
   }
 
@@ -191,7 +191,7 @@ export class RepositoryService {
   /**
    * Runs the project reconciliation and waits for it before answering: a repository
    * change is only meaningful once the services have applied it, so a failing plugin
-   * must surface as a 422 (legacy v1 behavior) instead of leaving the caller with a
+   * must surface as a 502 instead of leaving the caller with a
    * success on a project that AppEventsService just marked `failed`. The row change
    * stays committed — the reconciliation is replayable.
    */
@@ -205,7 +205,7 @@ export class RepositoryService {
     const results = await this.appEvents.emitProjectResourceEvent('repository.upsert', projectId, { action, userId, requestId })
 
     if (getFailedPlugins(results).length) {
-      throw new UnprocessableEntityException(failureMessage)
+      throw new BadGatewayException(failureMessage)
     }
   }
 }

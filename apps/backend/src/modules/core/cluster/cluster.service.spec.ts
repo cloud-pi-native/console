@@ -4,7 +4,7 @@ import type { DeepMockProxy } from 'vitest-mock-extended'
 import type { ClusterDetailsRecord } from './cluster-queries.utils'
 import { ADMIN_PERMS } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
-import { UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException } from '@nestjs/common'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -134,7 +134,7 @@ describe('clusterService', () => {
         faker.string.uuid(),
         faker.string.uuid(),
       ),
-    ).rejects.toThrow(UnprocessableEntityException)
+    ).rejects.toThrow(BadGatewayException)
   })
 
   it('rejects cluster creation when the label is already taken', async () => {
@@ -213,7 +213,7 @@ describe('clusterService', () => {
         userId: faker.string.uuid(),
         requestId: faker.string.uuid(),
       }),
-    ).rejects.toThrow(UnprocessableEntityException)
+    ).rejects.toThrow(BadGatewayException)
     expect(prisma.cluster.delete).not.toHaveBeenCalled()
   })
 
@@ -246,7 +246,7 @@ describe('clusterService', () => {
     appEvents.emitClusterEvent.mockResolvedValue({ gitlab: { status: 'KO', message: 'boom', executionTime: 1, error: new Error('boom') } })
 
     await expect(service.updateCluster({ infos: 'x' }, record.id, 'u', 'r'))
-      .rejects.toThrow(new UnprocessableEntityException('Echec des services à la mise à jour du cluster'))
+      .rejects.toThrow(new BadGatewayException('Echec des services à la mise à jour du cluster'))
   })
 
   it('keeps dedicated project links when an update omits projectIds', async () => {

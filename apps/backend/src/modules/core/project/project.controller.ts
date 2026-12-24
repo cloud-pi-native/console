@@ -2,11 +2,12 @@ import type { CreateProjectBody, ListProjectsQuery, ProjectV2, UpdateProjectBody
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
-import { AdminAuthorized, CreateProjectBodySchema, ErrorSchema, ListProjectsQuerySchema, projectContract, UpdateProjectBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UnprocessableEntityException } from '@nestjs/common'
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
+import { AdminAuthorized, CreateProjectBodySchema, ListProjectsQuerySchema, projectContract, UpdateProjectBodySchema } from '@cpn-console/shared'
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req } from '@nestjs/common'
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { json2csv } from 'json-2-csv'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireProjectAccess } from '../../infrastructure/permission/project/project-access.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -111,11 +112,7 @@ export class ProjectController {
   })
   @ApiParam({ name: 'projectId', type: String })
   @ApiNoContentResponse()
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services à la suppression du projet').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services à la suppression du projet')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireProject()
   @RequireProjectPermission('Manage')

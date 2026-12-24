@@ -1,10 +1,11 @@
 import type { GetAllUsersQuery, GetMatchingUsersQuery, PatchUsersBody, User } from '@cpn-console/shared'
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
-import { ErrorSchema, GetAllUsersQuerySchema, GetMatchingUsersQuerySchema, PatchUsersBodySchema, UserSchema } from '@cpn-console/shared'
-import { Body, Controller, Get, Inject, Patch, Query, Req, UnprocessableEntityException } from '@nestjs/common'
-import { ApiOkResponse, ApiOperation, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
+import { GetAllUsersQuerySchema, GetMatchingUsersQuerySchema, PatchUsersBodySchema, UserSchema } from '@cpn-console/shared'
+import { Body, Controller, Get, Inject, Patch, Query, Req } from '@nestjs/common'
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { RequireUser } from '../../infrastructure/permission/user/user.guard'
 import { UserService } from './user.service'
@@ -49,11 +50,7 @@ export class UserController {
     description: 'Update user admin role.',
   })
   @ApiOkResponse({ standardSchema: UserSchema.array() })
-  @ApiUnprocessableEntityResponse({
-    description: 'Unprocessable Entity: an external service failed.',
-    standardSchema: ErrorSchema,
-    example: new UnprocessableEntityException('Echec des services lors de la mise à jour des utilisateurs').getResponse(),
-  })
+  @ApiExternalServiceProblem('Echec des services lors de la mise à jour des utilisateurs')
   @RequireUser()
   @RequireAdminPermission('ManageUsers')
   async patchUsers(

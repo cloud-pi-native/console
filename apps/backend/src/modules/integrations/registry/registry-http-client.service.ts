@@ -2,6 +2,7 @@ import type { ConfigType } from '@nestjs/config'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { harborConfigFactory } from '../../../config/harbor.config'
+import { ExternalServiceError } from '../../infrastructure/errors/external-service.error'
 import { encodeBasicAuth } from './registry.utils'
 
 export type RegistryQuery = Record<string, string | number>
@@ -22,7 +23,7 @@ export type RegistryErrorKind
   = | 'NotConfigured'
     | 'Unexpected'
 
-export class RegistryError extends Error {
+export class RegistryError extends ExternalServiceError {
   readonly kind: RegistryErrorKind
   readonly status?: HttpStatus
   readonly method?: string

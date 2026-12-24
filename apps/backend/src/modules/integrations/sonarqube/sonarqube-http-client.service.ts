@@ -2,6 +2,7 @@ import type { ConfigType } from '@nestjs/config'
 import { HttpStatus, Inject, Injectable } from '@nestjs/common'
 import { trace } from '@opentelemetry/api'
 import { sonarqubeConfigFactory } from '../../../config/sonarqube.config'
+import { ExternalServiceError } from '../../infrastructure/errors/external-service.error'
 
 export interface SonarqubeFetchOptions {
   method?: string
@@ -15,7 +16,7 @@ export interface SonarqubeResponse<T = unknown> {
 
 export type SonarqubeErrorKind = 'NotConfigured' | 'ClientError' | 'ServerError' | 'Unexpected'
 
-export class SonarqubeError extends Error {
+export class SonarqubeError extends ExternalServiceError {
   readonly kind: SonarqubeErrorKind
   readonly status?: HttpStatus
   readonly method?: string

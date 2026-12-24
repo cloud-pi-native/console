@@ -7,6 +7,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { OpenCdsClientService } from './open-cds-client.service'
+import { throwServiceChainError } from './service-chain.utils'
 
 @Injectable()
 export class ServiceChainService {
@@ -19,21 +20,21 @@ export class ServiceChainService {
 
   @StartActiveSpan()
   async getDetails(id: string): Promise<ServiceChainDetails> {
-    return this.openCdsClient.get(`/requests/${id}`, ServiceChainDetailsSchema)
+    return this.openCdsClient.get(`/requests/${id}`, ServiceChainDetailsSchema).catch(throwServiceChainError)
   }
 
   @StartActiveSpan()
   async retry(id: string): Promise<void> {
-    await this.openCdsClient.post(`/requests/${id}/retry`)
+    await this.openCdsClient.post(`/requests/${id}/retry`).catch(throwServiceChainError)
   }
 
   @StartActiveSpan()
   async validate(validationId: string): Promise<void> {
-    await this.openCdsClient.post(`/validate/${validationId}`)
+    await this.openCdsClient.post(`/validate/${validationId}`).catch(throwServiceChainError)
   }
 
   @StartActiveSpan()
   async getFlows(id: string): Promise<ServiceChainFlows> {
-    return this.openCdsClient.get(`/requests/${id}/flows`, ServiceChainFlowsSchema)
+    return this.openCdsClient.get(`/requests/${id}/flows`, ServiceChainFlowsSchema).catch(throwServiceChainError)
   }
 }

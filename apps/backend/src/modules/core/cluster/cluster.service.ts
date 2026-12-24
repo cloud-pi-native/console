@@ -7,7 +7,7 @@ import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ClusterEventName, ClusterEventPayload, EventContext } from '../events/app-events.service'
 import type { ClusterDetailsRecord, ClusterEnvironmentsRecord, ClusterListRecord } from './cluster-queries.utils'
 import { AdminAuthorized } from '@cpn-console/shared'
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
+import { BadGatewayException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
 import { getFailedPlugins } from '../plugin/plugin.utils'
@@ -103,7 +103,7 @@ export class ClusterService {
     force?: boolean
   }): Promise<number> {
     const environment = await this.prisma.environment.findFirst({ where: { clusterId } })
-    if (!force && environment) throw new BadRequestException('Impossible de supprimer le cluster, des environnements en activité y sont déployés')
+    if (!force && environment) throw new ConflictException('Impossible de supprimer le cluster, des environnements en activité y sont déployés')
     // The external cleanup decides success: the cluster row and its (forced)
     // environments only disappear once every plugin reported OK — a KO leaves
     // everything replayable instead of a 204 with a dangling cluster.
@@ -131,7 +131,7 @@ export class ClusterService {
     const results = await this.appEvents.emitClusterEvent(event, payload, context)
 
     if (getFailedPlugins(results).length) {
-      throw new UnprocessableEntityException(failureMessage)
+      throw new BadGatewayException(failureMessage)
     }
   }
 }

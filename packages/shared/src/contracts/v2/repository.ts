@@ -70,8 +70,8 @@ export const repositoryContractV2 = contractInstance.router({
       401: ErrorSchema,
       403: ErrorSchema,
       404: ErrorSchema,
-      422: ErrorSchema,
       500: ErrorSchema,
+      502: ErrorSchema,
     },
   },
 

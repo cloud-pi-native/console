@@ -8,6 +8,7 @@ import { CreateEnvironmentBodySchema, EnvironmentSchema, EnvironmentWithDeployme
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
+import { ApiExternalServiceProblem } from '../../infrastructure/errors/problem.decorator'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
 import { RequireProjectStatus } from '../../infrastructure/permission/project/project-status.decorator'
@@ -40,6 +41,7 @@ export class EnvironmentController {
     description: 'Create new environment.',
   })
   @ApiCreatedResponse({ standardSchema: EnvironmentSchema })
+  @ApiExternalServiceProblem('Echec des services à la création de l\'environnement')
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
@@ -60,6 +62,7 @@ export class EnvironmentController {
   })
   @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
   @ApiOkResponse({ standardSchema: EnvironmentSchema })
+  @ApiExternalServiceProblem('Echec des services à la mise à jour de l\'environnement')
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
@@ -81,6 +84,7 @@ export class EnvironmentController {
   })
   @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
+  @ApiExternalServiceProblem('Echec des services à la suppression de l\'environnement')
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
