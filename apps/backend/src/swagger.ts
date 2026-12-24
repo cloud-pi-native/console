@@ -84,7 +84,6 @@ export function setupSwagger(app: INestApplication, { appVersion, contactEmail }
         example: { statusCode: 500, message: 'Internal server error' },
       },
     )
-    // Nest Swagger names the tag of a route after its controller
     .addTag('AdminRole', 'Roles granting administration permissions on the console.')
     .addTag('AdminToken', 'Tokens giving services access to the API with administration permissions.')
     .addTag('Auth', 'Sign-in of the console users.')
