@@ -1,20 +1,64 @@
 import type { INestApplication } from '@nestjs/common'
+import type { BaseConfig } from './config/base.config'
 import { ErrorSchema, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
 import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 
-export function setupSwagger(app: INestApplication) {
-  const config = new DocumentBuilder()
+const description = `REST API of the Cloud π Native console, to manage projects and their repositories, environments, deployments and members.
+
+Unless stated otherwise, a route requires one of these credentials:
+- a DSO token, personal or service, in the \`${tokenHeaderName}\` header;
+- a Keycloak access token, in the \`Authorization\` header.
+
+The extensions of each route list the permissions and the project state it requires.`
+
+// Nest Swagger names the tag of a route after its controller
+const tagDescriptions = {
+  AdminRole: 'Roles granting administration permissions on the console.',
+  AdminToken: 'Tokens giving services access to the API with administration permissions.',
+  Auth: 'Sign-in of the console users.',
+  Cluster: 'Kubernetes clusters the projects deploy to.',
+  Deployment: 'Deployments of a project.',
+  Environment: 'Environments of a project.',
+  Healthz: 'Health of the API itself.',
+  Log: 'Logs of the operations run by the console.',
+  Project: 'Projects and their lifecycle.',
+  ProjectBulk: 'Actions applied to several projects at once.',
+  ProjectHooks: 'Replay of the operations that provision a project in the external services.',
+  ProjectMembers: 'Members of a project and their roles.',
+  ProjectRoles: 'Roles granting permissions on a project.',
+  ProjectSecrets: 'Secrets of a project in the external services.',
+  ProjectServices: 'External services of a project and their configuration.',
+  Repository: 'Git repositories of a project and their synchronization.',
+  ServiceChain: 'Network service chains, when the OpenCDS integration is enabled.',
+  ServiceMonitor: 'Health of the external services the console relies on.',
+  Stage: 'Stages that classify the environments.',
+  SystemConfig: 'Global configuration of the external services.',
+  SystemSettings: 'Global settings of the console.',
+  User: 'Users of the console.',
+  UserTokens: 'Personal access tokens of the current user.',
+  Version: 'Version of the console.',
+  Zone: 'Zones that group the clusters.',
+}
+
+export function setupSwagger(app: INestApplication, { appVersion, contactEmail }: Pick<BaseConfig, 'appVersion' | 'contactEmail'>) {
+  const builder = new DocumentBuilder()
     .setTitle('Console Cloud π Native')
-    .setVersion('1.0')
+    .setDescription(description)
+    .setVersion(appVersion)
+    .setContact('Cloud π Native', 'https://cloud-pi-native.fr', contactEmail)
+    .setLicense('Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0')
+    .setExternalDoc('Cloud π Native documentation', 'https://cloud-pi-native.fr/guide/get-started')
+    // Relative to the document, so that it targets the instance that serves it
+    .addServer('/', 'This console')
     .addApiKey({
       type: 'apiKey',
       name: tokenHeaderName,
-      description: `Jeton DSO (jeton personnel ou de service), envoyé dans l'en-tête ${tokenHeaderName}.`,
+      description: `DSO token, personal or service, sent in the ${tokenHeaderName} header.`,
     }, 'dsoToken')
     .addBearerAuth({
       type: 'http',
-      description: 'Jeton d\'accès Keycloak du realm de la console, envoyé dans l\'en-tête Authorization.',
+      description: 'Access token of the console Keycloak realm, sent in the Authorization header.',
     }, 'keycloakJwt')
     .addGlobalResponse(
       {
@@ -57,7 +101,12 @@ export function setupSwagger(app: INestApplication) {
         example: { statusCode: 500, message: 'Internal server error' },
       },
     )
-    .build()
+
+  for (const [name, tagDescription] of Object.entries(tagDescriptions)) {
+    builder.addTag(name, tagDescription)
+  }
+
+  const config = builder.build()
 
   SwaggerModule.setup(swaggerUiPath, app, () => SwaggerModule.createDocument(app, config), {
     swaggerOptions: { persistAuthorization: true, showExtensions: true },
