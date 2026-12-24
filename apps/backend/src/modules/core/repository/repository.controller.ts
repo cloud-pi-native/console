@@ -17,6 +17,7 @@ import {
   Post,
   Put,
   Req,
+  UnprocessableEntityException,
 } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
@@ -96,7 +97,11 @@ export class RepositoryController {
   })
   @ApiParam({ name: 'repositoryId', type: String, format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiUnprocessableEntityResponse({ standardSchema: ErrorSchema })
+  @ApiUnprocessableEntityResponse({
+    description: 'Unprocessable Entity: an external service failed.',
+    standardSchema: ErrorSchema,
+    example: new UnprocessableEntityException('Echec des services à la synchronisation du dépôt').getResponse(),
+  })
   @RequireProjectPermission('ManageRepositories')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)

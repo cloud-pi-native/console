@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import { AdminAuthorized, CreateProjectBodySchema, ErrorSchema, ListProjectsQuerySchema, projectContract, UpdateProjectBodySchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req } from '@nestjs/common'
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UnprocessableEntityException } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
 import { json2csv } from 'json-2-csv'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
@@ -111,7 +111,11 @@ export class ProjectController {
   })
   @ApiParam({ name: 'projectId', type: String })
   @ApiNoContentResponse()
-  @ApiUnprocessableEntityResponse({ standardSchema: ErrorSchema })
+  @ApiUnprocessableEntityResponse({
+    description: 'Unprocessable Entity: an external service failed.',
+    standardSchema: ErrorSchema,
+    example: new UnprocessableEntityException('Echec des services à la suppression du projet').getResponse(),
+  })
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireProject()
   @RequireProjectPermission('Manage')
