@@ -1,6 +1,7 @@
 import type { CreateDeploymentBody, UpdateDeploymentBody } from '@cpn-console/shared'
 import type { TestingModule } from '@nestjs/testing'
 import type { DeepMockProxy } from 'vitest-mock-extended'
+import { BadRequestException, NotFoundException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
@@ -60,6 +61,8 @@ describe('deploymentService', () => {
   beforeEach(async () => {
     datastore = mockDeep<DeploymentDatastoreService>()
     appEvents = mockDeep<AppEventsService>()
+    datastore.hasProjectEnvironment.mockResolvedValue(true)
+    datastore.hasProjectRepositories.mockResolvedValue(true)
 
     module = await Test.createTestingModule({
       providers: [
@@ -182,6 +185,36 @@ describe('deploymentService', () => {
     })
   })
 
+  describe('createDeployment references', () => {
+    it('should reject an environment of another project', async () => {
+      datastore.hasProjectEnvironment.mockResolvedValue(false)
+
+      await expect(service.createDeployment(projectId, validCreateDeployment, userId, requestId)).rejects.toThrow(BadRequestException)
+
+      expect(datastore.hasProjectEnvironment).toHaveBeenCalledWith(projectId, validCreateDeployment.environmentId)
+      expect(datastore.createDeployment).not.toHaveBeenCalled()
+    })
+
+    it('should reject a repository of another project, including the one holding the external values', async () => {
+      const source = validCreateDeployment.deploymentSources[0]
+      const valueRepositoryId = '77777777-7777-7777-7777-777777777777'
+      datastore.hasProjectRepositories.mockResolvedValue(false)
+
+      await expect(service.createDeployment(projectId, {
+        ...validCreateDeployment,
+        deploymentSources: [{
+          ...source,
+          useExternalValues: true,
+          externalValuesRef: { ref: 'infra-values', targetRevision: 'main', repositoryId: valueRepositoryId },
+          valueSources: [{ type: 'external', path: 'values.yaml' }],
+        }],
+      }, userId, requestId)).rejects.toThrow(BadRequestException)
+
+      expect(datastore.hasProjectRepositories).toHaveBeenCalledWith(projectId, [source.repositoryId, valueRepositoryId])
+      expect(datastore.createDeployment).not.toHaveBeenCalled()
+    })
+  })
+
   describe('updateDeployment', () => {
     it('should update deployment and trigger a project reconciliation', async () => {
       const existingDeployment = makeDeploymentWithRelations({
@@ -195,7 +228,7 @@ describe('deploymentService', () => {
 
       const updatedDeployment = makeDeployment({ id: deploymentId, projectId })
 
-      datastore.getDeploymentById.mockResolvedValue(existingDeployment)
+      datastore.getProjectDeployment.mockResolvedValue(existingDeployment)
       datastore.updateDeployment.mockResolvedValue(updatedDeployment)
       appEvents.emitProjectResourceEvent.mockResolvedValue(okArgoCDResults)
 
@@ -221,7 +254,7 @@ describe('deploymentService', () => {
 
     it('should delete the external ref (and with it its files) of a kept source that stops using external values', async () => {
       const sourceId = '55555555-5555-5555-5555-555555555555'
-      datastore.getDeploymentById.mockResolvedValue(makeDeploymentWithRelations({
+      datastore.getProjectDeployment.mockResolvedValue(makeDeploymentWithRelations({
         id: deploymentId,
         projectId,
         deploymentSources: [makeDeploymentSource({
@@ -252,12 +285,29 @@ describe('deploymentService', () => {
       )
     })
 
-    it('should not update when the deployment does not exist', async () => {
-      datastore.getDeploymentById.mockRejectedValue(new Error('No Deployment found'))
+    it('should not update a deployment that is not in the project', async () => {
+      datastore.getProjectDeployment.mockResolvedValue(null)
 
       await expect(
         service.updateDeployment(projectId, deploymentId, validUpdateDeployment, userId, requestId),
-      ).rejects.toThrow('No Deployment found')
+      ).rejects.toThrow(NotFoundException)
+
+      expect(datastore.getProjectDeployment).toHaveBeenCalledWith(projectId, deploymentId)
+      expect(datastore.updateDeployment).not.toHaveBeenCalled()
+    })
+
+    it('should reject an environment or a repository of another project', async () => {
+      datastore.getProjectDeployment.mockResolvedValue(makeDeploymentWithRelations({ id: deploymentId, projectId }))
+
+      datastore.hasProjectEnvironment.mockResolvedValueOnce(false)
+      await expect(
+        service.updateDeployment(projectId, deploymentId, validUpdateDeployment, userId, requestId),
+      ).rejects.toThrow(BadRequestException)
+
+      datastore.hasProjectRepositories.mockResolvedValueOnce(false)
+      await expect(
+        service.updateDeployment(projectId, deploymentId, validUpdateDeployment, userId, requestId),
+      ).rejects.toThrow(BadRequestException)
 
       expect(datastore.updateDeployment).not.toHaveBeenCalled()
     })
@@ -271,7 +321,7 @@ describe('deploymentService', () => {
         ],
       })
       const updatedDeployment = makeDeployment({ id: deploymentId, projectId })
-      datastore.getDeploymentById.mockResolvedValue(existingDeployment)
+      datastore.getProjectDeployment.mockResolvedValue(existingDeployment)
       datastore.updateDeployment.mockResolvedValue(updatedDeployment)
       appEvents.emitProjectResourceEvent.mockRejectedValue(new Error('sync error'))
 
@@ -283,6 +333,7 @@ describe('deploymentService', () => {
 
   describe('deleteDeployment', () => {
     it('should delete deployment and trigger a project reconciliation', async () => {
+      datastore.getProjectDeployment.mockResolvedValue(makeDeploymentWithRelations({ id: deploymentId, projectId }))
       datastore.deleteDeployment.mockResolvedValue(makeDeployment({ id: deploymentId, projectId }))
       appEvents.emitProjectResourceEvent.mockResolvedValue(okArgoCDResults)
 
@@ -292,7 +343,17 @@ describe('deploymentService', () => {
       expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('deployment.upsert', projectId, { action: 'Delete Deployment', userId, requestId })
     })
 
+    it('should not delete a deployment that is not in the project', async () => {
+      datastore.getProjectDeployment.mockResolvedValue(null)
+
+      await expect(service.deleteDeployment(projectId, deploymentId, userId, requestId)).rejects.toThrow(NotFoundException)
+
+      expect(datastore.getProjectDeployment).toHaveBeenCalledWith(projectId, deploymentId)
+      expect(datastore.deleteDeployment).not.toHaveBeenCalled()
+    })
+
     it('should resolve even when the reconciliation fails', async () => {
+      datastore.getProjectDeployment.mockResolvedValue(makeDeploymentWithRelations({ id: deploymentId, projectId }))
       datastore.deleteDeployment.mockResolvedValue(makeDeployment({ id: deploymentId, projectId }))
       appEvents.emitProjectResourceEvent.mockRejectedValue(new Error('sync error'))
 

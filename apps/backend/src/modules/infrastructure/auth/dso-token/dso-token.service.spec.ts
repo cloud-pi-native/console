@@ -40,7 +40,10 @@ describe('dsoTokenService', () => {
     const result = await service.validateToken(rawToken, { includeAdminRoleIds: true, includeUserType: true })
 
     expect(prisma.personalAccessToken.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { hash: hashToken(rawToken) } }),
+      expect.objectContaining({
+        where: { hash: hashToken(rawToken) },
+        select: expect.objectContaining({ status: true, expirationDate: true }),
+      }),
     )
     expect(result).toBeDefined()
     if (result?.kind !== 'personal') throw new Error('Expected personal token result')
