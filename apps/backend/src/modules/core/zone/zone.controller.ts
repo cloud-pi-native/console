@@ -50,7 +50,7 @@ export class ZoneController {
     summary: 'Update zone',
     description: 'Update a zone by its ID.',
   })
-  @ApiParam({ name: 'zoneId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'zoneId', type: String, format: 'uuid', description: 'ID of the zone.' })
   @ApiOkResponse({ standardSchema: ZoneSchema })
   @ApiExternalServiceProblem('Echec des services lors de la mise à jour de la zone')
   @RequireUser()
@@ -70,7 +70,7 @@ export class ZoneController {
     summary: 'Delete zone',
     description: 'Delete a zone by its ID.',
   })
-  @ApiParam({ name: 'zoneId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'zoneId', type: String, format: 'uuid', description: 'ID of the zone.' })
   @ApiNoContentResponse()
   @ApiExternalServiceProblem('Echec des services lors de la suppression de la zone')
   @HttpCode(HttpStatus.NO_CONTENT)

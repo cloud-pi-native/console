@@ -26,7 +26,7 @@ export class StageController {
     summary: 'Get stages',
     description: 'Retrieved all stages.',
   })
-  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid', description: 'ID of the stage.' })
   @ApiOkResponse({ standardSchema: StageAssociatedEnvironmentsSchema })
   @RequireUser()
   @RequireAdminPermission('ListStages')
@@ -56,7 +56,7 @@ export class StageController {
     summary: 'Update stage',
     description: 'Update a stage by its ID.',
   })
-  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid', description: 'ID of the stage.' })
   @ApiOkResponse({ standardSchema: StageSchema })
   @RequireUser()
   @RequireAdminPermission('ManageStages')
@@ -72,7 +72,7 @@ export class StageController {
     summary: 'Delete stage',
     description: 'Delete a stage by its ID.',
   })
-  @ApiParam({ name: 'stageId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'stageId', type: String, format: 'uuid', description: 'ID of the stage.' })
   @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireUser()

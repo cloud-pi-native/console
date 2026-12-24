@@ -11,7 +11,7 @@ import { RequireProject } from '../../infrastructure/permission/project/project.
 import { ProjectMembersService } from './project-members.service'
 import { generateProjectMember } from './project-members.utils'
 
-@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
+@ApiParam({ name: 'projectId', type: String, format: 'uuid', description: 'ID of the project.' })
 @Controller('api/v1/projects/:projectId/members')
 @RequireProject()
 export class ProjectMembersController {
@@ -77,7 +77,7 @@ export class ProjectMembersController {
     summary: 'Remove project member',
     description: 'Remove a user from a project.',
   })
-  @ApiParam({ name: 'userId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'userId', type: String, format: 'uuid', description: 'ID of the member.' })
   @ApiOkResponse({ standardSchema: MemberSchema.array() })
   @HttpCode(HttpStatus.OK)
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')

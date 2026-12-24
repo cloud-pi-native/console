@@ -3,7 +3,7 @@ import { baseConfigFactory } from './base.config'
 import { resetEnvs } from './config-testing.utils'
 
 describe('baseConfig', () => {
-  beforeEach(() => { resetEnvs(['NODE_ENV', 'CI', 'SERVER_HOST', 'SERVER_PORT', 'APP_VERSION', 'DB_URL', 'PROJECTS_ROOT_DIR']) })
+  beforeEach(() => { resetEnvs(['NODE_ENV', 'CI', 'SERVER_HOST', 'SERVER_PORT', 'APP_VERSION', 'CONTACT_EMAIL', 'DB_URL', 'PROJECTS_ROOT_DIR']) })
   afterEach(() => { vi.unstubAllEnvs() })
 
   it('parses a full config and derives env flags', () => {
@@ -12,6 +12,7 @@ describe('baseConfig', () => {
     vi.stubEnv('SERVER_HOST', 'host')
     vi.stubEnv('SERVER_PORT', '4000')
     vi.stubEnv('APP_VERSION', '1.2.3')
+    vi.stubEnv('CONTACT_EMAIL', 'contact@example.com')
     vi.stubEnv('PROJECTS_ROOT_DIR', 'forge-test/projects')
     vi.stubEnv('DB_URL', 'postgres://db')
     expect(baseConfigFactory()).toEqual({
@@ -22,6 +23,7 @@ describe('baseConfig', () => {
       serverHost: 'host',
       serverPort: 4000,
       appVersion: 'dev',
+      contactEmail: 'contact@example.com',
       dbUrl: 'postgres://db',
       projectsRootDir: 'forge-test/projects',
     })
@@ -57,6 +59,7 @@ describe('baseConfig', () => {
       serverHost: 'localhost',
       serverPort: 0,
       appVersion: 'unknown',
+      contactEmail: 'cloudpinative-relations@interieur.gouv.fr',
       dbUrl: 'postgres://default',
     })
   })

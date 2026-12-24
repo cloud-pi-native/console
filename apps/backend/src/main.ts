@@ -49,7 +49,7 @@ async function bootstrap() {
 
   const config = app.get<ConfigType<typeof baseConfigFactory>>(baseConfigFactory.KEY)
 
-  setupSwagger(app)
+  setupSwagger(app, config)
 
   await app.listen(config.serverPort, config.serverHost)
 

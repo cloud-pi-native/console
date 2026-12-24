@@ -15,7 +15,7 @@ export const projectContract = contractInstance.router({
     contentType: 'application/json',
     body: CreateProjectBodySchema,
     responses: {
-      201: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string() }),
+      201: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string().describe('Name of the project.') }),
       400: ErrorSchema,
       403: ErrorSchema,
       500: ErrorSchema,
@@ -40,7 +40,7 @@ export const projectContract = contractInstance.router({
     path: '/:projectId',
     pathParams: ProjectParams,
     responses: {
-      200: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string() }),
+      200: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string().describe('Name of the project.') }),
       401: ErrorSchema,
       404: ErrorSchema,
       500: ErrorSchema,
@@ -54,7 +54,7 @@ export const projectContract = contractInstance.router({
     responses: {
       200: ProjectSchemaV2.omit({
         name: true,
-      }).extend({ name: z.string() }).array(),
+      }).extend({ name: z.string().describe('Name of the project.') }).array(),
       401: ErrorSchema,
       500: ErrorSchema,
     },
@@ -79,7 +79,7 @@ export const projectContract = contractInstance.router({
     pathParams: ProjectParams,
     body: UpdateProjectBodySchema,
     responses: {
-      200: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string() }),
+      200: ProjectSchemaV2.omit({ name: true }).extend({ name: z.string().describe('Name of the project.') }),
       500: ErrorSchema,
     },
   },

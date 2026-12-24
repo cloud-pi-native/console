@@ -17,7 +17,7 @@ import { RequireProject } from '../../infrastructure/permission/project/project.
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { EnvironmentService } from './environment.service'
 
-@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
+@ApiParam({ name: 'projectId', type: String, format: 'uuid', description: 'ID of the project.' })
 @Controller('api/v2/projects/:projectId/environments')
 @RequireProject()
 export class EnvironmentController {
@@ -60,7 +60,7 @@ export class EnvironmentController {
     summary: 'Update environment',
     description: 'Update an environment by its ID.',
   })
-  @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'environmentId', type: String, format: 'uuid', description: 'ID of the environment.' })
   @ApiOkResponse({ standardSchema: EnvironmentSchema })
   @ApiExternalServiceProblem('Echec des services à la mise à jour de l\'environnement')
   @RequireProjectPermission('ManageEnvironments')
@@ -82,7 +82,7 @@ export class EnvironmentController {
     summary: 'Delete environment',
     description: 'Delete an environment by its ID.',
   })
-  @ApiParam({ name: 'environmentId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'environmentId', type: String, format: 'uuid', description: 'ID of the environment.' })
   @ApiNoContentResponse()
   @ApiExternalServiceProblem('Echec des services à la suppression de l\'environnement')
   @RequireProjectPermission('ManageEnvironments')

@@ -11,7 +11,7 @@ import { Project } from '../../infrastructure/permission/project/project.decorat
 import { RequireProject } from '../../infrastructure/permission/project/project.guard'
 import { ProjectRolesService } from './project-roles.service'
 
-@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
+@ApiParam({ name: 'projectId', type: String, format: 'uuid', description: 'ID of the project.' })
 @Controller('api/v1/projects')
 @RequireProject()
 export class ProjectRolesController {
@@ -84,7 +84,7 @@ export class ProjectRolesController {
     summary: 'Delete project role',
     description: 'Delete a project role by its ID.',
   })
-  @ApiParam({ name: 'roleId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'roleId', type: String, format: 'uuid', description: 'ID of the role.' })
   @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')

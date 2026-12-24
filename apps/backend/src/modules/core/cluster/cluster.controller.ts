@@ -32,7 +32,7 @@ export class ClusterController {
     summary: 'Get cluster details',
     description: 'Retrieved details of a cluster.',
   })
-  @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'clusterId', type: String, format: 'uuid', description: 'ID of the cluster.' })
   @ApiOkResponse({ standardSchema: ClusterDetailsSchema })
   @RequireAdminPermission('ListClusters')
   async getDetails(@Param('clusterId', ParseUUIDPipe) clusterId: string): Promise<ClusterDetails> {
@@ -44,7 +44,7 @@ export class ClusterController {
     summary: 'Get cluster usage',
     description: 'Retrieved resources usage of a cluster.',
   })
-  @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'clusterId', type: String, format: 'uuid', description: 'ID of the cluster.' })
   @ApiOkResponse({ standardSchema: ClusterUsageSchema })
   @RequireAdminPermission('ListClusters')
   getUsage(@Param('clusterId', ParseUUIDPipe) clusterId: string): Promise<ClusterUsage> {
@@ -56,7 +56,7 @@ export class ClusterController {
     summary: 'Get cluster envs',
     description: 'Retrieved environments linked to a cluster.',
   })
-  @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'clusterId', type: String, format: 'uuid', description: 'ID of the cluster.' })
   @ApiOkResponse({ standardSchema: ClusterAssociatedEnvironmentsSchema })
   @RequireAdminPermission('ListClusters')
   async getEnvironments(@Param('clusterId', ParseUUIDPipe) clusterId: string): Promise<ClusterAssociatedEnvironments> {
@@ -86,7 +86,7 @@ export class ClusterController {
     summary: 'Update cluster',
     description: 'Update a cluster by its ID.',
   })
-  @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'clusterId', type: String, format: 'uuid', description: 'ID of the cluster.' })
   @ApiOkResponse({ standardSchema: ClusterDetailsSchema })
   @ApiExternalServiceProblem('Echec des services à la mise à jour du cluster')
   @RequireAdminPermission('ManageClusters')
@@ -106,7 +106,7 @@ export class ClusterController {
     summary: 'Delete cluster',
     description: 'Delete a cluster by its ID.',
   })
-  @ApiParam({ name: 'clusterId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'clusterId', type: String, format: 'uuid', description: 'ID of the cluster.' })
   @ApiNoContentResponse({ standardSchema: clusterContract.deleteCluster.responses[204] })
   @ApiExternalServiceProblem('Echec des services à la suppression du cluster')
   @HttpCode(HttpStatus.NO_CONTENT)

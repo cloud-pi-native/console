@@ -159,7 +159,7 @@ mise run docker:dev
 | `NODE_ENV` | `development` | Mode d'exécution : `development`, `production`, `test` |
 | `SERVER_HOST` | `localhost` | Interface d'écoute du serveur (NestJS) |
 | `SERVER_PORT` | `0` (dynamique) | Port du serveur (NestJS) |
-| `CONTACT_EMAIL` | `cloudpinative-relations@interieur.gouv.fr` | Email de contact affiché dans l'interface |
+| `CONTACT_EMAIL` | `cloudpinative-relations@interieur.gouv.fr` | Email de contact affiché dans l'interface et dans Swagger |
 
 ### Intégration / CI
 
