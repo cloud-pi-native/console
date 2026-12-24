@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
 export const ZoneSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the zone.'),
   slug: z.string()
     .min(1)

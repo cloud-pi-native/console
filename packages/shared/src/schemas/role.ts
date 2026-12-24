@@ -4,7 +4,7 @@ import { permissionLevelSchema } from './_utils.js'
 export const RoleNameSchema = z.string().max(30)
 
 export const RoleSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the role.'),
   name: RoleNameSchema
     .describe('Name of the role.'),
@@ -17,7 +17,7 @@ export const RoleSchema = z.object({
 })
 
 export const ProjectRoleSchema = RoleSchema.extend({
-  projectId: z.string().uuid()
+  projectId: z.uuid()
     .describe('ID of the project the role belongs to.'),
   oidcGroup: z.string().optional()
     .describe('Keycloak group of the role, relative to the group of the project.'),

@@ -12,26 +12,20 @@ export const projectNameMaxLength = 20
 export const ProjectStatusSchema = z.enum(projectStatus)
 
 const ProjectEnvironmentSchema = z.object({
-  id: z.string()
-    .uuid(),
+  id: z.uuid(),
   name: z.string()
     .regex(/^[a-z0-9]+$/)
     .min(2)
     .max(longestEnvironmentName),
   slug: z.string()
     .regex(/^[a-z0-9]+$/),
-  projectId: z.string()
-    .uuid(),
-  stageId: z.string().uuid(),
-  clusterId: z.string()
-    .uuid(),
+  projectId: z.uuid(),
+  stageId: z.uuid(),
+  clusterId: z.uuid(),
   permissions: z.array(z.object({
-    id: z.string()
-      .uuid(),
-    userId: z.string()
-      .uuid(),
-    environmentId: z.string()
-      .uuid(),
+    id: z.uuid(),
+    userId: z.uuid(),
+    environmentId: z.uuid(),
     level: z.union([
       z.string(),
       z.number()
@@ -49,7 +43,7 @@ export const ProjectSchema = z.object({
 })
 
 export const ProjectSchemaV2 = z.object({
-  clusterIds: z.string().uuid().array()
+  clusterIds: z.uuid().array()
     .describe('IDs of the clusters dedicated to the project.'),
   name: z.string()
     .min(2)
@@ -81,14 +75,12 @@ export const ProjectSchemaV2 = z.object({
   prodMemory: z.coerce.number<number>().gte(0)
     .describe('Memory limit of the production environments, in GiB.'),
 
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the project.'),
   members: MemberSchema
     .array()
     .describe('Members of the project and their roles.'),
-  ownerId: z.string()
-    .uuid()
+  ownerId: z.uuid()
     .describe('ID of the user who owns the project.'),
   owner: UserSchema
     .omit({ adminRoleIds: true })

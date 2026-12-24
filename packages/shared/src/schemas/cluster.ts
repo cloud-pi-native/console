@@ -12,8 +12,7 @@ const ClusterLabelSchema = z.string()
   .regex(/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/, { message: clusterLabelValidationMessage })
 
 export const CleanedClusterSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the cluster.'),
   label: ClusterLabelSchema
     .describe('Name of the cluster, unique in the console.'),
@@ -28,11 +27,9 @@ export const CleanedClusterSchema = z.object({
     .describe('Whether Argo CD may manage cluster-scoped resources, not only namespaced ones.'),
   privacy: ClusterPrivacySchema
     .describe('"public" clusters are open to every project, "dedicated" ones to the associated projects only.'),
-  zoneId: z.string()
-    .uuid()
+  zoneId: z.uuid()
     .describe('ID of the zone the cluster belongs to.'),
-  stageIds: z.string()
-    .uuid()
+  stageIds: z.uuid()
     .array()
     .describe('IDs of the stages allowed to use the cluster.'),
   cpu: z.coerce.number<number>().gte(0)
@@ -79,8 +76,7 @@ export const KubeconfigSchema = z.object({
 })
 
 export const ClusterDetailsSchema = CleanedClusterSchema.merge(z.object({
-  projectIds: z.string()
-    .uuid()
+  projectIds: z.uuid()
     .array()
     .optional()
     .describe('IDs of the projects allowed to use a dedicated cluster.'),

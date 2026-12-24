@@ -20,7 +20,7 @@ export type ServiceChainEnvironment = z.infer<
 >
 
 export const ServiceChainSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the service chain.'),
   state: ServiceChainStateZodEnum
     .describe('State of the creation of the service chain.'),
@@ -43,17 +43,17 @@ export const ServiceChainListSchema = z.array(ServiceChainSchema)
 export type ServiceChainList = z.infer<typeof ServiceChainListSchema>
 
 export const ServiceChainDetailsSchema = ServiceChainSchema.extend({
-  validationId: z.string().uuid()
+  validationId: z.uuid()
     .describe('ID used to validate the request.'),
-  validatedBy: z.nullable(z.string().uuid())
+  validatedBy: z.nullable(z.uuid())
     .describe('ID of the user who validated the request, null until then.'),
-  ref: z.nullable(z.string().uuid())
+  ref: z.nullable(z.uuid())
     .describe('ID of the service chain this one shares its resources with, if any.'),
   location: ServiceChainLocationZodEnum
     .describe('Datacenter that hosts the chain.'),
   targetAddress: z.union([z.ipv4(), z.ipv6()])
     .describe('IP address the traffic is sent to.'),
-  projectId: z.string().uuid()
+  projectId: z.uuid()
     .describe('ID of the project linked to the chain.'),
   env: ServiceChainEnvironmentZodEnum
     .describe('Environment of the chain.'),

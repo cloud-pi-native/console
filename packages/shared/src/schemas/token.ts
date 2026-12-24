@@ -3,7 +3,7 @@ import { CoerceBooleanSchema, dateToString, ExpirationDateSchema, permissionLeve
 import { UserSchema } from './user.js'
 
 export const TokenSchema = z.object({
-  id: z.string().uuid()
+  id: z.uuid()
     .describe('ID of the token.'),
   name: z.string()
     .max(32, { message: 'Ne peut dépasser 32 caractères' })

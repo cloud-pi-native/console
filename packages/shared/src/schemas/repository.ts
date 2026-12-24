@@ -3,8 +3,7 @@ import { defaultBranchName, forbiddenRepoNames, invalidGitUrl, invalidInternalRe
 import { AtDatesToStringExtend } from './_utils.js'
 
 export const RepoSchema = z.object({
-  id: z.string()
-    .uuid()
+  id: z.uuid()
     .describe('ID of the repository.'),
   internalRepoName: z.string()
     .min(2, { message: 'Longueur minimum 2 caractères' })
@@ -30,8 +29,7 @@ export const RepoSchema = z.object({
   externalToken: z.string()
     .optional()
     .describe('Access token used to clone the source repository.'),
-  projectId: z.string()
-    .uuid()
+  projectId: z.uuid()
     .describe('ID of the project the repository belongs to.'),
   branchName: z.string()
     .default(defaultBranchName)
