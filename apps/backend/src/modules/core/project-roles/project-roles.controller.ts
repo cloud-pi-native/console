@@ -2,7 +2,7 @@ import type { CreateProjectRoleBody, PatchProjectRolesBody, RoleMemberCounts } f
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
 import type { ProjectRoleResponse } from './project-roles.utils'
 import { CreateProjectRoleBodySchema, PatchProjectRolesBodySchema, ProjectRoleSchema, RoleMemberCountsSchema } from '@cpn-console/shared'
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Patch, Post } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger'
 import { RequireProjectLocked } from '../../infrastructure/permission/project/project-locked.decorator'
 import { RequireProjectPermission } from '../../infrastructure/permission/project/project-permission.decorator'
@@ -91,9 +91,9 @@ export class ProjectRolesController {
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageRoles')
   async delete(
-    @Param('roleId') roleId: string,
-    @Project() _project: ProjectContext,
+    @Param('roleId', ParseUUIDPipe) roleId: string,
+    @Project() project: ProjectContext,
   ): Promise<void> {
-    return this.projectRoles.delete(roleId)
+    return this.projectRoles.delete(project.id, roleId)
   }
 }

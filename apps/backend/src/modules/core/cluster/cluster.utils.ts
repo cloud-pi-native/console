@@ -1,4 +1,4 @@
-import type { CleanedCluster, ClusterAssociatedEnvironments, ClusterDetails } from '@cpn-console/shared'
+import type { CleanedCluster, ClusterAssociatedEnvironments, ClusterDetails, Kubeconfig } from '@cpn-console/shared'
 import type { ClusterDetailsRecord, ClusterEnvironmentsRecord, ClusterListRecord } from './cluster-queries.utils'
 import { KubeconfigSchema } from '@cpn-console/shared'
 
@@ -13,6 +13,8 @@ export function toClusters(records: ClusterListRecord[]): CleanedCluster[] {
   })
 }
 
+// The stored credentials are write-only: `user` stays in the response for contract
+// compatibility, always empty.
 export function toClusterDetails(record: ClusterDetailsRecord): ClusterDetails {
   const { infos, projects, stages, kubeconfig, secretName, kubeConfigId, createdAt, updatedAt, ...details } = record
   return {
@@ -21,10 +23,14 @@ export function toClusterDetails(record: ClusterDetailsRecord): ClusterDetails {
     projectIds: projects.map(project => project.id),
     stageIds: stages.map(({ id }) => id),
     kubeconfig: {
-      cluster: KubeconfigSchema.shape.cluster.passthrough().parse(kubeconfig.cluster),
-      user: KubeconfigSchema.shape.user.passthrough().parse(kubeconfig.user),
+      cluster: KubeconfigSchema.shape.cluster.parse(kubeconfig.cluster),
+      user: {},
     },
   }
+}
+
+export function hasCredentials(user: Kubeconfig['user']): boolean {
+  return Object.values(user).some(Boolean)
 }
 
 export function toClusterAssociatedEnvironments(records: ClusterEnvironmentsRecord[]): ClusterAssociatedEnvironments {
