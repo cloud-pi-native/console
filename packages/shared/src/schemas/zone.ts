@@ -12,9 +12,8 @@ export const ZoneSchema = z.object({
     .min(1)
     .max(50)
     .describe('Display name of the zone.'),
-  argocdUrl: z.string()
+  argocdUrl: z.url({ message: 'Url invalide' })
     .min(5, { message: 'Longueur minimum 5 caractères' })
-    .url({ message: 'Url invalide' })
     .describe('URL of the Argo CD instance of the zone.'),
   description: z.string()
     .max(200)
