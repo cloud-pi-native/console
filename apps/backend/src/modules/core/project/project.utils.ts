@@ -89,7 +89,7 @@ export function generateProjectCreateInput(
 }
 
 export const ProjectV2ResponseSchema = ProjectSchemaV2.omit({ name: true }).extend({
-  name: z.string(),
+  name: z.string().describe('Name of the project.'),
 })
 
 export function generateProjectV2(project: ProjectWithDetails) {

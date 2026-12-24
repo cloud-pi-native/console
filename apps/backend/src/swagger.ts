@@ -1,16 +1,28 @@
 import type { INestApplication } from '@nestjs/common'
 import type { BaseConfig } from './config/base.config'
-import { ErrorSchema, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
+import { ADMIN_PERMS, ErrorSchema, PROJECT_PERMS, swaggerUiPath, tokenHeaderName } from '@cpn-console/shared'
 import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 
+function listPermissions(permissions: Record<string, bigint>) {
+  return Object.entries(permissions).map(([name, value]) => `\`${name}\` ${value}`).join(', ')
+}
+
 const description = `REST API of the Cloud π Native console, to manage projects and their repositories, environments, deployments and members.
 
-Unless stated otherwise, a route requires one of these credentials:
+**Authentication.** Unless stated otherwise, a route requires one of these credentials:
 - a DSO token, personal or service, in the \`${tokenHeaderName}\` header;
 - a Keycloak access token, in the \`Authorization\` header.
 
-The extensions of each route list the permissions and the project state it requires.`
+The extensions of each route list the permissions and the project state it requires.
+
+**Formats.** Dates are in ISO 8601. CPU is in cores, GPU in units and memory in GiB.
+
+**Permissions.** A set of permissions is the sum of their values, sent as a decimal string.
+- Project: ${listPermissions(PROJECT_PERMS)}.
+- Administration: ${listPermissions(ADMIN_PERMS)}.
+
+**Errors.** Unless stated otherwise, the body of an error holds its \`statusCode\`, a \`message\` and the name of the status in \`error\`. An invalid request returns one message per invalid value.`
 
 // Nest Swagger names the tag of a route after its controller
 const tagDescriptions = {

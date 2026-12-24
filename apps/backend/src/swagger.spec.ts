@@ -65,6 +65,19 @@ function toDocumentedSchema(schema: z.ZodType): unknown {
   return JSON.parse(JSON.stringify(documented).replaceAll('#/definitions/', '#/components/schemas/'))
 }
 
+// A reference carries the description of the schema it points to
+const DescribedFieldSchema = z.object({ description: z.string().min(1) }).or(z.object({ $ref: z.string() }))
+
+function listUndescribedFields(value: unknown, path: string): string[] {
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, child]) => {
+    const undescribed = key === 'properties'
+      ? Object.entries(child).filter(([, field]) => !DescribedFieldSchema.safeParse(field).success).map(([name]) => `${path}.${name}`)
+      : []
+    return [...undescribed, ...listUndescribedFields(child, `${path}.${key}`)]
+  })
+}
+
 describe('setupSwagger', () => {
   let app: NestFastifyApplication
   let document: OpenAPIObject
@@ -125,6 +138,18 @@ describe('setupSwagger', () => {
       expect(operation.summary, key).toBeTruthy()
       expect(operation.description, key).toBeTruthy()
     }
+  })
+
+  it('should describe every parameter and every field', () => {
+    for (const { key, operation } of listOperations(document)) {
+      for (const parameter of operation.parameters ?? []) {
+        expect(parameter, key).toHaveProperty('description', expect.stringMatching(/./))
+      }
+    }
+    // Terminus declares the body of a failed health check
+    const undescribed = listUndescribedFields({ paths: document.paths, schemas: document.components?.schemas }, 'document')
+      .filter(path => !path.includes('Terminus') && !path.includes('healthz.get.responses.503'))
+    expect(undescribed).toEqual([])
   })
 
   it('should require no credential on a public route', () => {

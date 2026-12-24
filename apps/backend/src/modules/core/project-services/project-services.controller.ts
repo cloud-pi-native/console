@@ -12,7 +12,7 @@ import { Project } from '../../infrastructure/permission/project/project.decorat
 import { RequireProject } from '../../infrastructure/permission/project/project.guard'
 import { ProjectServicesService } from './project-services.service'
 
-@ApiParam({ name: 'projectId', type: String })
+@ApiParam({ name: 'projectId', type: String, description: 'ID or slug of the project.' })
 @Controller('api/v1/projects/:projectId/services')
 @RequireProject()
 export class ProjectServicesController {

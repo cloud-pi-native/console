@@ -14,7 +14,7 @@ import { RequireProject } from '../../infrastructure/permission/project/project.
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
 import { DeploymentService } from './deployment.service'
 
-@ApiParam({ name: 'projectId', type: String, format: 'uuid' })
+@ApiParam({ name: 'projectId', type: String, format: 'uuid', description: 'ID of the project.' })
 @Controller('api/v1/projects/:projectId/deployments')
 @RequireProject()
 export class DeploymentController {
@@ -54,7 +54,7 @@ export class DeploymentController {
     summary: 'Update deployment',
     description: 'Update a deployment by its ID.',
   })
-  @ApiParam({ name: 'deploymentId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'deploymentId', type: String, format: 'uuid', description: 'ID of the deployment.' })
   @ApiOkResponse({ standardSchema: DeploymentSchema })
   @RequireProjectPermission('ManageDeployments')
   @HttpCode(HttpStatus.OK)
@@ -73,7 +73,7 @@ export class DeploymentController {
     summary: 'Delete deployment',
     description: 'Delete a deployment by its ID.',
   })
-  @ApiParam({ name: 'deploymentId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'deploymentId', type: String, format: 'uuid', description: 'ID of the deployment.' })
   @ApiNoContentResponse()
   @RequireProjectPermission('ManageDeployments')
   @HttpCode(HttpStatus.NO_CONTENT)

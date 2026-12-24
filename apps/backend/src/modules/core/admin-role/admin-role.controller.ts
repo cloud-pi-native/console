@@ -90,7 +90,7 @@ export class AdminRoleController {
     summary: 'Delete admin role',
     description: 'Delete an admin role by its ID.',
   })
-  @ApiParam({ name: 'roleId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'roleId', type: String, format: 'uuid', description: 'ID of the role.' })
   @ApiNoContentResponse()
   @ApiUnprocessableEntityResponse({
     description: 'Unprocessable Entity: an external service failed.',

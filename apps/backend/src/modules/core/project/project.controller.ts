@@ -74,7 +74,7 @@ export class ProjectController {
     summary: 'Get a project',
     description: 'Get a project',
   })
-  @ApiParam({ name: 'projectId', type: String })
+  @ApiParam({ name: 'projectId', type: String, description: 'ID or slug of the project.' })
   @ApiOkResponse({ standardSchema: projectContract.getProject.responses[200] })
   @RequireProject()
   @RequireProjectAccess()
@@ -89,7 +89,7 @@ export class ProjectController {
     summary: 'Update project',
     description: 'Update a project.',
   })
-  @ApiParam({ name: 'projectId', type: String })
+  @ApiParam({ name: 'projectId', type: String, description: 'ID or slug of the project.' })
   @ApiOkResponse({ standardSchema: projectContract.updateProject.responses[200] })
   @HttpCode(HttpStatus.OK)
   @RequireProject()
@@ -109,7 +109,7 @@ export class ProjectController {
     summary: 'Delete project',
     description: 'Delete a project.',
   })
-  @ApiParam({ name: 'projectId', type: String })
+  @ApiParam({ name: 'projectId', type: String, description: 'ID or slug of the project.' })
   @ApiNoContentResponse()
   @ApiUnprocessableEntityResponse({
     description: 'Unprocessable Entity: an external service failed.',

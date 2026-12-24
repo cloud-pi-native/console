@@ -13,62 +13,88 @@ const ClusterLabelSchema = z.string()
 
 export const CleanedClusterSchema = z.object({
   id: z.string()
-    .uuid(),
-  label: ClusterLabelSchema,
+    .uuid()
+    .describe('ID of the cluster.'),
+  label: ClusterLabelSchema
+    .describe('Name of the cluster, unique in the console.'),
   infos: z.string()
     .max(1000)
     .optional()
     .nullable()
     .transform(value => value ?? '')
-    .pipe(z.string()),
-  clusterResources: z.boolean(),
-  privacy: ClusterPrivacySchema,
+    .pipe(z.string())
+    .describe('Free text shown to the users who can deploy to the cluster.'),
+  clusterResources: z.boolean()
+    .describe('Whether Argo CD may manage cluster-scoped resources, not only namespaced ones.'),
+  privacy: ClusterPrivacySchema
+    .describe('"public" clusters are open to every project, "dedicated" ones to the associated projects only.'),
   zoneId: z.string()
-    .uuid(),
+    .uuid()
+    .describe('ID of the zone the cluster belongs to.'),
   stageIds: z.string()
     .uuid()
-    .array(),
-  cpu: z.coerce.number<number>().gte(0),
-  gpu: z.coerce.number<number>().gte(0),
-  memory: z.coerce.number<number>().gte(0),
+    .array()
+    .describe('IDs of the stages allowed to use the cluster.'),
+  cpu: z.coerce.number<number>().gte(0)
+    .describe('CPU available to the environments, in cores: 0.1 is 100 millicores.'),
+  gpu: z.coerce.number<number>().gte(0)
+    .describe('GPU available to the environments, in units: 0.1 is a tenth of a GPU.'),
+  memory: z.coerce.number<number>().gte(0)
+    .describe('Memory available to the environments, in GiB.'),
 })
 
 export const KubeconfigSchema = z.object({
   user: z.object({
     username: z.string()
-      .optional(),
+      .optional()
+      .describe('User name, for basic authentication.'),
     password: z.string()
-      .optional(),
+      .optional()
+      .describe('Password, for basic authentication.'),
     keyData: z.string()
-      .optional(),
+      .optional()
+      .describe('Private key of the client certificate, in base64.'),
     certData: z.string()
-      .optional(),
+      .optional()
+      .describe('Client certificate, in base64.'),
     token: z.string()
-      .optional(),
-  }),
+      .optional()
+      .describe('Bearer token.'),
+  })
+    .describe('Credentials used to connect to the cluster.'),
   cluster: z.object({
     server: z.string()
-      .optional(),
-    tlsServerName: z.string(),
+      .optional()
+      .describe('URL of the Kubernetes API server.'),
+    tlsServerName: z.string()
+      .describe('Server name checked against the certificate of the API server.'),
     skipTLSVerify: z.boolean()
-      .optional(),
+      .optional()
+      .describe('Whether to skip the verification of the server certificate. Insecure.'),
     caData: z.string()
-      .optional(),
-  }),
+      .optional()
+      .describe('Certificate authority of the API server, in base64.'),
+  })
+    .describe('Kubernetes API server to connect to.'),
 })
 
 export const ClusterDetailsSchema = CleanedClusterSchema.merge(z.object({
   projectIds: z.string()
     .uuid()
     .array()
-    .optional(),
-  kubeconfig: KubeconfigSchema,
+    .optional()
+    .describe('IDs of the projects allowed to use a dedicated cluster.'),
+  kubeconfig: KubeconfigSchema
+    .describe('Connection settings of the cluster.'),
 }))
 
 export const ClusterUsageSchema = z.object({
-  cpu: z.number(),
-  gpu: z.number(),
-  memory: z.number(),
+  cpu: z.number()
+    .describe('CPU allocated to the environments of the cluster, in cores: 0.1 is 100 millicores.'),
+  gpu: z.number()
+    .describe('GPU allocated to the environments of the cluster, in units: 0.1 is a tenth of a GPU.'),
+  memory: z.number()
+    .describe('Memory allocated to the environments of the cluster, in GiB.'),
 })
 
 export const CreateClusterBodySchema = ClusterDetailsSchema.omit({ id: true })
@@ -76,14 +102,17 @@ export const CreateClusterBodySchema = ClusterDetailsSchema.omit({ id: true })
 export const UpdateClusterBodySchema = CreateClusterBodySchema.partial()
 
 export const DeleteClusterQuerySchema = z.object({
-  force: CoerceBooleanSchema.optional(),
+  force: CoerceBooleanSchema.optional()
+    .describe('Also delete the environments deployed on the cluster. Otherwise, the deletion is refused if there are any.'),
 })
 
 export const ClusterAssociatedEnvironmentsSchema = z.array(z.object({
   // TODO: Remettre `ProjectSchemaV2.shape.name` mais attention aux projets non compatibles
-  project: z.string(),
+  project: z.string()
+    .describe('Name of the project the environment belongs to.'),
   name: EnvironmentSchema.shape.name,
-  owner: UserSchema.shape.email.optional(),
+  owner: UserSchema.shape.email.optional()
+    .describe('Email address of the project owner.'),
   cpu: EnvironmentSchema.shape.cpu,
   gpu: EnvironmentSchema.shape.gpu,
   memory: EnvironmentSchema.shape.memory,

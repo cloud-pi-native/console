@@ -55,25 +55,36 @@ export const EnvironmentLabelsSchema = z.record(EnvironmentLabelKeySchema, Envir
 
 export const EnvironmentSchema = z.object({
   id: z.string()
-    .uuid(),
+    .uuid()
+    .describe('ID of the environment.'),
   name: z.string()
     .regex(/^[a-z0-9]+$/)
     .min(2)
-    .max(longestEnvironmentName),
+    .max(longestEnvironmentName)
+    .describe('Name of the environment, unique in the project.'),
   projectId: z.string()
-    .uuid(),
-  stageId: z.string().uuid(),
+    .uuid()
+    .describe('ID of the project the environment belongs to.'),
+  stageId: z.string().uuid()
+    .describe('ID of the stage of the environment.'),
   clusterId: z.string()
-    .uuid(),
-  cpu: z.coerce.number<number>().gte(0),
-  gpu: z.coerce.number<number>().gte(0),
-  memory: z.coerce.number<number>().gte(0),
-  autosync: z.boolean(),
-  labels: EnvironmentLabelsSchema.default({}),
+    .uuid()
+    .describe('ID of the cluster the environment is deployed on.'),
+  cpu: z.coerce.number<number>().gte(0)
+    .describe('CPU allocated to the environment, in cores: 0.1 is 100 millicores.'),
+  gpu: z.coerce.number<number>().gte(0)
+    .describe('GPU allocated to the environment, in units: 0.1 is a tenth of a GPU.'),
+  memory: z.coerce.number<number>().gte(0)
+    .describe('Memory allocated to the environment, in GiB.'),
+  autosync: z.boolean()
+    .describe('Whether Argo CD applies the changes of the repositories automatically.'),
+  labels: EnvironmentLabelsSchema.default({})
+    .describe('Kubernetes labels set on the namespace of the environment.'),
 }).extend(AtDatesToStringExtend)
 
 export const EnvironmentWithDeploymentsCountSchema = EnvironmentSchema.extend({
-  deploymentsCount: z.number().int().gte(0),
+  deploymentsCount: z.number().int().gte(0)
+    .describe('Number of deployments in the environment.'),
 })
 
 export const CreateEnvironmentBodySchema = EnvironmentSchema.omit({
@@ -90,7 +101,8 @@ export const UpdateEnvironmentBodySchema = EnvironmentSchema.pick({
   autosync: true,
 }).extend({
   // Absent : labels inchangés (clients de l'API qui ne connaissent pas encore le champ).
-  labels: EnvironmentLabelsSchema.optional(),
+  labels: EnvironmentLabelsSchema.optional()
+    .describe('Kubernetes labels set on the namespace of the environment. Unchanged when omitted.'),
 })
 
 export type EnvironmentLabels = z.infer<typeof EnvironmentLabelsSchema>

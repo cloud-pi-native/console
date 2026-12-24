@@ -49,38 +49,58 @@ export const ProjectSchema = z.object({
 })
 
 export const ProjectSchemaV2 = z.object({
-  clusterIds: z.string().uuid().array(),
+  clusterIds: z.string().uuid().array()
+    .describe('IDs of the clusters dedicated to the project.'),
   name: z.string()
     .min(2)
     .max(projectNameMaxLength)
-    .regex(/^[a-z0-9]+$/),
-  slug: z.string(),
+    .regex(/^[a-z0-9]+$/)
+    .describe('Name of the project.'),
+  slug: z.string()
+    .describe('Unique identifier of the project derived from its name, used in the external services.'),
   description: z.string()
     .max(descriptionMaxLength)
-    .optional(),
-  status: ProjectStatusSchema,
-  locked: CoerceBooleanSchema,
-  limitless: CoerceBooleanSchema,
-  hprodCpu: z.coerce.number<number>().gte(0),
-  hprodGpu: z.coerce.number<number>().gte(0),
-  hprodMemory: z.coerce.number<number>().gte(0),
-  prodCpu: z.coerce.number<number>().gte(0),
-  prodGpu: z.coerce.number<number>().gte(0),
-  prodMemory: z.coerce.number<number>().gte(0),
+    .optional()
+    .describe('Description of the project.'),
+  status: ProjectStatusSchema
+    .describe('State of the last provisioning in the external services, or "archived".'),
+  locked: CoerceBooleanSchema
+    .describe('Whether the project and its resources are protected against changes.'),
+  limitless: CoerceBooleanSchema
+    .describe('Whether the environments can exceed the resource limits of the project.'),
+  hprodCpu: z.coerce.number<number>().gte(0)
+    .describe('CPU limit of the non-production environments, in cores.'),
+  hprodGpu: z.coerce.number<number>().gte(0)
+    .describe('GPU limit of the non-production environments, in units.'),
+  hprodMemory: z.coerce.number<number>().gte(0)
+    .describe('Memory limit of the non-production environments, in GiB.'),
+  prodCpu: z.coerce.number<number>().gte(0)
+    .describe('CPU limit of the production environments, in cores.'),
+  prodGpu: z.coerce.number<number>().gte(0)
+    .describe('GPU limit of the production environments, in units.'),
+  prodMemory: z.coerce.number<number>().gte(0)
+    .describe('Memory limit of the production environments, in GiB.'),
 
   id: z.string()
-    .uuid(),
+    .uuid()
+    .describe('ID of the project.'),
   members: MemberSchema
-    .array(),
+    .array()
+    .describe('Members of the project and their roles.'),
   ownerId: z.string()
-    .uuid(),
+    .uuid()
+    .describe('ID of the user who owns the project.'),
   owner: UserSchema
-    .omit({ adminRoleIds: true }),
+    .omit({ adminRoleIds: true })
+    .describe('User who owns the project.'),
   roles: ProjectRoleSchema
-    .array(),
-  everyonePerms: permissionLevelSchema,
+    .array()
+    .describe('Roles of the project.'),
+  everyonePerms: permissionLevelSchema
+    .describe('Permissions every member has whatever their roles, as the decimal value of a bit field.'),
   lastSuccessProvisionningVersion: z.string()
-    .nullable(),
+    .nullable()
+    .describe('Version of the console that last provisioned the project successfully.'),
 })
   .extend(AtDatesToStringExtend)
 
@@ -97,8 +117,10 @@ export const CreateProjectBodySchema = ProjectSchemaV2.pick({
 })
 
 export const BulkActionProjectBodySchema = z.object({
-  action: z.enum(['archive', 'lock', 'unlock', 'replay']),
-  projectIds: z.uuid().array().or(z.literal('all')),
+  action: z.enum(['archive', 'lock', 'unlock', 'replay'])
+    .describe('Action to apply to the projects.'),
+  projectIds: z.uuid().array().or(z.literal('all'))
+    .describe('IDs of the projects, or "all".'),
 })
 
 export const ListProjectsQuerySchema = ProjectSchemaV2
@@ -107,14 +129,20 @@ export const ListProjectsQuerySchema = ProjectSchemaV2
     name: true,
     status: true,
     locked: true,
-    description: true,
-    lastSuccessProvisionningVersion: true,
   })
   .extend({
-    statusIn: z.string(),
-    statusNotIn: z.string(),
-    filter: z.enum(['owned', 'member', 'all']),
-    search: z.string(),
+    description: ProjectSchemaV2.shape.description
+      .describe('Text the description contains.'),
+    lastSuccessProvisionningVersion: ProjectSchemaV2.shape.lastSuccessProvisionningVersion
+      .describe('Version of the console that last provisioned the projects: "last" for the current one, "outdated" for any other, or an exact version.'),
+    statusIn: z.string()
+      .describe('Comma-separated statuses to include. Ignored when "status" is set.'),
+    statusNotIn: z.string()
+      .describe('Comma-separated statuses to exclude. Ignored when "status" or "statusIn" is set.'),
+    filter: z.enum(['owned', 'member', 'all'])
+      .describe('Projects the caller owns, those they own or are a member of (default), or all of them.'),
+    search: z.string()
+      .describe('Text contained in the project name or in the email address of its owner.'),
   })
   .partial()
 
@@ -135,6 +163,7 @@ export const UpdateProjectBodySchema = ProjectSchemaV2
   .partial()
 
 export const ProjectSecretsSchema = z.record(z.string(), z.record(z.string(), z.string()))
+  .describe('Secrets of the project, by service then by name.')
 
 export type Project = z.infer<typeof ProjectSchema>
 export type ProjectV2 = z.infer<typeof ProjectSchemaV2>
