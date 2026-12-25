@@ -2,6 +2,7 @@
 import { logger } from '@cpn-console/logger/browser'
 import { swaggerUiPath } from '@cpn-console/shared'
 import { useServiceStore } from '@/stores/services-monitor.js'
+import OidcStaleSessionNotice from './components/OidcStaleSessionNotice.vue'
 import ReloadPrompt from './components/ReloadPrompt.vue'
 import { useAdminRoleStore } from './stores/admin-role.js'
 
@@ -99,6 +100,7 @@ watch(userStore, async () => {
       title="Le mode Maintenance est actuellement activé"
       data-testid="maintenance-notice"
     />
+    <OidcStaleSessionNotice />
     <div class="flex flex-row <md:flex-col grow">
       <SideMenu class="md:w-max min-w-80" />
       <div class="grow fr-py-4w fr-pr-4w">

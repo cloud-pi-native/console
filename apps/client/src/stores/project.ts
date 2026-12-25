@@ -7,6 +7,7 @@ import pDebounce from 'p-debounce'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiClient, extractData } from '@/api/xhr-client.js'
+import { getKeycloak } from '@/utils/keycloak/keycloak.js'
 import { Project } from '@/utils/project-utils.js'
 import { useUserStore } from './user.js'
 
@@ -34,6 +35,23 @@ export const useProjectStore = defineStore('project', () => {
       project => project.status !== 'archived' && amIPartOf(project),
     ),
   )
+
+  // Project roles whose OIDC group is missing from the current token groups: same
+  // staleness contract as admin roles (#2852) — the token only re-issues its claims
+  // at login/refresh, so the role takes effect only after a session refresh.
+  const myProjectRolesOidcStale = computed(() => {
+    const groups = getKeycloak().idTokenParsed?.groups ?? []
+    const userId = userStore.userProfile?.id
+    if (!userId) return false
+    return myProjects.value.some((project) => {
+      const member = project.members.find(m => m.userId === userId)
+      if (!member) return false
+      return project.roles.some(role =>
+        role.oidcGroup
+        && member.roleIds.includes(role.id)
+        && !groups.includes(role.oidcGroup))
+    })
+  })
 
   const updateStore = async (projectsRecieved: ProjectV2[]) => {
     return projectsRecieved.map((project) => {
@@ -108,6 +126,7 @@ export const useProjectStore = defineStore('project', () => {
     projects,
     projectsBySlug,
     myProjects,
+    myProjectRolesOidcStale,
     lastSelectedProjectSlug,
     getProject,
     listProjects,

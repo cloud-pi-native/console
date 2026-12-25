@@ -15,7 +15,7 @@ export type GroupRepresentationWithIdNamePath = GroupRepresentationWith<'id' | '
 // Groups handed out by this client always carry id/name/path: parse at the
 // boundary so callers use the representation Keycloak computed, never a
 // locally synthesized path.
-export const groupSchema = z.object({ id: z.string(), name: z.string(), path: z.string() }).and(z.record(z.string(), z.unknown()))
+export const groupSchema = z.object({ id: z.string(), name: z.string(), path: z.string() }).catchall(z.unknown())
 
 export function isMember(project: ProjectWithDetails, member: UserRepresentation): boolean {
   return project.members.some(m => m.user.id === member.id) || project.ownerId === member.id
@@ -56,6 +56,14 @@ export function isAdminRole(
   role: Pick<ProjectWithDetails['roles'][number], 'oidcGroup'>,
 ): boolean {
   return role.oidcGroup === `/${project.slug}/${CONSOLE_GROUP_NAME}/admin`
+}
+
+// Path equality against the owner group bound to the project owner role.
+export function isOwnerRole(
+  project: Pick<ProjectWithDetails, 'slug'>,
+  role: Pick<ProjectWithDetails['roles'][number], 'oidcGroup'>,
+): boolean {
+  return role.oidcGroup === `/${project.slug}/${CONSOLE_GROUP_NAME}/owner`
 }
 
 // Whether a Keycloak admin-client error signals an entity already existing
