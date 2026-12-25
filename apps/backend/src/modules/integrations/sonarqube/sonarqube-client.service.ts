@@ -30,15 +30,12 @@ export interface SonarqubeGroup {
 }
 
 export interface SonarqubeUser {
+  id: string
   login: string
   name: string
   active: boolean
   email: string
-  groups: string[]
-  tokensCount: number
   local: boolean
-  externalIdentity: string
-  externalProvider: string
   managed: boolean
 }
 
@@ -76,13 +73,13 @@ export interface SonarqubeGeneratedToken {
 
 type BaseParams = Record<string, string | number | boolean | undefined>
 
-export interface SearchUserGroupParams extends BaseParams {
+export interface SearchAuthorizationsGroupsParams extends BaseParams {
   q?: string
-  p?: number
-  ps?: number
+  page?: number
+  pageSize?: number
 }
 
-export interface CreateUserGroupParams extends BaseParams {
+export interface CreateAuthorizationsGroupsParams extends BaseParams {
   name: string
   description?: string
 }
@@ -127,27 +124,23 @@ export interface AddPermissionUserParams extends BaseParams {
 
 export interface SearchUsersParams extends BaseParams {
   q?: string
-  p?: number
-  ps?: number
+  page?: number
+  pageSize?: number
 }
 
 export interface CreateUserParams extends BaseParams {
   email: string
-  local: string
   login: string
   name: string
   password: string
 }
 
 export interface UpdateUserParams extends BaseParams {
-  login: string
-  password?: string
   email?: string
 }
 
 export interface DeactivateUserParams extends BaseParams {
-  login: string
-  anonymize: boolean
+  anonymize?: boolean
 }
 
 export interface RevokeUserTokenParams extends BaseParams {
@@ -162,8 +155,8 @@ export interface GenerateUserTokenParams extends BaseParams {
 
 export interface SearchProjectParams extends BaseParams {
   q?: string
-  p?: number
-  ps?: number
+  page?: number
+  pageSize?: number
 }
 
 export interface CreateProjectParams extends BaseParams {
@@ -177,7 +170,31 @@ export interface DeleteProjectParams extends BaseParams {
   project: string
 }
 
-export interface SearchUserGroupResponse {
+export interface SearchProjectPermissionsParams extends BaseParams {
+  projectKey: string
+  permission?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+export interface SonarqubePermissionBinding {
+  name?: string
+  login?: string
+  permissions?: string[]
+}
+
+export interface SearchProjectPermissionGroupsResponse {
+  paging: SonarqubePaging
+  groups: SonarqubePermissionBinding[]
+}
+
+export interface SearchProjectPermissionUsersResponse {
+  paging: SonarqubePaging
+  users: SonarqubePermissionBinding[]
+}
+
+export interface SearchAuthorizationsGroupsResponse {
   paging: SonarqubePaging
   groups: SonarqubeGroup[]
 }
@@ -236,19 +253,19 @@ export class SonarqubeClientService {
   }
 
   @StartActiveSpan()
-  searchUserGroup(params: SearchUserGroupParams) {
-    return this.http.fetch<SearchUserGroupResponse>('user_groups/search', { query: params }).then(res => res.data!)
+  searchAuthorizationsGroups(params: SearchAuthorizationsGroupsParams) {
+    return this.http.fetch<SearchAuthorizationsGroupsResponse>('v2/authorizations/groups', { query: params }).then(res => res.data!)
   }
 
   @StartActiveSpan()
-  async ensureUserGroup(params: CreateUserGroupParams): Promise<void> {
+  async ensureAuthorizationsGroups(params: CreateAuthorizationsGroupsParams): Promise<void> {
     await ensure<SonarqubeGroup | undefined>({
       create: async () => {
-        await this.http.fetch('user_groups/create', { method: 'POST', query: params })
+        await this.http.fetch('v2/authorizations/groups', { method: 'POST', body: params })
         return undefined
       },
       reload: async () => {
-        const { groups } = await this.searchUserGroup({ q: params.name })
+        const { groups } = await this.searchAuthorizationsGroups({ q: params.name })
         return groups.find(g => g.name === params.name)
       },
     })
@@ -299,9 +316,25 @@ export class SonarqubeClientService {
   }
 
   @StartActiveSpan()
+  async* searchProjectPermissionGroups(params: SearchProjectPermissionsParams): AsyncGenerator<SonarqubePermissionBinding> {
+    yield* this.paginate(async (page, pageSize) => {
+      const res = await this.http.fetch<SearchProjectPermissionGroupsResponse>('permissions/groups', { query: { ...params, p: page, ps: pageSize } })
+      return res.data!.groups
+    })
+  }
+
+  @StartActiveSpan()
+  async* searchProjectPermissionUsers(params: SearchProjectPermissionsParams): AsyncGenerator<SonarqubePermissionBinding> {
+    yield* this.paginate(async (page, pageSize) => {
+      const res = await this.http.fetch<SearchProjectPermissionUsersResponse>('permissions/users', { query: { ...params, p: page, ps: pageSize } })
+      return res.data!.users
+    })
+  }
+
+  @StartActiveSpan()
   async* searchUsers(params: SearchUsersParams): AsyncGenerator<SonarqubeUser> {
     yield* this.paginate(async (page, pageSize) => {
-      const res = await this.http.fetch<SearchUsersResponse>('users/search', { query: { ...params, p: page, ps: pageSize } })
+      const res = await this.http.fetch<SearchUsersResponse>('v2/users-management/users', { query: { ...params, page, pageSize } })
       return res.data!.users
     })
   }
@@ -310,7 +343,7 @@ export class SonarqubeClientService {
   async ensureUser(params: CreateUserParams): Promise<SonarqubeUser | undefined> {
     return ensure<SonarqubeUser | undefined>({
       create: async () => {
-        await this.http.fetch('users/create', { method: 'POST', query: params })
+        await this.http.fetch('v2/users-management/users', { method: 'POST', body: params })
         return undefined
       },
       reload: async () => {
@@ -323,13 +356,25 @@ export class SonarqubeClientService {
   }
 
   @StartActiveSpan()
-  async updateUser(params: UpdateUserParams) {
-    await this.http.fetch('users/update', { method: 'POST', query: params })
+  async updateUser(userId: string, params: UpdateUserParams) {
+    await this.http.fetch(`v2/users-management/users/${userId}`, {
+      method: 'PATCH',
+      body: params,
+      headers: { 'Content-Type': 'application/merge-patch+json' },
+    })
   }
 
   @StartActiveSpan()
-  async deactivateUser(params: DeactivateUserParams) {
-    await this.http.fetch('users/deactivate', { method: 'POST', query: params })
+  async updateUserPassword(login: string, password: string) {
+    await this.http.fetch('users/change_password', { method: 'POST', query: { login, password } })
+  }
+
+  @StartActiveSpan()
+  async deactivateUser(userId: string, params: DeactivateUserParams = {}) {
+    await this.http.fetch(`v2/users-management/users/${userId}`, {
+      method: 'DELETE',
+      query: { anonymize: params.anonymize ?? true },
+    })
   }
 
   @StartActiveSpan()
