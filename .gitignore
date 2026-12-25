@@ -77,3 +77,6 @@ playwright/playwright/.cache/
 # local worktrees, tasks, etc.
 .worktrees/
 tasks/
+
+# agent skills installed locally, never committed
+.agents/
