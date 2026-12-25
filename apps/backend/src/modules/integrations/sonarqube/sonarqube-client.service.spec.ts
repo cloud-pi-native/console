@@ -86,6 +86,47 @@ describe('sonarqubeClientService', () => {
       expect(result).toHaveLength(1)
       expect(result[0]).toEqual(user)
     })
+
+    it('should accept a page where a user has no email', async () => {
+      const user = makeSonarqubeUser({ login: 'my-emailless-user', email: undefined })
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: 'my-emailless-user' }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
+
+    it('should accept a page where a user omits groups and external identity fields', async () => {
+      const user = makeSonarqubeUser({ login: 'my-slim-user', groups: undefined, externalIdentity: undefined, externalProvider: undefined })
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: 'my-slim-user' }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
+
+    it('should accept a page where a user carries only its login', async () => {
+      const user = { login: 'my-login-only-user' }
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [user] })),
+      )
+      const result = await getAll(service.searchUsers({ q: user.login }))
+      expect(result).toHaveLength(1)
+      expect(result[0]).toEqual(user)
+    })
+
+    it('should reject a page where a user has no login', async () => {
+      server.use(
+        http.get(`${sonarUrl}/api/users/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), users: [{ name: 'Anonymous' }] })),
+      )
+      await expect(getAll(service.searchUsers({ q: 'loginless' }))).rejects.toMatchObject({ name: 'SonarqubeError', kind: 'ParseError' })
+    })
   })
 
   describe('usersCreate', () => {
@@ -241,6 +282,27 @@ describe('sonarqubeClientService', () => {
         }),
       )
       await expect(service.ensureProject(params)).resolves.not.toThrow()
+    })
+
+    it('should consume a non-empty success body in send()', async () => {
+      const key = 'body-consumed-910b'
+      let seen: Response | undefined
+      const originalFetch = globalThis.fetch
+      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+        const response = await originalFetch(...args)
+        seen = response
+        return response
+      })
+      server.use(
+        http.post(`${sonarUrl}/api/projects/create`, () => HttpResponse.json({ project: makeSonarqubeProject({ key }) })),
+        http.get(`${sonarUrl}/api/projects/search`, () =>
+          HttpResponse.json({ paging: makeSonarqubePaging({ total: 1 }), components: [makeSonarqubeProject({ key })] })),
+      )
+
+      await expect(service.ensureProject({ project: key, visibility: 'private', name: key, mainbranch: 'main' })).resolves.not.toThrow()
+      expect(seen).toBeDefined()
+      expect(seen?.bodyUsed).toBe(true)
+      vi.unstubAllGlobals()
     })
 
     it('should resolve on a create race when the project already exists (400 similar key)', async () => {
