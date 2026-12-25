@@ -80,6 +80,38 @@ describe('sonarqubeClientService', () => {
     })
   })
 
+  describe('userGroupsDelete', () => {
+    it('should DELETE api/v2/authorizations/groups/{id} with no lookup', async () => {
+      const group = makeSonarqubeGroup({ name: '/proj/console/admin' })
+      let deletedId: string | undefined
+      server.use(
+        http.delete(`${sonarUrl}/api/v2/authorizations/groups/${group.id}`, ({ request }) => {
+          expect(request.headers.get('authorization')).toBe(sonarAuthHeader)
+          deletedId = group.id
+          return HttpResponse.json(null, { status: 204 })
+        }),
+      )
+      await expect(service.deleteAuthorizationsGroup(group.id)).resolves.toBeUndefined()
+      expect(deletedId).toBe(group.id)
+    })
+
+    it('should propagate a failed DELETE', async () => {
+      const group = makeSonarqubeGroup()
+      server.use(
+        http.delete(`${sonarUrl}/api/v2/authorizations/groups/${group.id}`, () => HttpResponse.json({}, { status: 500 })),
+      )
+      await expect(service.deleteAuthorizationsGroup(group.id)).rejects.toThrow()
+    })
+
+    it('should propagate a 404 — tolerance of concurrent cleanup lives in the service, not the client', async () => {
+      const group = makeSonarqubeGroup()
+      server.use(
+        http.delete(`${sonarUrl}/api/v2/authorizations/groups/${group.id}`, () => HttpResponse.json({}, { status: 404 })),
+      )
+      await expect(service.deleteAuthorizationsGroup(group.id)).rejects.toThrow()
+    })
+  })
+
   describe('usersSearch', () => {
     it('should GET api/v2/users-management/users', async () => {
       const user = makeSonarqubeUser({ login: 'my-user' })

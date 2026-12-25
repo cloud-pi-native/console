@@ -4,7 +4,7 @@ import type { RequiredPluginResult } from '../../core/plugin/plugin.utils'
 import type { SonarqubeUserSecret } from '../vault/vault-client.service'
 import type { SonarqubeProjectResult, SonarqubeUser } from './sonarqube-client.service'
 import type { ProjectWithDetails } from './sonarqube-datastore.service'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common'
 import { OnEvent } from '@nestjs/event-emitter'
 import { trace } from '@opentelemetry/api'
 import { generateProjectKey, generateRandomPassword } from '../../../utils/crypto.utils'
@@ -15,6 +15,7 @@ import { GitlabClientService } from '../gitlab/gitlab-client.service'
 import { VaultClientService } from '../vault/vault-client.service'
 import { SonarqubeClientService } from './sonarqube-client.service'
 import { SonarqubeDatastoreService } from './sonarqube-datastore.service'
+import { SonarqubeError } from './sonarqube-http-client.service'
 import {
   ADMIN_GROUP_PATH_PLUGIN_KEY,
   BASE_ADMIN_PROJECT_GROUP_PATH_SUFFIX,
@@ -191,6 +192,12 @@ export class SonarqubeService implements OnModuleInit {
 
     await this.vault.deleteSonarqubeUser(project.slug)
     this.logger.verbose(`Deleted SonarQube vault credentials (slug=${project.slug})`)
+
+    const rolePaths = await this.getProjectRoleGroupPaths(project)
+    const groups = listRoleGroupPaths(rolePaths)
+    const results = await Promise.all([...groups].map(group => this.deleteAuthorizationsGroupByName(group)))
+    const deletedCount = results.filter(Boolean).length
+    this.logger.log(`Deleted ${deletedCount}/${groups.size} SonarQube groups for project ${project.slug}`)
   }
 
   @StartActiveSpan()
@@ -259,14 +266,7 @@ export class SonarqubeService implements OnModuleInit {
   }
 
   private async ensureProjectSonarGroups(rolePaths: SonarqubeRolePaths): Promise<void> {
-    const allGroups = [
-      ...rolePaths.admin,
-      ...rolePaths.devops,
-      ...rolePaths.developer,
-      ...rolePaths.security,
-      ...rolePaths.readonly,
-    ]
-    await Promise.all(allGroups.map(group => this.ensureGroup(group)))
+    await Promise.all([...listRoleGroupPaths(rolePaths)].map(group => this.ensureGroup(group)))
   }
 
   @StartActiveSpan()
@@ -372,6 +372,25 @@ export class SonarqubeService implements OnModuleInit {
     ))
   }
 
+  private async deleteAuthorizationsGroupByName(name: string): Promise<boolean> {
+    const { groups } = await this.client.searchAuthorizationsGroups({ q: name })
+    const group = groups.find(g => g.name === name)
+    if (!group) {
+      this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
+      return false
+    }
+    try {
+      await this.client.deleteAuthorizationsGroup(group.id)
+      return true
+    } catch (error) {
+      if (error instanceof SonarqubeError && error.status === HttpStatus.NOT_FOUND) {
+        this.logger.warn(`SonarQube group already absent, skipping deletion (name=${name})`)
+        return false
+      }
+      throw error
+    }
+  }
+
   private async ensureGroup(groupName: string): Promise<void> {
     const result = await this.client.searchAuthorizationsGroups({ q: groupName })
     if (result.groups.some(g => g.name === groupName)) {
@@ -473,6 +492,16 @@ export class SonarqubeService implements OnModuleInit {
       yield* filterProjectsOwningSlug([project], projectSlug)
     }
   }
+}
+
+function listRoleGroupPaths(rolePaths: SonarqubeRolePaths): Set<string> {
+  return new Set([
+    ...rolePaths.admin,
+    ...rolePaths.devops,
+    ...rolePaths.developer,
+    ...rolePaths.security,
+    ...rolePaths.readonly,
+  ])
 }
 
 function getProjectPluginConfig(project: ProjectWithDetails, key: string) {

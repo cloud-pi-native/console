@@ -426,4 +426,9 @@ export class SonarqubeClientService {
       throw error
     }
   }
+
+  @StartActiveSpan()
+  async deleteAuthorizationsGroup(groupId: string): Promise<void> {
+    await this.http.fetch(`v2/authorizations/groups/${groupId}`, { method: 'DELETE' })
+  }
 }
