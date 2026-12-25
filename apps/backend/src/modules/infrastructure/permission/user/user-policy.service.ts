@@ -6,6 +6,9 @@ import { Reflector } from '@nestjs/core'
 import { ADMIN_PERMISSIONS_KEY } from './user-admin-permission.decorator'
 import { USER_TYPES_KEY } from './user-type.decorator'
 
+// The route a policy describes: its handler and controller, without any request.
+export type PolicyContext = Pick<ExecutionContext, 'getHandler' | 'getClass'>
+
 export interface UserPolicyConfig {
   adminPermissions: (keyof typeof AdminAuthorized)[]
   userTypes: PrismaUser['type'][]
@@ -15,7 +18,7 @@ export interface UserPolicyConfig {
 export class UserPermissionPolicy {
   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
 
-  build(context: ExecutionContext): UserPolicyConfig {
+  build(context: PolicyContext): UserPolicyConfig {
     const targets = [context.getHandler(), context.getClass()]
     return {
       adminPermissions: this.reflector.getAllAndOverride<(keyof typeof AdminAuthorized)[] | undefined>(ADMIN_PERMISSIONS_KEY, targets) ?? [],

@@ -15,7 +15,7 @@ export class AuthController {
 
   @Get()
   @UseGuards(UserGuard)
-  @ApiOperation({ summary: 'Identifie l utilisateur courant', operationId: 'Users.auth', security: [] })
+  @ApiOperation({ summary: 'Identifie l utilisateur courant', operationId: 'Users.auth' })
   @ApiOkResponse({ schema: apiRef('UserSchema') })
   @ApiResponse({ status: 307, description: 'Redirection vers la connexion' })
   @ApiResponse({ status: 500, description: 'Erreur interne du serveur', schema: apiRef('ErrorSchema') })

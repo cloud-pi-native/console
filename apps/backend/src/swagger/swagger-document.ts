@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { tokenHeaderName } from '@cpn-console/shared'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { schemaComponents } from './schemas'
+import { applyAccess, collectRouteAccess } from './swagger-access'
 
 const { version } = createRequire(__filename)('../../package.json') as { version: string }
 
@@ -21,6 +22,7 @@ export function buildSwaggerConfig() {
 
 export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
   const document = SwaggerModule.createDocument(app, buildSwaggerConfig())
+  applyAccess(document, collectRouteAccess(app))
   return {
     ...document,
     components: {
