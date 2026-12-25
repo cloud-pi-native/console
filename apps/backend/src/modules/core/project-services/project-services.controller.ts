@@ -44,7 +44,7 @@ export class ProjectServicesController {
   }
 
   @Post()
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   @RequireProjectPermission('ManageEnvironments')
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)

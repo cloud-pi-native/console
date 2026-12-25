@@ -24,7 +24,7 @@ export class ServiceChainController {
   ) {}
 
   @Post('validate/:validationId')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   @ApiOperation({ summary: 'Valide une chaîne de services', operationId: 'ServiceChains.validateServiceChain' })
@@ -63,7 +63,7 @@ export class ServiceChainController {
   }
 
   @Post(':serviceChainId/retry')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   @ApiOperation({ summary: 'Relance une chaîne de services', operationId: 'ServiceChains.retryServiceChain' })

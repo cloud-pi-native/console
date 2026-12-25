@@ -181,7 +181,6 @@ export class Project implements ProjectV2 {
       const callback = this.addOperation('update')
       try {
         await apiClient.Projects.replayHooksForProject({ params: { projectId: this.id } })
-          .then((response: any) => extractData(response, 204))
         return this.Commands.refresh()
       } finally {
         callback()
@@ -219,7 +218,6 @@ export class Project implements ProjectV2 {
       const callback = this.addOperation('teamManagement')
       try {
         await apiClient.ProjectsMembers.removeMember({ params: { projectId: this.id, userId } })
-          .then((response: any) => extractData(response, 200))
         return this.Members.list()
       } finally { callback() }
     },
@@ -401,7 +399,7 @@ export class Project implements ProjectV2 {
       const callback = this.addOperation('saveServices')
       try {
         await apiClient.ProjectServices.updateProjectServices({ params: { projectId: this.id }, body })
-          .then((response: any) => extractData(response, 204))
+          .then((response: any) => extractData(response, 200))
         return this.Services.list()
       } finally { callback() }
     },

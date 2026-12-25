@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify'
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ProjectContext } from '../../infrastructure/permission/project/project.guard'
-import { Controller, HttpCode, HttpStatus, Inject, Put, Req, UseGuards } from '@nestjs/common'
+import { Controller, HttpCode, HttpStatus, Inject, Post, Req, UseGuards } from '@nestjs/common'
 import { ApiNoContentResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { apiRef } from '../../../swagger/schemas'
 import { AuthUser } from '../../infrastructure/auth/auth-user.decorator'
@@ -20,8 +20,8 @@ export class ProjectHooksController {
     @Inject(ProjectHooksService) private readonly projectHooks: ProjectHooksService,
   ) {}
 
-  @Put('/:projectId/hooks')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('/:projectId/hooks/replay')
+  @HttpCode(HttpStatus.ACCEPTED)
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ReplayHooks')

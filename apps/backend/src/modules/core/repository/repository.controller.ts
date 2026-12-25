@@ -106,7 +106,7 @@ export class RepositoryController {
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireUserType('human')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({ summary: 'Synchronise un dépôt', operationId: 'RepositoriesV2.syncRepositoryV2' })
   @ApiParam({ name: 'projectId', required: true, description: 'Identifiant du projet' })
   @ApiParam({ name: 'repositoryId', required: true, description: 'Identifiant du dépôt' })

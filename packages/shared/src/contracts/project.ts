@@ -140,14 +140,14 @@ export const projectContract = contractInstance.router({
   },
 
   replayHooksForProject: {
-    method: 'PUT',
-    path: `/:projectId/hooks`,
+    method: 'POST',
+    path: `/:projectId/hooks/replay`,
     summary: 'Replay hooks for project',
     description: 'Replay hooks for a project.',
     body: ContractNoBody,
     pathParams: ProjectParams,
     responses: {
-      204: null,
+      202: null,
       500: ErrorSchema,
     },
   },

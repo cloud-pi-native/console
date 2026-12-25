@@ -1,6 +1,6 @@
 import type { SystemSetting } from '@cpn-console/shared'
 import { SystemSettingSchema } from '@cpn-console/shared'
-import { Body, Controller, Get, Inject, Post, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Query, UseGuards } from '@nestjs/common'
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { apiRef } from '../../../swagger/schemas'
 import { RequireAdminPermission } from '../../infrastructure/permission/user/user-admin-permission.decorator'
@@ -25,6 +25,7 @@ export class SystemSettingsController {
   }
 
   @Post()
+  @HttpCode(HttpStatus.OK)
   @UseGuards(UserGuard)
   @RequireAdminPermission('ManageSystem')
   @ApiOperation({ summary: 'Crée ou met à jour un paramètre système', operationId: 'SystemSettings.upsertSystemSetting' })

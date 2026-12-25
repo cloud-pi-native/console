@@ -44,7 +44,7 @@ export class ClusterController {
     return toClusterDetails(await this.clusterService.getClusterDetailsRecord(clusterId))
   }
 
-  @Get('usage/:clusterId')
+  @Get(':clusterId/usage')
   @RequireAdminPermission('ListClusters')
   @ApiOperation({ summary: 'Mesure l usage d un cluster', operationId: 'Clusters.getClusterUsage' })
   @ApiParam({ name: 'clusterId', required: true, description: 'Identifiant du cluster' })

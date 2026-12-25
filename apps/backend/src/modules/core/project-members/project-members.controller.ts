@@ -82,7 +82,7 @@ export class ProjectMembersController {
   }
 
   @Delete('/:userId')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @RequireProjectStatus('initializing', 'created', 'failed', 'warning')
   @RequireProjectLocked(false)
   @RequireProjectPermission('ManageMembers')
