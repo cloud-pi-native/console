@@ -509,6 +509,43 @@ describe('keycloakService', () => {
       expect(keycloak.deleteGroup).toHaveBeenCalledWith('stale-role-group-id')
     })
 
+    it('should never purge the virtual owner group', async () => {
+      const developerRole = makeProjectRole({
+        id: 'role-developer',
+        permissions: 0n,
+        oidcGroup: '/test-project/console/developer',
+        type: 'managed',
+      })
+      const projectWithDeveloperRole = makeProjectWithDetails({
+        ...mockProject,
+        members: [],
+        roles: [developerRole],
+      })
+      datastore.getAllProjects.mockResolvedValue([projectWithDeveloperRole])
+
+      const projectGroup = makeGroupRepresentation({ id: 'group-id', name: 'test-project' })
+      const consoleGroup = { id: 'console-id', name: 'console', path: '/test-project/console' }
+      const ownerGroup = makeGroupRepresentation({ id: 'owner-group-id', name: 'owner', path: '/test-project/console/owner' })
+
+      keycloak.ensureGroupByPath.mockImplementation((path) => {
+        if (path === '/test-project') return Promise.resolve(projectGroup)
+        throw new Error(`Unexpected ensureGroupByPath call: ${path}`)
+      })
+      keycloak.ensureConsoleGroup.mockResolvedValue(consoleGroup)
+      keycloak.ensureRoleGroup.mockResolvedValue(makeGroupRepresentation({ id: 'developer-group-id', name: 'developer', path: '/test-project/console/developer' }))
+      keycloak.getGroupMembers.mockResolvedValue([])
+
+      keycloak.getSubGroups.mockImplementation((parentId) => {
+        if (parentId === 'console-id') return (async function* () { yield ownerGroup })()
+        return (async function* () { /* empty */ })()
+      })
+      keycloak.getGroupByPath.mockResolvedValue(ownerGroup)
+
+      await service.handleCron()
+
+      expect(keycloak.deleteGroup).not.toHaveBeenCalledWith('owner-group-id')
+    })
+
     it('should keep every segment of a nested role group across recursion levels', async () => {
       const reviewersRole = makeProjectRole({
         id: 'role-reviewers',
