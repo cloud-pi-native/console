@@ -140,7 +140,7 @@ describeWithProjectMembers('ProjectMembersService (e2e)', () => {
     it('add', async () => {
       const afterAdd = await service.add(projectId, { userId: memberId })
       expect(afterAdd.some(m => m.userId === memberId)).toBe(true)
-      expect(eventEmitter.emitAsync).toHaveBeenCalledWith('projectMember.upsert', { projectId, userId: memberId })
+      expect(eventEmitter.emitAsync).toHaveBeenCalledWith('projectMember.upsert', { projectId, userIds: [memberId] })
     })
 
     it('patch', async () => {

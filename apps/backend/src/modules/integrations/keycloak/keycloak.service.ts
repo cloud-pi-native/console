@@ -13,7 +13,7 @@ import { capturePluginResult } from '../../core/plugin/plugin.utils'
 import { StartActiveSpan } from '../../infrastructure/telemetry/telemetry.decorator'
 import { KeycloakClientService } from './keycloak-client.service'
 import { KeycloakDatastoreService } from './keycloak-datastore.service'
-import { isAdminRole, isNonEmptyGroupPath, isOwnedProjectGroup, splitGroupPath, toGroupPath, toRoleRelativeGroupPath } from './keycloak.utils'
+import { isAdminRole, isNonEmptyGroupPath, isOwnedProjectGroup, isOwnerRole, splitGroupPath, toGroupPath, toRoleRelativeGroupPath } from './keycloak.utils'
 
 @Injectable()
 export class KeycloakService {
@@ -34,6 +34,8 @@ export class KeycloakService {
   @OnEvent('deployment.delete')
   @OnEvent('repository.upsert')
   @OnEvent('repository.delete')
+  @OnEvent('projectMember.upsert')
+  @OnEvent('projectMember.delete')
   async handleUpsert(payload: ProjectEventPayload): Promise<RequiredPluginResult<'keycloak'>> {
     return capturePluginResult('keycloak', async () => {
       const project = await this.datastore.getProject(payload.projectId)
@@ -369,6 +371,10 @@ export class KeycloakService {
     await Promise.all(rolesWithOidcGroup.map(role => this.ensureRoleGroup(project, role, group)))
   }
 
+  // Keycloak has no find-children-by-path read: a candidate is deleted only
+  // when getGroupByPath resolves it to the same id, proving it was
+  // console-created for a role; foreign groups stay untouched. A nested role
+  // path keeps every ancestor segment alive.
   @StartActiveSpan()
   private async ensureOwnerGroup(
     project: ProjectWithDetails,
@@ -401,10 +407,6 @@ export class KeycloakService {
     })
   }
 
-  // Keycloak has no find-children-by-path read: a candidate is deleted only
-  // when getGroupByPath resolves it to the same id, proving it was
-  // console-created for a role; foreign groups stay untouched. A nested role
-  // path keeps every ancestor segment alive.
   @StartActiveSpan()
   private async purgeOrphanRoleGroups(
     project: ProjectWithDetails,
@@ -419,6 +421,8 @@ export class KeycloakService {
         .filter(r => isNonEmptyGroupPath(r.oidcGroup))
         .map(r => toRoleRelativeGroupPath(r, consoleGroup)),
     )
+    // The virtual owner group is re-created by ensureOwnerGroup just before
+    // this purge; no system role maps to it, so protect it explicitly.
     desiredRelativePaths.add('/owner')
     span?.setAttribute('keycloak.role_groups.desired', desiredRelativePaths.size)
 
@@ -526,7 +530,7 @@ export class KeycloakService {
 
     // Managed roles only: the orphan purge would evict the owner otherwise.
     // maybeAddUserToGroup tolerates 409, so no membership pre-check is needed.
-    if (isAdminRole(project, role)) {
+    if (isAdminRole(project, role) || isOwnerRole(project, role)) {
       addedCount++
       await this.maybeAddUserToGroup(project.ownerId, group.id, group.name)
     }
@@ -549,7 +553,7 @@ export class KeycloakService {
     const desiredUserIds = new Set(project.members
       .filter(m => m.roleIds.includes(role.id))
       .map(m => m.user.id))
-    if (isAdminRole(project, role)) desiredUserIds.add(project.ownerId)
+    if (isAdminRole(project, role) || isOwnerRole(project, role)) desiredUserIds.add(project.ownerId)
     let addedCount = 0
     let removedCount = 0
     // Holders of a sibling role mapped to the same group keep access
