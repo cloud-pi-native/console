@@ -111,6 +111,10 @@ export const DeploymentSchema = z.object({
     .describe('ID of the environment to deploy to.'),
   autosync: z.boolean()
     .describe('Whether Argo CD applies the changes of the repositories automatically.'),
+  group: z.string()
+    .max(100)
+    .optional()
+    .describe('Group or stream name for organizing deployments. Used for grouping deployments in the UI.'),
   environment: EnvironmentSchema
     .describe('Environment to deploy to.'),
   deploymentSources: DeploymentSourceSchema.array()
@@ -179,12 +183,17 @@ export const CreateDeploymentBodySchema = DeploymentSchema.omit({
   createdAt: true,
   updatedAt: true,
   environment: true,
+  group: true,
 }).extend({
   deploymentSources: CreateDeploymentSourceSchema.array().min(1, 'Au moins une source de déploiement est requise')
     .describe('Repositories to deploy, with their settings.'),
 })
 
 export const UpdateDeploymentBodySchema = CreateDeploymentBodySchema.extend({
+  group: z.string()
+    .max(100)
+    .optional()
+    .describe('Group or stream name for organizing deployments.'),
   deploymentSources: UpdateDeploymentSourceSchema.array().min(1, 'Au moins une source de déploiement est requise')
     .describe('Repositories to deploy, with their settings. The sources left out are deleted.'),
 })

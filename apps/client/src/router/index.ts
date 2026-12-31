@@ -27,6 +27,7 @@ const DsoProjects = () => import('@/views/projects/DsoProjects.vue')
 const DsoAdmin = () => import('@/views/admin/DsoAdmin.vue')
 const ListUser = () => import('@/views/admin/ListUser.vue')
 const ProjectDashboard = () => import('@/views/ProjectDashboard.vue')
+const ProjectDeployments = () => import('@/views/ProjectDeployments.vue')
 const ListProjects = () => import('@/views/admin/ListProjects.vue')
 const ListLogs = () => import('@/views/admin/ListLogs.vue')
 const AdminRoles = () => import('@/views/admin/AdminRoles.vue')
@@ -131,6 +132,29 @@ export const routes: Readonly<RouteRecordRaw[]> = [
             parentRoute: 'Projects',
             asProfile: 'user',
             tab: to.query.tab,
+          }
+        },
+      },
+      {
+        path: ':slug/deployments',
+        name: 'ProjectDeployments',
+        component: ProjectDeployments,
+        async beforeEnter(to, _from, next) {
+          if (typeof to.params.slug !== 'string') {
+            return next({ name: 'Projects' })
+          }
+          if (!(to.params.slug in useProjectStore().projectsBySlug)) {
+            await useProjectStore().getProject(to.params.slug).catch(async () => {
+              logger.warn({ slug: to.params.slug }, 'Unable to find project information, redirecting to /projects')
+              return next({ name: 'Projects' })
+            })
+          }
+          useProjectStore().lastSelectedProjectSlug = to.params.slug
+          return next()
+        },
+        props(to) {
+          return {
+            projectSlug: detectProjectslug(to),
           }
         },
       },

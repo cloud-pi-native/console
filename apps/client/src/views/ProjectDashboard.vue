@@ -1,9 +1,11 @@
 <script lang="ts" setup>
-import type { ProjectV2 } from '@cpn-console/shared'
+import type { Cluster, Environment, ProjectV2, Repo, Stage, Zone } from '@cpn-console/shared'
 import { ProjectAuthorized } from '@cpn-console/shared'
 import { onBeforeMount, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import OperationPanel from '@/components/OperationPanel.vue'
 import ProjectClustersInfos from '@/components/ProjectClustersInfos.vue'
+import ProjectDeployments from '@/views/ProjectDeployments.vue'
 import ProjectSettings from '@/components/ProjectSettings.vue'
 import router from '@/router/index.js'
 import { useClusterStore } from '@/stores/cluster.js'
@@ -35,6 +37,40 @@ const teamId = ref(getRandomId('team'))
 const stagesReady = ref(false)
 
 const project = computed(() => projectStore.projectsBySlug[props.projectSlug])
+const currentRoute = useRoute()
+
+// Load environments and repositories for deployments tab
+const environmentsWithStage = ref<(Environment & { cluster?: Cluster, zone?: Zone, stage?: Stage })[]>([])
+const repositories = ref<(Repo & { source: string })[]>([])
+
+const canListDeploy = computed(() => props.asProfile === 'admin' || ProjectAuthorized.ListDeployments({ projectPermissions: project.value?.myPerms }))
+
+async function loadResourcesForDeployments() {
+  if (!project.value) return
+  
+  try {
+    const envs = await project.value.Environments.list()
+    environmentsWithStage.value = await Promise.all(envs.map(async (env: any) => {
+      const cluster = clusterStore.clusters.find(c => c.id === env.clusterId)
+      const zone = zoneStore.zones.find(z => z?.id === cluster?.zoneId)
+      const stage = stageStore.stages.find(s => s.id === env.stageId)
+      return { ...env, cluster, zone, stage }
+    }))
+    
+    const repos = await project.value.Repositories.list()
+    repositories.value = repos.map((repo: any) => {
+      let source: string
+      if (repo.externalRepoUrl) {
+        source = repo.isPrivate ? 'Privée extérieure' : 'Publique extérieure'
+      } else {
+        source = 'Interne'
+      }
+      return { ...repo, source }
+    })
+  } catch (error) {
+    console.error('Error loading resources for deployments:', error)
+  }
+}
 
 function unSelectProject() {
   router.push({ name: props.parentRoute })
@@ -54,12 +90,18 @@ onBeforeMount(async () => {
     clusterStore.getClusters(),
     zoneStore.getAllZones(),
   ])
+  
+  // Load resources for deployments tab
+  if (canListDeploy.value) {
+    await loadResourcesForDeployments()
+  }
 })
 
 const tabListName = 'Liste d’onglet'
 
 type DashboardPanelTabs
   = | 'resources'
+    | 'deployments'
     | 'services'
     | 'team'
     | 'roles'
@@ -78,6 +120,12 @@ const resourcesTitle: TabTitle = {
   icon: 'ri:shapes-line',
   tabId: 'tab-resources',
   panelId: 'panel-resources',
+}
+const deploymentsTitle: TabTitle = {
+  title: 'Déploiements',
+  icon: 'ri:git-merge-line',
+  tabId: 'tab-deployments',
+  panelId: 'panel-deployments',
 }
 const servicesTitle: TabTitle = {
   title: 'Services externes',
@@ -117,6 +165,7 @@ const configurationTitle: TabTitle = {
 }
 const tabTitles: TabTitle[] = [
   resourcesTitle,
+  deploymentsTitle,
   servicesTitle,
   teamTitle,
   rolesTitle,
@@ -249,6 +298,23 @@ async function saveProject() {
             :as-profile="asProfile"
             :stages-ready="stagesReady"
           />
+        </DsfrTabContent>
+
+        <DsfrTabContent
+          :panel-id="deploymentsTitle.panelId"
+          :tab-id="deploymentsTitle.tabId"
+        >
+          <ProjectDeployments
+            v-if="canListDeploy"
+            :key="project.id"
+            :project="project"
+            :as-profile="asProfile"
+            :environments="environmentsWithStage"
+            :repositories="repositories"
+          />
+          <p v-else data-testid="insuficientPermsDeployments">
+            Vous n'avez pas les permissions pour afficher ces ressources
+          </p>
         </DsfrTabContent>
 
         <DsfrTabContent
