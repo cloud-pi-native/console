@@ -8,7 +8,6 @@ import { useSnackbarStore } from '@/stores/snackbar'
 import { useUserStore } from '@/stores/user'
 import { toDeploymentDraft } from '@/utils/deployment-draft'
 import { scrollToFirstError } from '@/utils/func'
-import router from '@/router/index.js'
 
 const props = defineProps<{
   project: Project
@@ -34,14 +33,6 @@ const repoOptions = computed(() => props.repositories.map(repo => ({
   value: repo.id,
 })))
 
-const environmentsWithStage = computed(() => props.environments.map(env => {
-  const stage = props.environments.find(e => e.id === env.id)?.stage
-  return {
-    ...env,
-    stage,
-  }
-}))
-
 const options = computed(() => props.environments.map(env => ({
   hint: env.stage?.name,
   label: env.name,
@@ -51,8 +42,6 @@ const options = computed(() => props.environments.map(env => ({
 
 const canManageDeploy = computed(() => (!props.project.locked && props.asProfile === 'user' && ProjectAuthorized.ManageDeployments({ projectPermissions: props.project.myPerms }))
   || (props.asProfile === 'admin' && AdminAuthorized.Manage(userStore.adminPerms)))
-
-const canListDeploy = computed(() => props.asProfile === 'admin' || ProjectAuthorized.ListDeployments({ projectPermissions: props.project.myPerms }))
 
 // Group deployments by their group field, or use a default grouping
 const groupedDeployments = computed(() => {
@@ -91,7 +80,7 @@ const filteredGroups = computed(() => {
 })
 
 // Form state
-const deployment = ref<DeploymentDraft>(toDeploymentDraft())
+const deployment = ref<DeploymentDraft>(toDraft())
 const formContainer = ref<HTMLDivElement | null>(null)
 const isDirty = ref(false)
 
@@ -133,13 +122,13 @@ function toDraft(source?: Deployment | null): DeploymentDraft {
   return toDeploymentDraft(source)
 }
 
-function openForm(deployment?: Deployment | null) {
-  if (!deployment && (props.environments.length === 0 || props.repositories.length === 0)) {
+function openForm(existingDeployment?: Deployment | null) {
+  if (!existingDeployment && (props.environments.length === 0 || props.repositories.length === 0)) {
     snackbarStore.setMessage('Pour créer un déploiement, vous devez d\'abord créer un environnement et un dépôt.', 'error')
     return
   }
-  selectedDeployment.value = deployment || null
-  deployment.value = toDraft(deployment)
+  selectedDeployment.value = existingDeployment || null
+  deployment.value = toDraft(existingDeployment || undefined)
   isFormOpen.value = true
 }
 
@@ -222,17 +211,9 @@ function isGroupExpanded(groupName: string) {
 }
 
 // Select a group to filter
-function selectGroup(groupName: string | null) {
-  selectedGroup.value = groupName
+function selectGroup(groupName: string | null | number) {
+  selectedGroup.value = groupName as string | null
 }
-
-// Filter by selected group
-const deploymentsBySelectedGroup = computed(() => {
-  if (!selectedGroup.value) {
-    return deployments.value
-  }
-  return deployments.value.filter(d => d.group === selectedGroup.value || (selectedGroup.value === 'Non classés' && !d.group))
-})
 
 // Get all unique group names
 const allGroups = computed(() => {
@@ -244,6 +225,12 @@ const allGroups = computed(() => {
   })
   return Array.from(groups).sort()
 })
+
+// Helper function to get stage name from environmentId
+function getStageName(environmentId: string): string | undefined {
+  const env = props.environments.find(e => e.id === environmentId)
+  return env?.stage?.name
+}
 </script>
 
 <template>
@@ -288,9 +275,9 @@ const allGroups = computed(() => {
         label-visible
         class="min-w-xs"
         :options="[
-          { label: 'Tous les groupes', value: null },
-          ...allGroups.map(g => ({ label: g, value: g })),
-          { label: 'Non classés', value: 'Non classés' }
+          { text: 'Tous les groupes', value: null },
+          ...allGroups.map(g => ({ text: g, value: g })),
+          { text: 'Non classés', value: 'Non classés' }
         ]"
         @update:model-value="selectGroup"
       />
@@ -378,8 +365,8 @@ const allGroups = computed(() => {
                       </h4>
                       <p class="fr-text--sm fr-text-mention--grey fr-mb-0">
                         Environnement: {{ deployment.environment?.name }}
-                        <template v-if="deployment.environment?.stage?.name">
-                          • {{ deployment.environment.stage.name }}
+                        <template v-if="getStageName(deployment.environmentId)">
+                          • {{ getStageName(deployment.environmentId) }}
                         </template>
                       </p>
                     </div>

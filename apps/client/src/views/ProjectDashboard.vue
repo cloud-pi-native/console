@@ -187,7 +187,6 @@ const activeTab = ref(findTab())
 const saveProjectState = ref({
   isProcessing: false,
 })
-const currentRoute = useRoute()
 
 async function refreshMembers() {
   await project.value.Members.list()
