@@ -183,7 +183,6 @@ export const CreateDeploymentBodySchema = DeploymentSchema.omit({
   createdAt: true,
   updatedAt: true,
   environment: true,
-  group: true,
 }).extend({
   deploymentSources: CreateDeploymentSourceSchema.array().min(1, 'Au moins une source de déploiement est requise')
     .describe('Repositories to deploy, with their settings.'),

@@ -16,6 +16,7 @@ export function makeDeployment(overrides: Partial<Deployment> = {}): Deployment 
     projectId: faker.string.uuid(),
     name: faker.string.alphanumeric(8).toLowerCase(),
     autosync: true,
+    group: null,
     environmentId: faker.string.uuid(),
     createdAt: faker.date.past(),
     updatedAt: faker.date.past(),
