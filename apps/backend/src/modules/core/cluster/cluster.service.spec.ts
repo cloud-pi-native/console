@@ -1,10 +1,10 @@
 import type { ConfigType } from '@nestjs/config'
-import type { Cluster, Project } from '@prisma/client'
+import type { Cluster, Prisma, Project } from '@prisma/client'
 import type { DeepMockProxy } from 'vitest-mock-extended'
 import type { ClusterDetailsRecord } from './cluster-queries.utils'
 import { ADMIN_PERMS } from '@cpn-console/shared'
 import { faker } from '@faker-js/faker'
-import { UnprocessableEntityException } from '@nestjs/common'
+import { BadRequestException, UnprocessableEntityException } from '@nestjs/common'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 import { Test } from '@nestjs/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -19,6 +19,7 @@ import {
   makeClusterDetailsRecord,
   makeClusterListRecord,
   makeCreateClusterBody,
+  makeKubeconfig,
 } from './cluster-testing.utils'
 import { ClusterService } from './cluster.service'
 
@@ -176,6 +177,43 @@ describe('clusterService', () => {
     expect(result.id).toEqual(record.id)
     expect(prisma.cluster.update).toHaveBeenCalled()
     expect(appEvents.emitClusterEvent).toHaveBeenCalledWith('cluster.upsert', expect.objectContaining({ clusterId: record.id }), expect.any(Object))
+  })
+
+  describe('kubeconfig credentials on update', () => {
+    const storedCluster = { server: 'https://k8s.example.com', tlsServerName: 'k8s.example.com' }
+
+    function mockStoredKubeconfig(user: Prisma.JsonObject) {
+      const record = makeClusterDetailsRecord({ kubeconfig: makeKubeconfig({ user, cluster: storedCluster }) })
+      prisma.cluster.findUnique.mockResolvedValue(record)
+      prisma.cluster.update.mockResolvedValue(record)
+      prisma.cluster.findUniqueOrThrow.mockResolvedValue(record)
+      return record
+    }
+
+    it.each([
+      ['keeps the stored ones when none are sent', {}, undefined],
+      ['replaces them when new ones are sent', { token: 'new' }, { token: 'new' }],
+    ])('%s', async (_name, user, expectedUser) => {
+      const record = mockStoredKubeconfig({ token: 'stored' })
+      const cluster = { ...storedCluster, skipTLSVerify: true }
+
+      await service.updateCluster({ kubeconfig: { cluster, user } }, record.id, 'u', 'r')
+
+      expect(prisma.cluster.update).toHaveBeenCalledWith({
+        where: { id: record.id },
+        data: { kubeconfig: { update: { user: expectedUser, cluster } } },
+      })
+    })
+
+    it('requires them when the server changes', async () => {
+      const record = mockStoredKubeconfig({ token: 'stored' })
+
+      await expect(service.updateCluster({
+        kubeconfig: { cluster: { ...storedCluster, server: 'https://other.example.com' }, user: {} },
+      }, record.id, 'u', 'r')).rejects.toThrow(BadRequestException)
+
+      expect(prisma.cluster.update).not.toHaveBeenCalled()
+    })
   })
 
   it('rejects updating a missing cluster', async () => {

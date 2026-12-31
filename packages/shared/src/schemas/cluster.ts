@@ -58,7 +58,7 @@ export const KubeconfigSchema = z.object({
       .optional()
       .describe('Bearer token.'),
   })
-    .describe('Credentials used to connect to the cluster.'),
+    .describe('Credentials used to connect to the cluster. Always empty in a response. Sent empty on update, the stored credentials are kept.'),
   cluster: z.object({
     server: z.string()
       .optional()

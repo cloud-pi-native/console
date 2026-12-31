@@ -159,7 +159,7 @@ describe('projectRolesService', () => {
     ])
     prisma.$transaction.mockImplementation(async cb => cb(tx))
 
-    await service.delete(roleId)
+    await service.delete(projectId, roleId)
 
     expect(tx.projectMembers.update).toHaveBeenCalledTimes(2)
     expect(appEvents.emitProjectResourceEvent).toHaveBeenCalledWith('projectRole.delete', expect.anything(), { action: 'Upsert Project Role' })
@@ -168,14 +168,19 @@ describe('projectRolesService', () => {
   it('rejects system role deletion', async () => {
     prisma.projectRole.findUnique.mockResolvedValue(makeProjectRole({ type: 'system:managed', projectId: faker.string.uuid() }))
 
-    await expect(service.delete(faker.string.uuid()))
+    await expect(service.delete(faker.string.uuid(), faker.string.uuid()))
       .rejects.toThrow(BadRequestException)
   })
 
-  it('rejects missing role deletion', async () => {
+  it('rejects deletion of a role that is not in the project', async () => {
+    const projectId = faker.string.uuid()
+    const roleId = faker.string.uuid()
     prisma.projectRole.findUnique.mockResolvedValue(null)
 
-    await expect(service.delete(faker.string.uuid()))
+    await expect(service.delete(projectId, roleId))
       .rejects.toThrow(NotFoundException)
+
+    expect(prisma.projectRole.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: roleId, projectId } }))
+    expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 })

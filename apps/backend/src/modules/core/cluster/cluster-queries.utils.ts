@@ -1,6 +1,7 @@
 import type { CreateClusterBody, Kubeconfig, UpdateClusterBody } from '@cpn-console/shared'
 import type { Cluster, Prisma } from '@prisma/client'
 import { ClusterPrivacySchema } from '@cpn-console/shared'
+import { hasCredentials } from './cluster.utils'
 
 export const clusterListSelect = {
   id: true,
@@ -155,7 +156,8 @@ export function updateCluster(
           ...data,
           kubeconfig: {
             update: {
-              user: kubeconfig.user,
+              // Reads never return the credentials, so an empty user means "unchanged".
+              user: hasCredentials(kubeconfig.user) ? kubeconfig.user : undefined,
               cluster: kubeconfig.cluster,
             },
           },

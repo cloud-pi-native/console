@@ -109,7 +109,7 @@ describe('clusterController', () => {
     expect(result[0].stageIds).toEqual([record.stages[0].id])
   })
 
-  it('maps cluster details to the contract shape', async () => {
+  it('maps cluster details to the contract shape, without the stored credentials', async () => {
     const record = makeClusterDetailsRecord({ infos: null })
     service.getClusterDetailsRecord.mockResolvedValue(record)
 
@@ -120,7 +120,7 @@ describe('clusterController', () => {
       infos: '',
       projectIds: [record.projects[0].id],
       stageIds: [record.stages[0].id],
-      kubeconfig: { cluster: record.kubeconfig.cluster, user: record.kubeconfig.user },
+      kubeconfig: { cluster: record.kubeconfig.cluster, user: {} },
     }))
   })
 

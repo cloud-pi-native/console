@@ -226,7 +226,7 @@ describeWithProjectRoles('ProjectRolesService (e2e)', () => {
       },
     })
 
-    await service.delete(roleId)
+    await service.delete(projectId, roleId)
 
     const member = await prisma.projectMembers.findUnique({
       where: { projectId_userId: { projectId, userId } },

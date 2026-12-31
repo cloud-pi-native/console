@@ -20,7 +20,6 @@ export const projectRoleWithProjectSelect = {
 
 export const projectRoleForDeleteSelect = {
   type: true,
-  projectId: true,
 } satisfies Prisma.ProjectRoleSelect
 
 export const projectForRoleContextSelect = {
@@ -38,8 +37,8 @@ export function getProjectBySlug(tx: Prisma.TransactionClient, projectId: string
   return tx.project.findUnique({ where: { id: projectId }, select: { slug: true } })
 }
 
-export function getProjectRoleForDelete(tx: Prisma.TransactionClient, roleId: string) {
-  return tx.projectRole.findUnique({ where: { id: roleId }, select: projectRoleForDeleteSelect })
+export function getProjectRoleForDelete(tx: Prisma.TransactionClient, projectId: string, roleId: string) {
+  return tx.projectRole.findUnique({ where: { id: roleId, projectId }, select: projectRoleForDeleteSelect })
 }
 
 export function getProjectForUpsert(tx: Prisma.TransactionClient, projectId: string) {

@@ -6,7 +6,9 @@ export type AuthToken
   = | { kind: 'admin', userId: string, permissions: bigint, userType?: User['type'] }
     | { kind: 'personal', userId: string, ownerAdminRoleIds?: string[], userType?: User['type'] }
 
-export function makeAdminTokenSelect(requirements?: AuthRequirements): Prisma.AdminTokenSelect {
+// No return annotation on the select builders: the widened Prisma type would hide a
+// missing field from the callers, which validate the status and expiration date.
+export function makeAdminTokenSelect(requirements?: AuthRequirements) {
   const includeAdminRoleIds = requirements?.includeAdminRoleIds ?? false
   const includeUserType = requirements?.includeUserType ?? false
 
@@ -27,13 +29,15 @@ export function makeAdminTokenSelect(requirements?: AuthRequirements): Prisma.Ad
   } satisfies Prisma.AdminTokenSelect
 }
 
-export function makePersonalAccessTokenSelect(requirements?: AuthRequirements): Prisma.PersonalAccessTokenSelect {
+export function makePersonalAccessTokenSelect(requirements?: AuthRequirements) {
   const includeAdminRoleIds = requirements?.includeAdminRoleIds ?? false
   const includeUserType = requirements?.includeUserType ?? false
 
   return {
     id: true,
     name: true,
+    status: true,
+    expirationDate: true,
     owner: {
       select: {
         id: true,

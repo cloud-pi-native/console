@@ -88,8 +88,8 @@ export class ProjectRolesService {
     return rolesCounts
   }
 
-  async delete(roleId: ProjectRole['id']) {
-    const role = await getProjectRoleForDelete(this.prisma, roleId)
+  async delete(projectId: Project['id'], roleId: ProjectRole['id']) {
+    const role = await getProjectRoleForDelete(this.prisma, projectId, roleId)
     if (!role) throw new NotFoundException('Rôle introuvable')
     if (isSystemRoleType(role.type)) {
       throw new BadRequestException('Ce rôle système ne peut pas être supprimé')
@@ -98,14 +98,14 @@ export class ProjectRolesService {
     await this.prisma.$transaction(async (tx) => {
       await tx.projectRole.delete({ where: { id: roleId } })
       const attachedMembers = await tx.projectMembers.findMany({
-        where: { projectId: role.projectId, roleIds: { has: roleId } },
+        where: { projectId, roleIds: { has: roleId } },
       })
 
       for (const member of attachedMembers) {
         await tx.projectMembers.update({
           where: {
             projectId_userId: {
-              projectId: role.projectId,
+              projectId,
               userId: member.userId,
             },
           },
@@ -118,7 +118,7 @@ export class ProjectRolesService {
       }
     })
 
-    await this.emitProjectRoleEvent(role.projectId, 'projectRole.delete')
+    await this.emitProjectRoleEvent(projectId, 'projectRole.delete')
   }
 
   private async emitProjectRoleEvent(projectId: string, event: 'projectRole.upsert' | 'projectRole.delete'): Promise<void> {

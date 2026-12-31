@@ -6,7 +6,7 @@ import type {
 import type { UserContext } from '../../infrastructure/auth/auth-user.decorator'
 import type { ClusterEventName, ClusterEventPayload, EventContext } from '../events/app-events.service'
 import type { ClusterDetailsRecord, ClusterEnvironmentsRecord, ClusterListRecord } from './cluster-queries.utils'
-import { AdminAuthorized } from '@cpn-console/shared'
+import { AdminAuthorized, KubeconfigSchema } from '@cpn-console/shared'
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/database/prisma.service'
 import { AppEventsService } from '../events/app-events.service'
@@ -23,6 +23,7 @@ import {
   listClusters,
   updateClusterWithLinks,
 } from './cluster-queries.utils'
+import { hasCredentials } from './cluster.utils'
 
 @Injectable()
 export class ClusterService {
@@ -79,6 +80,14 @@ export class ClusterService {
   ): Promise<ClusterDetailsRecord> {
     const dbCluster = await getClusterById(this.prisma, clusterId)
     if (!dbCluster) throw new NotFoundException('Cluster not found')
+
+    // Stored credentials are kept when none are sent, but never reused for another server.
+    if (data.kubeconfig && !hasCredentials(data.kubeconfig.user)) {
+      const stored = KubeconfigSchema.parse(dbCluster.kubeconfig)
+      if (hasCredentials(stored.user) && stored.cluster.server !== data.kubeconfig.cluster.server) {
+        throw new BadRequestException('Les identifiants du cluster sont requis pour changer de serveur')
+      }
+    }
 
     await this.prisma.$transaction(tx => updateClusterWithLinks(tx, clusterId, data))
 

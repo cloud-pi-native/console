@@ -48,19 +48,39 @@ describe('deploymentDatastoreService', () => {
     },
   }
 
-  describe('getDeploymentById', () => {
-    it('should return a deployment with sources and value sources', async () => {
+  describe('getProjectDeployment', () => {
+    it('should look the deployment up within its project, with sources and value sources', async () => {
       const deployment = { ...mockDeployment }
 
-      prisma.deployment.findUniqueOrThrow.mockResolvedValue(deployment)
+      prisma.deployment.findUnique.mockResolvedValue(deployment)
 
-      const result = await service.getDeploymentById('dep1')
+      const result = await service.getProjectDeployment('project1', 'dep1')
 
-      expect(prisma.deployment.findUniqueOrThrow).toHaveBeenCalledWith({
-        where: { id: 'dep1' },
+      expect(prisma.deployment.findUnique).toHaveBeenCalledWith({
+        where: { id: 'dep1', projectId: 'project1' },
         include: deploymentRelations,
       })
       expect(result).toEqual(deployment)
+    })
+  })
+
+  describe('hasProjectEnvironment', () => {
+    it.each([[1, true], [0, false]])('should count %i matching environment as %s', async (count, expected) => {
+      prisma.environment.count.mockResolvedValue(count)
+
+      await expect(service.hasProjectEnvironment('project1', 'env1')).resolves.toBe(expected)
+
+      expect(prisma.environment.count).toHaveBeenCalledWith({ where: { id: 'env1', projectId: 'project1' } })
+    })
+  })
+
+  describe('hasProjectRepositories', () => {
+    it.each([[2, true], [1, false]])('should accept two distinct repositories only when both match (%i found)', async (count, expected) => {
+      prisma.repository.count.mockResolvedValue(count)
+
+      await expect(service.hasProjectRepositories('project1', ['repo1', 'repo2', 'repo1'])).resolves.toBe(expected)
+
+      expect(prisma.repository.count).toHaveBeenCalledWith({ where: { id: { in: ['repo1', 'repo2'] }, projectId: 'project1' } })
     })
   })
 
