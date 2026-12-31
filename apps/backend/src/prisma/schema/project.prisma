@@ -3,6 +3,7 @@ model Deployment {
   projectId         String             @db.Uuid
   name              String             @db.VarChar(11)
   autosync          Boolean            @default(true)
+  group             String?            @db.VarChar(100)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   environmentId     String             @db.Uuid
