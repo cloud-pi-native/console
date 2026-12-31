@@ -74,6 +74,7 @@ interface UpdateDeploymentSourceModel extends DeploymentSourceFields {
 export interface CreateDeploymentModel {
   name: string
   autosync: boolean
+  group: string | null
   environmentId: string
   deploymentSources: CreateDeploymentSourceModel[]
 }
@@ -81,6 +82,7 @@ export interface CreateDeploymentModel {
 export interface UpdateDeploymentModel {
   name: string
   autosync: boolean
+  group: string | null
   environmentId: string
   deploymentSourcesToCreate: CreateDeploymentSourceModel[]
   deploymentSourcesToUpdate: UpdateDeploymentSourceModel[]
@@ -148,6 +150,7 @@ export function parseCreateDeployment(deployment: CreateDeploymentBody): CreateD
   return {
     name: deployment.name,
     autosync: deployment.autosync,
+    group: deployment.group ?? null,
     environmentId: deployment.environmentId,
     deploymentSources: deployment.deploymentSources.map(source => ({
       ...toDeploymentSourceFields(source),
@@ -180,6 +183,7 @@ export function parseUpdateDeployment(deployment: UpdateDeploymentBody): UpdateD
   return {
     name: deployment.name,
     autosync: deployment.autosync,
+    group: deployment.group ?? null,
     environmentId: deployment.environmentId,
     deploymentSourcesToCreate,
     deploymentSourcesToUpdate,

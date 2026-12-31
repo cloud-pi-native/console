@@ -101,6 +101,7 @@ describe('deploymentService', () => {
         name: validCreateDeployment.name,
         project: { connect: { id: projectId } },
         autosync: validCreateDeployment.autosync,
+        group: null,
         environment: { connect: { id: validCreateDeployment.environmentId } },
         deploymentSources: {
           create: validCreateDeployment.deploymentSources.map(source => ({

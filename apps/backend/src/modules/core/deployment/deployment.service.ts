@@ -34,6 +34,7 @@ export class DeploymentService {
       name: model.name,
       project: { connect: { id: projectId } },
       autosync: model.autosync,
+      group: model.group,
       environment: { connect: { id: model.environmentId } },
       deploymentSources: {
         create: model.deploymentSources.map(buildDeploymentSourceCreate),
@@ -64,6 +65,7 @@ export class DeploymentService {
     const deployment = await this.deploymentDatastoreService.updateDeployment(deploymentId, {
       name: model.name,
       autosync: model.autosync,
+      group: model.group,
       environment: { connect: { id: model.environmentId } },
       deploymentSources: {
         deleteMany: {
