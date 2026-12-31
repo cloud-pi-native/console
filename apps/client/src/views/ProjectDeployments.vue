@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { Cluster, Deployment, Environment, Repo, Stage, Zone } from '@cpn-console/shared'
-import type { Project } from '@/utils/project-utils.js'
 import type { DeploymentDraft, DeploymentSourceDraft } from '@/utils/deployment-draft'
-import { AdminAuthorized, ProjectAuthorized } from '@cpn-console/shared'
-import { CreateDeploymentBodySchema, DeploymentSchema, longestDeploymentName, UpdateDeploymentBodySchema } from '@cpn-console/shared'
+import type { Project } from '@/utils/project-utils.js'
+
+import { AdminAuthorized, CreateDeploymentBodySchema, DeploymentSchema, longestDeploymentName, ProjectAuthorized, UpdateDeploymentBodySchema } from '@cpn-console/shared'
 import { useSnackbarStore } from '@/stores/snackbar'
 import { useUserStore } from '@/stores/user'
 import { toDeploymentDraft } from '@/utils/deployment-draft'
@@ -46,15 +46,15 @@ const canManageDeploy = computed(() => (!props.project.locked && props.asProfile
 // Group deployments by their group field, or use a default grouping
 const groupedDeployments = computed(() => {
   const groups = new Map<string, Deployment[]>()
-  
-  deployments.value.forEach(deployment => {
+
+  deployments.value.forEach((deployment) => {
     const groupName = deployment.group || 'Non classés'
     if (!groups.has(groupName)) {
       groups.set(groupName, [])
     }
     groups.get(groupName)!.push(deployment)
   })
-  
+
   return groups
 })
 
@@ -62,20 +62,20 @@ const groupedDeployments = computed(() => {
 const filteredGroups = computed(() => {
   const query = searchQuery.value.toLowerCase()
   const groups = new Map<string, Deployment[]>()
-  
+
   groupedDeployments.value.forEach((deps, groupName) => {
-    const filteredDeps = deps.filter(deployment => 
-      deployment.name.toLowerCase().includes(query) ||
-      deployment.environment?.name?.toLowerCase().includes(query) ||
-      deployment.deploymentSources.some(source => 
-        source.repository.internalRepoName.toLowerCase().includes(query)
-      )
+    const filteredDeps = deps.filter(deployment =>
+      deployment.name.toLowerCase().includes(query)
+      || deployment.environment?.name?.toLowerCase().includes(query)
+      || deployment.deploymentSources.some(source =>
+        source.repository.internalRepoName.toLowerCase().includes(query),
+      ),
     )
     if (filteredDeps.length > 0) {
       groups.set(groupName, filteredDeps)
     }
   })
-  
+
   return groups
 })
 
@@ -109,7 +109,7 @@ async function loadDeployments() {
   isLoading.value = true
   try {
     deployments.value = await props.project.Deployments.list()
-  } catch (error) {
+  } catch {
     snackbarStore.setMessage('Erreur lors du chargement des déploiements', 'error')
   } finally {
     isLoading.value = false
@@ -218,7 +218,7 @@ function selectGroup(groupName: string | null | number) {
 // Get all unique group names
 const allGroups = computed(() => {
   const groups = new Set<string>()
-  deployments.value.forEach(d => {
+  deployments.value.forEach((d) => {
     if (d.group) {
       groups.add(d.group)
     }
@@ -268,7 +268,7 @@ function getStageName(environmentId: string): string | undefined {
           La recherche porte sur tous les groupes, même ceux qui sont repliés.
         </template>
       </DsfrInputGroup>
-      
+
       <DsfrSelect
         v-model="selectedGroup"
         label="Filtrer par groupe"
@@ -277,7 +277,7 @@ function getStageName(environmentId: string): string | undefined {
         :options="[
           { text: 'Tous les groupes', value: null },
           ...allGroups.map(g => ({ text: g, value: g })),
-          { text: 'Non classés', value: 'Non classés' }
+          { text: 'Non classés', value: 'Non classés' },
         ]"
         @update:model-value="selectGroup"
       />
@@ -292,7 +292,9 @@ function getStageName(environmentId: string): string | undefined {
     <!-- Empty state -->
     <div v-else-if="deployments.length === 0" class="fr-p-4v text-center fr-background-alt--grey fr-p-8v">
       <v-icon name="ri:file-list-3-line" class="text-4xl fr-mb-2v" />
-      <h3 class="fr-h3 fr-mb-2v">Aucun déploiement</h3>
+      <h3 class="fr-h3 fr-mb-2v">
+        Aucun déploiement
+      </h3>
       <p class="fr-text--sm fr-text-mention--grey fr-mb-4v">
         Commencez par créer votre premier déploiement pour organiser votre projet.
       </p>
@@ -341,17 +343,17 @@ function getStageName(environmentId: string): string | undefined {
             />
           </div>
         </div>
-        
+
         <div
           v-if="isGroupExpanded(groupName)"
           class="fr-card__body fr-p-0"
         >
           <div class="divide-y divide-gray-200">
             <div
-              v-for="deployment in groupDeployments"
-              :key="deployment.id"
+              v-for="dep in groupDeployments"
+              :key="dep.id"
               class="p-4 hover:fr-background-alt--grey transition-colors"
-              @click="() => openForm(deployment)"
+              @click="() => openForm(dep)"
             >
               <div class="flex justify-between items-start">
                 <div class="flex-1">
@@ -361,21 +363,21 @@ function getStageName(environmentId: string): string | undefined {
                     </div>
                     <div>
                       <h4 class="fr-h4 fr-mb-0">
-                        {{ deployment.name }}
+                        {{ dep.name }}
                       </h4>
                       <p class="fr-text--sm fr-text-mention--grey fr-mb-0">
-                        Environnement: {{ deployment.environment?.name }}
-                        <template v-if="getStageName(deployment.environmentId)">
-                          • {{ getStageName(deployment.environmentId) }}
+                        Environnement: {{ dep.environment?.name }}
+                        <template v-if="getStageName(dep.environmentId)">
+                          • {{ getStageName(dep.environmentId) }}
                         </template>
                       </p>
                     </div>
                   </div>
-                  
+
                   <div class="fr-mt-2v">
                     <div class="flex flex-wrap items-center gap-2">
                       <div
-                        v-for="source in deployment.deploymentSources"
+                        v-for="source in dep.deploymentSources"
                         :key="source.id"
                         class="px-2 py-1 shadow fr-background-alt--grey flex items-center gap-2 fr-text--sm"
                       >
@@ -388,10 +390,10 @@ function getStageName(environmentId: string): string | undefined {
                     </div>
                   </div>
                 </div>
-                
+
                 <div class="flex items-center gap-2 flex-shrink-0">
                   <DsfrBadge
-                    v-if="deployment.autosync"
+                    v-if="dep.autosync"
                     label="Auto-sync"
                     type="success"
                     small
@@ -467,7 +469,7 @@ function getStageName(environmentId: string): string | undefined {
           :disabled="!canManageDeploy"
         />
       </div>
-      
+
       <div class="w-full flex justify-end gap-4 fr-mt-4v">
         <DsfrButton
           v-if="!isNew && canManageDeploy"

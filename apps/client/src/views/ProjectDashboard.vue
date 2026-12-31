@@ -5,7 +5,6 @@ import { onBeforeMount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import OperationPanel from '@/components/OperationPanel.vue'
 import ProjectClustersInfos from '@/components/ProjectClustersInfos.vue'
-import ProjectDeployments from '@/views/ProjectDeployments.vue'
 import ProjectSettings from '@/components/ProjectSettings.vue'
 import router from '@/router/index.js'
 import { useClusterStore } from '@/stores/cluster.js'
@@ -14,6 +13,7 @@ import { useStageStore } from '@/stores/stage.js'
 import { useUserStore } from '@/stores/user.js'
 import { useZoneStore } from '@/stores/zone.js'
 import { getRandomId } from '@/utils/func.js'
+import ProjectDeployments from '@/views/ProjectDeployments.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -47,7 +47,7 @@ const canListDeploy = computed(() => props.asProfile === 'admin' || ProjectAutho
 
 async function loadResourcesForDeployments() {
   if (!project.value) return
-  
+
   try {
     const envs = await project.value.Environments.list()
     environmentsWithStage.value = await Promise.all(envs.map(async (env: any) => {
@@ -56,7 +56,7 @@ async function loadResourcesForDeployments() {
       const stage = stageStore.stages.find(s => s.id === env.stageId)
       return { ...env, cluster, zone, stage }
     }))
-    
+
     const repos = await project.value.Repositories.list()
     repositories.value = repos.map((repo: any) => {
       let source: string
@@ -90,7 +90,7 @@ onBeforeMount(async () => {
     clusterStore.getClusters(),
     zoneStore.getAllZones(),
   ])
-  
+
   // Load resources for deployments tab
   if (canListDeploy.value) {
     await loadResourcesForDeployments()
